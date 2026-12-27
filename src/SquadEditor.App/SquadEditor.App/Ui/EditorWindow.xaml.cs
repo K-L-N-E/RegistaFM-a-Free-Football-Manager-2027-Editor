@@ -505,6 +505,47 @@ private void ShowWaiting()
 		}
 	}
 
+	public void NavigatePlayer(int direction)
+	{
+		if (_data == null) return;
+
+		// Get the current player address from the active page
+		ulong currentAddress = 0;
+		if (_current is PlayerPage playerPage)
+		{
+			currentAddress = playerPage.Address;
+		}
+		else
+		{
+			return;
+		}
+
+		// Determine the current player list based on the active view
+		var clubPages = _pages.OfType<ClubPage>().ToList();
+		if (clubPages.Count == 0) return;
+
+		var clubPage = clubPages.FirstOrDefault();
+		if (clubPage == null) return;
+
+		// Get the squad for the current club
+		var squad = _data.Squads[clubPage.ClubAddress].ToList();
+		if (squad.Count == 0) return;
+
+		var currentTeam = clubPage.CurrentTeam; // null = all teams
+		var rows = (currentTeam == null ? squad : squad.Where(p => p.Team == currentTeam)).OrderByDescending(p => p.CA).ToList();
+
+		if (rows.Count == 0) return;
+
+		int currentIndex = rows.FindIndex(p => p.Address == currentAddress);
+		if (currentIndex < 0) return;
+
+		int newIndex = currentIndex + direction;
+		if (newIndex < 0 || newIndex >= rows.Count) return;
+
+		var newAddress = rows[newIndex].Address;
+		OpenPlayer(newAddress);
+	}
+
 	private void OpenPage(IPage page)
 	{
 		if (!_pages.Contains(page))

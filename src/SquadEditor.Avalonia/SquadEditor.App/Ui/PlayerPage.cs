@@ -31,6 +31,7 @@ public interface INavigator
 	void OpenStaff(ulong address);
 	void OpenNation(ulong address);
 	void OpenComp(ulong address);
+	void NavigatePlayer(int direction); // -1 = previous, +1 = next
 	void SetStatus(string text);
 }
 

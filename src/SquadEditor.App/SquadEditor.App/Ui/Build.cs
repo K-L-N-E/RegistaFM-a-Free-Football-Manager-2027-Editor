@@ -310,14 +310,39 @@ public static class Build
 	}
 
 	/// <summary>The coloured band at the top of a page.</summary>
-	public static Border Header(FrameworkElement avatar, string title, UIElement subtitle, UIElement? subtitle2, IEnumerable<UIElement> pills)
+	public static Border Header(FrameworkElement avatar, string title, UIElement subtitle, UIElement? subtitle2, IEnumerable<UIElement> pills, UIElement? avatarLeft = null, UIElement? avatarRight = null)
 	{
 		var grid = new Grid { Margin = new Thickness(20, 12, 20, 12) };
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+		if (avatarLeft != null)
+		{
+			if (avatarLeft is FrameworkElement feLeft)
+			{
+				feLeft.VerticalAlignment = VerticalAlignment.Center;
+				feLeft.Margin = new Thickness(0, 0, 8, 0);
+			}
+			grid.Children.Add(avatarLeft);
+		}
+
 		avatar.Margin = new Thickness(0, 0, 14, 0);
 		grid.Children.Add(avatar);
+
+		if (avatarRight != null)
+		{
+			if (avatarRight is FrameworkElement feRight)
+			{
+				feRight.VerticalAlignment = VerticalAlignment.Center;
+				feRight.Margin = new Thickness(8, 0, 0, 0);
+			}
+			grid.Children.Add(avatarRight);
+			Grid.SetColumn(avatarRight, 2);
+		}
+
 		var texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
 		texts.Children.Add(new TextBlock { Text = title, Style = StyleOf("H1"), TextTrimming = TextTrimming.CharacterEllipsis });
 		texts.Children.Add(subtitle);
@@ -325,14 +350,14 @@ public static class Build
 		{
 			texts.Children.Add(subtitle2);
 		}
-		Grid.SetColumn(texts, 1);
+		Grid.SetColumn(texts, avatarRight != null ? 3 : 2);
 		grid.Children.Add(texts);
 		var pillPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
 		foreach (UIElement p in pills)
 		{
 			pillPanel.Children.Add(p);
 		}
-		Grid.SetColumn(pillPanel, 2);
+		Grid.SetColumn(pillPanel, avatarRight != null ? 4 : 3);
 		grid.Children.Add(pillPanel);
 		return new Border { Background = Res("HeaderBrush"), Child = grid };
 	}

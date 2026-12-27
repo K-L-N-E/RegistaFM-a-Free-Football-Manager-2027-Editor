@@ -24,6 +24,9 @@ public sealed class ClubPage : UserControl, IPage
 	private string? _squadSortMember;
 	private System.ComponentModel.ListSortDirection? _squadSortDir;
 
+	public ulong ClubAddress => _club.Address;
+	public string? CurrentTeam => _team;
+
 	public ClubPage(GameData data, ClubRow club, INavigator nav)
 	{
 		_data = data;
