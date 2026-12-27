@@ -22,6 +22,9 @@ public sealed class ProcessMemory : IMemory, IDisposable
 
 	public bool HasExited => _process.HasExited;
 
+	/// <summary>Refuses every write, whatever asks for it.</summary>
+	public bool WritesBlocked { get; set; }
+
 	private ProcessMemory(Process process, SafeProcessHandle handle)
 	{
 		_process = process;
@@ -94,6 +97,10 @@ public sealed class ProcessMemory : IMemory, IDisposable
 
 	public bool TryWrite(ulong address, ReadOnlySpan<byte> data)
 	{
+		if (WritesBlocked)
+		{
+			return false;
+		}
 		if (data.IsEmpty)
 		{
 			return true;
@@ -141,6 +148,21 @@ public sealed class ProcessMemory : IMemory, IDisposable
 		}
 		module = default;
 		return false;
+	}
+
+	/// <summary>File version of a loaded module ("27.2.1"); null when it cannot be read.</summary>
+	public string? ModuleVersion(string name)
+	{
+		try
+		{
+			_process.Refresh();
+			ProcessModule? module = _process.Modules.Cast<ProcessModule>().FirstOrDefault(m => string.Equals(m.ModuleName, name, StringComparison.OrdinalIgnoreCase));
+			return module?.FileVersionInfo.FileVersion?.Trim();
+		}
+		catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or System.IO.IOException or UnauthorizedAccessException)
+		{
+			return null;
+		}
 	}
 
 	public void Dispose()

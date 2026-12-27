@@ -89,7 +89,7 @@ public sealed class SettingsWindow : Window
 			("meta", Build.T("Maç Motoru Meta (Hız/İvme/Sıçrama)", "Match Engine Meta (Pace/Acc/Jump)"))
 		}, _s.RoleWeightMode);
 		_compact.IsChecked = _s.Compact;
-		_readOnly.IsChecked = _s.ReadOnlyMode;
+		_readOnly.IsChecked = _s.ReadOnlySetting;
 		_confirm.IsChecked = _s.ConfirmBulkEdits;
 		_live.IsChecked = _s.LiveRefresh;
 		_auto.IsChecked = _s.AutoConnect;
@@ -348,7 +348,7 @@ public sealed class SettingsWindow : Window
 		_date.SelectedValue = d.DateFormat;
 		_attributes.SelectedValue = "20";
 		_roleWeights.SelectedValue = d.RoleWeightMode;
-		_readOnly.IsChecked = d.ReadOnlyMode;
+		_readOnly.IsChecked = d.ReadOnlySetting;
 		_confirm.IsChecked = d.ConfirmBulkEdits;
 		_live.IsChecked = d.LiveRefresh;
 		_refresh.SelectedValue = d.LiveRefreshMs.ToString();
@@ -386,7 +386,7 @@ public sealed class SettingsWindow : Window
 		_s.HeightUnit = (string)_height.SelectedValue;
 		_s.DateFormat = (string)_date.SelectedValue;
 		_s.Attributes100 = (string)_attributes.SelectedValue == "100";
-		_s.ReadOnlyMode = _readOnly.IsChecked == true;
+		_s.ReadOnlySetting = _readOnly.IsChecked == true;
 		_s.ConfirmBulkEdits = _confirm.IsChecked == true;
 		_s.LiveRefresh = _live.IsChecked == true;
 		_s.LiveRefreshMs = int.Parse((string)_refresh.SelectedValue);

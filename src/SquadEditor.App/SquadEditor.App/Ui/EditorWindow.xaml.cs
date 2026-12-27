@@ -164,6 +164,11 @@ public partial class EditorWindow : Window, INavigator
 		try
 		{
 			GameData data = GameData.Open(layout);
+			// After a game update the offsets may be wrong: look only until the layout is checked again.
+			string? version = data.Memory.ModuleVersion(layout.Module ?? "");
+			bool locked = version != layout.GameVersion;
+			data.Memory.WritesBlocked = locked;
+			AppSettings.Current.GameVersionLocked = locked;
 			var progress = new Progress<string>(step => OverlayText.Text = step switch
 			{
 				"clubs" => Build.T("Bellek taranıyor, kulüpler okunuyor…", "Scanning memory, reading clubs…"),
@@ -180,7 +185,7 @@ public partial class EditorWindow : Window, INavigator
 			_data.Session.History.Changed += (_, _) => Dispatcher.Invoke(UpdateCounts);
 			_data.Session.Freezer.Changed += (_, _) => Dispatcher.Invoke(() => { SaveFrozen(); UpdateCounts(); });
 			StatusDot.Fill = Build.Res("Positive");
-			StatusText.Text = $"{layout.Game}  ·  {layout.GameVersion}";
+			StatusText.Text = $"{layout.Game}  ·  {version ?? "?"}";
 			StatusPill.ToolTip = $"PID {pid}";
 			ReloadButton.Visibility = Visibility.Visible;
 			Overlay.Visibility = Visibility.Collapsed;
@@ -188,6 +193,13 @@ public partial class EditorWindow : Window, INavigator
 			OpenPage(new HomePage(data, this));
 			UpdateCounts();
 			SetStatus(Build.F("Bağlandı. {0:N0} oyuncu, {1:N0} personel ve {2:N0} kulüp {3:0.0} saniyede okundu.", "Connected. {0:N0} players, {1:N0} staff and {2:N0} clubs read in {3:0.0} s.", data.Players.Count, data.Staff.Count, data.Clubs.Count, watch.Elapsed.TotalSeconds));
+			ShowReadOnlyBadge();
+			if (locked)
+			{
+				string warning = Build.F("🔒 Salt okunur: oyun sürümü {0}, editör {1} ile doğrulandı. Kaydını korumak için hiçbir şey yazılmaz.", "🔒 Read-only: the game is version {0}, the editor was checked with {1}. Nothing is written, to protect your save.", version ?? "?", layout.GameVersion);
+				ReadOnlyBadge.ToolTip = warning;
+				SetStatus(warning);
+			}
 			if (AppSettings.Current.LiveRefresh)
 			{
 				_liveTimer.Start();
@@ -245,6 +257,9 @@ public partial class EditorWindow : Window, INavigator
 		_freezeTimer.Stop();
 		_data?.Dispose();
 		_data = null;
+		AppSettings.Current.GameVersionLocked = false;
+		ShowReadOnlyBadge();
+		ReadOnlyBadge.ToolTip = Build.T("Salt okunur mod: oyuna hiçbir şey yazılmaz", "Read-only mode: nothing is written to the game");
 		_pages.Clear();
 		_current = null;
 		Host.Content = null;
@@ -254,6 +269,11 @@ public partial class EditorWindow : Window, INavigator
 		HistoryButton.Visibility = Visibility.Collapsed;
 		ShowWaiting();
 		SetStatus(reason);
+	}
+
+	private void ShowReadOnlyBadge()
+	{
+		ReadOnlyBadge.Visibility = AppSettings.Current.ReadOnlyMode ? Visibility.Visible : Visibility.Collapsed;
 	}
 
 	/// <summary>Zoom, live refresh and the read-only badge from the settings.</summary>
@@ -266,7 +286,7 @@ public partial class EditorWindow : Window, INavigator
 		{
 			if (AppSettings.Current.LiveRefresh) _liveTimer.Start(); else _liveTimer.Stop();
 		}
-		ReadOnlyBadge.Visibility = AppSettings.Current.ReadOnlyMode ? Visibility.Visible : Visibility.Collapsed;
+		ShowReadOnlyBadge();
 		if (AppSettings.Current.AutoConnect)
 		{
 			_connectTimer.Start();

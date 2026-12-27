@@ -6,7 +6,7 @@
 
 Özgün açık kaynak proje [SquadEditor](https://github.com/yunusemreyilmaz93-pixel/SquadEditor) temel alınarak geliştirilmiştir (MIT).
 
-> Durum: **0.3 (önizleme)**. FM27 27.0.1 (Steam, Windows) için. Sadece tek oyunculu kayıtlar. Düzenlemeden önce kaydını mutlaka yedekle.
+> Durum: **0.3 (önizleme)**. FM27 27.2.1 (Steam, Windows) ile doğrulandı; başka sürümlerde Windows editörü salt okunur kalır. Sadece tek oyunculu kayıtlar. Düzenlemeden önce kaydını mutlaka yedekle.
 
 ## Özellikler
 

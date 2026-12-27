@@ -1151,6 +1151,7 @@
   "⚠ {0}: rule #{1} was not fully applied: {2} write(s) failed ({3} setting(s) and {4} match(es) written). Reopen the competition to check.": "⚠ {0} : règle #{1} pas entièrement appliquée : {2} écriture(s) échouée(s) ({3} réglage(s) et {4} match(s) écrits). Rouvre la compétition pour vérifier.",
   "The game's matches could not be found; nothing was written.": "Les matchs du jeu sont introuvables ; rien n'a été écrit.",
   "Failed: {0}": "Échec : {0}",
+  "🔒 Read-only: the game is version {0}, the editor was checked with {1}. Nothing is written, to protect your save.": "🔒 Lecture seule : le jeu est en version {0}, l'éditeur est vérifié pour la {1}. Rien n'est écrit, pour protéger ta partie.",
   "{0} named, {1} used": "{1} remplacements ({0} sur la feuille)",
   ", in {0} stoppages": ", en {0} arrêts de jeu",
   ", {0} more in extra time": ", +{0} en prolongation",

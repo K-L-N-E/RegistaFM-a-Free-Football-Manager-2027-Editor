@@ -6,7 +6,7 @@
 
 Based on [SquadEditor](https://github.com/yunusemreyilmaz93-pixel/SquadEditor), the original open-source project (MIT).
 
-> Status: **0.3 (preview)**. Built for FM27 27.0.1 (Steam, Windows). Single-player only. Always back up your save before editing.
+> Status: **0.3 (preview)**. Checked with FM27 27.2.1 (Steam, Windows); on any other version the Windows editor stays read-only. Single-player only. Always back up your save before editing.
 
 ## Features
 

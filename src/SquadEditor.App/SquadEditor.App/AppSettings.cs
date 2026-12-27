@@ -3,6 +3,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace SquadEditor.App;
 
@@ -48,8 +49,17 @@ public sealed class AppSettings
 	/// <summary>Role rating weight profile: "classic" (FM role weights) or "meta" (Match Engine meta weights).</summary>
 	public string RoleWeightMode { get; set; } = "classic";
 
+	/// <summary>The user's own "look only" choice, saved under its original name.</summary>
+	[JsonPropertyName("ReadOnlyMode")]
+	public bool ReadOnlySetting { get; set; }
+
+	/// <summary>The running game is not the version the layout was checked with. Never saved.</summary>
+	[JsonIgnore]
+	public bool GameVersionLocked { get; set; }
+
 	/// <summary>Look only: nothing is written to the game.</summary>
-	public bool ReadOnlyMode { get; set; }
+	[JsonIgnore]
+	public bool ReadOnlyMode => ReadOnlySetting || GameVersionLocked;
 
 	public bool ConfirmBulkEdits { get; set; } = true;
 
