@@ -6,9 +6,9 @@
 #>
 
 param(
-    [string]$Src = (Join-Path $PSScriptRoot "src\SquadEditor.App\Assets\icon-source.png"),
-    [string]$AssetsDir = (Join-Path $PSScriptRoot "src\SquadEditor.App\Assets"),
-    [string]$WebsiteAssetsDir = (Join-Path $PSScriptRoot "website\assets")
+    [string]$Src = (Join-Path (Split-Path $PSScriptRoot) "src\SquadEditor.App\Assets\icon-source.png"),
+    [string]$AssetsDir = (Join-Path (Split-Path $PSScriptRoot) "src\SquadEditor.App\Assets"),
+    [string]$WebsiteAssetsDir = (Join-Path (Split-Path $PSScriptRoot) "website\assets")
 )
 
 $ErrorActionPreference = "Stop"

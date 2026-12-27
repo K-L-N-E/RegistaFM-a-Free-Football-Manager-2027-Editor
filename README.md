@@ -43,6 +43,20 @@ SquadEditor reads and writes the game's memory (`ReadProcessMemory` / `WriteProc
 
 Reverse-engineering notes: [docs/fm27-notes.md](docs/fm27-notes.md). Some field offsets were cross-checked with the FM27 research published by [FMLibreEditor](https://github.com/tozmoz/FMLibreEditor) and [fm-editor](https://github.com/barak14/fm-editor); thanks to their authors. No code from those projects is used. `tools/FmProbe` is the read-only memory explorer used to map the layout.
 
+## Project structure
+
+| Folder | What is in it |
+| --- | --- |
+| `src/SquadEditor.App` | The Windows editor (WPF): start here |
+| `src/SquadEditor.Core` | Shared code: game memory, field layout, edit history and undo |
+| `src/SquadEditor.Avalonia`, `src/SquadEditor.Mac` | The cross-platform interface and the macOS helper |
+| `layouts` | Where each field sits in the game's memory (JSON) |
+| `tools/FmProbe` | Read-only memory explorer used to map the layout |
+| `docs` | Reverse-engineering notes and Git guide |
+| `scripts` | Icon conversion and macOS packaging |
+| `publish_folder/tools` | One-click build of the Windows exe |
+| `website`, `functions` | The website and its API |
+
 ## Building
 
 Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
