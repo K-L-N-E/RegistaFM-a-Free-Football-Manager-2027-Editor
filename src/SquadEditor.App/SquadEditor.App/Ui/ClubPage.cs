@@ -1230,6 +1230,42 @@ public sealed class StaffPage : UserControl, IPage
 		{
 			f.Refresh();
 		}
+		if (_unsackable != null)
+		{
+			_unsackable.IsChecked = Unsackable.Read(_data.Memory, Row.Address);
+		}
+	}
+
+	private CheckBox? _unsackable;
+
+	private CheckBox UnsackableBox()
+	{
+		var box = new CheckBox
+		{
+			Content = Build.T("Kovulamaz", "Unsackable"),
+			ToolTip = Build.T("Yönetim kurulu seni kovamaz.", "The board cannot sack you."),
+			Style = Build.StyleOf("FilterChip"),
+			IsChecked = Unsackable.Read(_data.Memory, Row.Address),
+			IsEnabled = !AppSettings.Current.ReadOnlyMode,
+			HorizontalAlignment = HorizontalAlignment.Left,
+			Margin = new Thickness(12, 0, 12, 10)
+		};
+		box.Click += (_, _) =>
+		{
+			try
+			{
+				bool on = box.IsChecked == true;
+				Unsackable.Set(_data, Row.Address, on, Row.Name);
+				_nav.SetStatus(on ? Build.T("✓ Artık kovulamazsın. Ctrl+Z geri alır.", "✓ You can no longer be sacked. Ctrl+Z undoes it.")
+					: Build.T("✓ Yeniden kovulabilirsin. Ctrl+Z geri alır.", "✓ You can be sacked again. Ctrl+Z undoes it."));
+			}
+			catch (Exception ex)
+			{
+				_nav.SetStatus(ex.Message);
+				box.IsChecked = Unsackable.Read(_data.Memory, Row.Address);
+			}
+		};
+		return _unsackable = box;
 	}
 
 	private UIElement Overview()
@@ -1251,7 +1287,12 @@ public sealed class StaffPage : UserControl, IPage
 		c2.Children.Add(StaffStars.BuildCard(Row));
 		c2.Children.Add(Build.Card(Build.T("Tercih edilen roller", "Preferred roles"), PreferredRolesCard()));
 		c2.Children.Add(Build.Card(Build.T("Yetenek ve itibar", "Ability & reputation"), Build.Rows(Named("CA", "PA", "Home Reputation", "Current Reputation", "World Reputation"))));
-		c2.Children.Add(Build.Card(Build.T("Sözleşme", "Contract"), Build.Rows(Named("Club", "Job", "Wage", "Contract Expires"))));
+		StackPanel contract = Build.Rows(Named("Club", "Job", "Wage", "Contract Expires"));
+		if (Row.IsHuman)
+		{
+			contract.Children.Add(UnsackableBox());
+		}
+		c2.Children.Add(Build.Card(Build.T("Sözleşme", "Contract"), contract));
 		c2.Children.Add(Build.Card(Build.T("Kişisel bilgiler", "Personal details"), Build.Rows(Named("First Name", "Last Name", "Common Name", "Unique ID", "Date of Birth", "Nation", "City of Birth"))));
 		Grid.SetColumn(c1, 1);
 		Grid.SetColumn(c2, 2);

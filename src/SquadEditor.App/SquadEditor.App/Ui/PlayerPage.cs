@@ -118,6 +118,62 @@ public sealed class PlayerPage : UserControl, IPage
 		{
 			f.Refresh();
 		}
+		_refreshUnhappiness?.Invoke();
+	}
+
+	private Action? _refreshUnhappiness;
+
+	/// <summary>Current reasons to be unhappy, with a button that removes them.</summary>
+	private UIElement UnhappinessPanel()
+	{
+		var host = new ContentControl();
+		(int Current, int Past)? shown = null;
+		void Fill()
+		{
+			shown = Unhappiness.Read(_data.Memory, Address);
+			var stack = new StackPanel { Margin = new Thickness(14, 0, 14, 12) };
+			int current = shown?.Current ?? 0;
+			stack.Children.Add(Build.Text(
+				shown == null ? Build.T("Okunamadı.", "Could not be read.")
+				: current == 0 ? Build.T("Şu an şikâyeti yok.", "No current complaint.")
+				: Build.F("Süren şikâyet: {0}", "Current complaints: {0}", current),
+				13, Build.Res(shown == null ? "Muted" : current == 0 ? "Positive" : "Danger")));
+			if (current > 0)
+			{
+				var clear = new Button
+				{
+					Content = Build.T("Mutsuzluğu kaldır", "Remove unhappiness"),
+					ToolTip = Build.T("Biten eski şikâyetler de silinir.", "Past complaints are removed too."),
+					Margin = new Thickness(0, 6, 0, 0),
+					HorizontalAlignment = HorizontalAlignment.Left,
+					IsEnabled = !AppSettings.Current.ReadOnlyMode
+				};
+				clear.Click += (_, _) =>
+				{
+					try
+					{
+						int removed = Unhappiness.Clear(_data, Address, Name);
+						_nav.SetStatus(Build.F("✓ {0}: {1} şikâyet kaldırıldı. Ctrl+Z geri alır.", "✓ {0}: {1} complaints removed. Ctrl+Z undoes it.", Name, removed));
+					}
+					catch (Exception ex)
+					{
+						_nav.SetStatus(ex.Message);
+					}
+					Fill();
+				};
+				stack.Children.Add(clear);
+			}
+			host.Content = stack;
+		}
+		Fill();
+		_refreshUnhappiness = () =>
+		{
+			if (Unhappiness.Read(_data.Memory, Address) != shown)
+			{
+				Fill();
+			}
+		};
+		return host;
 	}
 
 	private void OnWritten(object? sender, EditField field)
@@ -785,6 +841,7 @@ public sealed class PlayerPage : UserControl, IPage
 		{
 			Build.Card(Build.T("Yetenek", "Ability"), abilityStack),
 			Build.Card(Build.T("Sağlık ve disiplin", "Fitness & discipline"), new ContentControl { Content = MedicalPanel() }),
+			Build.Card(Build.T("Mutsuzluk", "Unhappiness"), UnhappinessPanel()),
 			Build.Card(Build.T("Durum", "Status"), Build.Rows(Named("Condition", "Match Sharpness", "Jadedness", "Morale", "Value", "Asking Price")))
 		};
 		if (radarCard != null) col3.Add(radarCard);
