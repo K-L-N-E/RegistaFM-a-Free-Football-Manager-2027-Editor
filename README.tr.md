@@ -1,14 +1,16 @@
-# SquadEditor
+# Fm Editor By Kelyane
 
-**Football Manager 27 için ücretsiz ve açık kaynak gerçek zamanlı editör.** Kaydını aç, SquadEditor'ı başlat; oyun açıkken oyuncuları, personeli ve kulüpleri düzenle.
+**Football Manager 27 için ücretsiz ve açık kaynak gerçek zamanlı editör.** Kaydını aç, Fm Editor By Kelyane'yi başlat; oyun açıkken oyuncuları, personeli ve kulüpleri düzenle.
 
 [English](README.md)
+
+Özgün açık kaynak proje [SquadEditor](https://github.com/yunusemreyilmaz93-pixel/SquadEditor) temel alınarak geliştirilmiştir (MIT).
 
 > Durum: **0.3 (önizleme)**. FM27 27.0.1 (Steam, Windows) için. Sadece tek oyunculu kayıtlar. Düzenlemeden önce kaydını mutlaka yedekle.
 
 ## Özellikler
 
-- **Kurulum yok, ayar yok.** Oyunu aç, kaydını yükle: SquadEditor oyunu kendisi bulur ve bağlanır. Layout dosyası, klasör seçimi yok.
+- **Kurulum yok, ayar yok.** Oyunu aç, kaydını yükle: Fm Editor By Kelyane oyunu kendisi bulur ve bağlanır. Layout dosyası, klasör seçimi yok.
 - **Logo ve yüzler.** `Belgeler\Sports Interactive\Football Manager 27\graphics` klasöründeki paketlerin (oyunun kullandığı klasör) kendiliğinden okunur. İstersen Ayarlar'dan başka bir klasör seçebilirsin.
 - **Oyuncular:** bütün teknik, zihinsel, fiziksel, kalecilik ve gizli özellikler, CA / PA, sahada mevki puanları, kondisyon, moral, değer, itibar (güncel, yerel, dünya), boy, doğum tarihi, maaş ve sözleşme bitişi.
 - **Personel:** menajer, antrenör, gözlemci, fizyoterapist ve diğerleri: antrenörlük, zihinsel, bilgi ve medikal özellikler, kişilik, CA / PA, itibar, görev, maaş ve sözleşme.
@@ -24,14 +26,14 @@
 
 ## İndirme
 
-[Releases](../../releases) sayfasından `SquadEditor-<sürüm>-win-x64.zip` dosyasını indir, aç ve `SquadEditor.exe`'yi çalıştır. Kurulum ve .NET gerekmez.
+[Releases](../../releases) sayfasından `Fm Editor By Kelyane.exe` dosyasını indir ve çalıştır. Kurulum ve .NET gerekmez.
 
 Sürüm henüz kod imzalı olmadığı için Windows *"Windows kişisel bilgisayarınızı korudu"* diyebilir: **Ek bilgi → Yine de çalıştır**.
 
 ## Kullanım
 
 1. Football Manager 27'yi aç ve kaydını yükle.
-2. SquadEditor'ı aç. Kendiliğinden bağlanır (kaydı okumak birkaç saniye sürer).
+2. `Fm Editor By Kelyane.exe` dosyasını aç. Kendiliğinden bağlanır (kaydı okumak birkaç saniye sürer).
 3. Oyuncu, personel ya da kulüp ara, değeri değiştir ve **Enter**'a bas. Ok tuşları sayıyı ±1 değiştirir, **Esc** vazgeçer, **Ctrl+Z** geri alır.
 4. Değişikliklerin kalıcı olması için oyunu Football Manager'da kaydet.
 
@@ -39,7 +41,7 @@ Oyunun kendi ekranı, açık duran bir profilde eski değeri göstermeye devam e
 
 ## Nasıl çalışır
 
-SquadEditor oyunun belleğini okur ve yazar (`ReadProcessMemory` / `WriteProcessMemory`). Sabit adres kullanmaz: oyun kayıtlarını oyunun kendi sınıfları üzerinden bulur (MSVC RTTI, ör. `db::ACTUAL_PLAYER`); oyun bellekte yer değiştirse de çalışmaya devam eder. Alanların yerleri exe'nin içine gömülü bir JSON layout dosyasındadır (`layouts/fm27.json`); exe'nin yanındaki `layouts` klasörüne aynı adla bir dosya koyarsan o kullanılır.
+Fm Editor By Kelyane oyunun belleğini okur ve yazar (`ReadProcessMemory` / `WriteProcessMemory`). Sabit adres kullanmaz: oyun kayıtlarını oyunun kendi sınıfları üzerinden bulur (MSVC RTTI, ör. `db::ACTUAL_PLAYER`); oyun bellekte yer değiştirse de çalışmaya devam eder. Alanların yerleri exe'nin içine gömülü bir JSON layout dosyasındadır (`layouts/fm27.json`); exe'nin yanındaki `layouts` klasörüne aynı adla bir dosya koyarsan o kullanılır.
 
 Tersine mühendislik notları: [docs/fm27-notes.md](docs/fm27-notes.md). Bazı alanların yerleri [FMLibreEditor](https://github.com/tozmoz/FMLibreEditor) ve [fm-editor](https://github.com/barak14/fm-editor) projelerinin yayımladığı FM27 araştırmasıyla karşılaştırıldı; emeği geçenlere teşekkürler. Bu projelerden kod kullanılmadı. `tools/FmProbe`, layout'u çıkarmak için kullanılan salt okunur bellek aracı.
 
@@ -55,7 +57,7 @@ Katkı her zaman açık: bir alan eklemenin ya da yamadan sonra düzeltmenin en 
 
 ## Sorumluluk reddi
 
-SquadEditor bağımsız bir projedir; Sports Interactive veya SEGA ile bağlantılı değildir, onlar tarafından onaylanmamıştır. *Football Manager*, Sports Interactive / SEGA'nın ticari markasıdır. Tek oyunculu kayıtlarda, riski sana ait olmak üzere kullan ve yedek al.
+Fm Editor By Kelyane bağımsız bir projedir; Sports Interactive veya SEGA ile bağlantılı değildir, onlar tarafından onaylanmamıştır. *Football Manager*, Sports Interactive / SEGA'nın ticari markasıdır. Tek oyunculu kayıtlarda, riski sana ait olmak üzere kullan ve yedek al.
 
 ## Lisans
 
