@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -184,6 +185,11 @@ public sealed class CompPage : UserControl, IPage
 		var left = new StackPanel();
 		left.Children.Add(Build.Card(Build.T("Bilgiler", "Info"), Build.InfoRows((Build.T("Ülke", "Country"), _row.Nation))));
 		left.Children.Add(Build.Card(Build.T("Yarışma Bilgileri ve İtibar", "Competition Details & Reputation"), Build.Rows(_fields)));
+		left.Children.Add(Build.Card(Build.T("Kadro kuralları", "Squad rules"), RulesCard()));
+		var prizeBody = new StackPanel();
+		left.Children.Add(Build.Card(Build.T("Lig primleri", "League prize money"), prizeBody));
+		prizeBody.Children.Add(Build.Text(Build.T("Primler aranıyor…", "Looking for prize money…"), 12.5, Build.Res("Muted")));
+		_ = LoadPrizesAsync(prizeBody);
 
 		var right = new StackPanel();
 		var quick = new WrapPanel { Margin = new Thickness(10, 0, 10, 12) };
@@ -305,6 +311,47 @@ public sealed class CompPage : UserControl, IPage
 	public void RefreshValues()
 	{
 		foreach (EditField f in _fields) f.Refresh();
+	}
+
+	private UIElement RulesCard()
+	{
+		var rules = CompExtras.ReadRules(_data.Memory, _row.Address, uid => _data.Competitions.FirstOrDefault(c => c.Uid == uid)?.Name);
+		if (rules.Count == 0)
+		{
+			var empty = new StackPanel { Margin = new Thickness(12, 4, 12, 10) };
+			empty.Children.Add(Build.Text(Build.T("Bu yarışma için kadro kuralı bulunamadı.", "No squad rules found for this competition."), 12.5, Build.Res("Muted")));
+			return empty;
+		}
+		return Build.InfoRows(rules.Select(r => (r.Label, r.ValueText)).ToArray());
+	}
+
+	private async Task LoadPrizesAsync(StackPanel body)
+	{
+		Dictionary<ulong, StagePrizeInfo> prizes;
+		try { prizes = await CompExtras.Prizes(_data.Memory); }
+		catch { prizes = new Dictionary<ulong, StagePrizeInfo>(); }
+		prizes.TryGetValue(_row.Address, out StagePrizeInfo? p);
+		body.Children.Clear();
+		if (p == null || !p.HasData)
+		{
+			body.Children.Add(Build.Text(Build.T("Bu yarışma için lig primi bulunamadı (kupalar ve bazı ligler prim tutmaz).", "No league prize money found for this competition (cups and some leagues keep none)."), 12.5, Build.Res("Muted")));
+			return;
+		}
+		static string Amount(uint v) => v > 0 ? Money.Format(v, false) : "—";
+		body.Children.Add(Build.InfoRows(
+			(Build.T("Galibiyet başına", "Per win"), Amount(p.Win)),
+			(Build.T("Beraberlik başına", "Per draw"), Amount(p.Draw)),
+			(Build.T("Mağlubiyet başına", "Per loss"), Amount(p.Loss))));
+		if (p.Positions.Count == 0) return;
+		string places = Build.T("basamak", "places");
+		var rows = new List<(string, string)> { (Build.T("Sıralama primi", "By final position"), $"{p.Positions.Count} {places}") };
+		for (int i = 0; i < p.Positions.Count; i++)
+		{
+			rows.Add(($"{i + 1}.", Amount(p.Positions[i])));
+		}
+		var list = Build.InfoRows(rows.ToArray());
+		var scroll = new ScrollViewer { Content = list, MaxHeight = 300, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+		body.Children.Add(scroll);
 	}
 
 	private EditField F(string name) => _fields.First(f => f.Key == name);
