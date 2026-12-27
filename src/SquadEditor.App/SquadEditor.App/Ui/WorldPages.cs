@@ -40,6 +40,14 @@ public sealed class NationPage : UserControl, IPage
 		var left = new StackPanel();
 		left.Children.Add(Build.Card(Build.T("Gelişim ve Altyapı", "Development & Youth"), Build.Rows(_fields.Where(f => f.Def.GroupKey == "Development"))));
 		left.Children.Add(Build.Card(Build.T("Genel Bilgiler", "General Info"), Build.Rows(_fields.Where(f => f.Def.GroupKey == "General"))));
+		left.Children.Add(Build.Card(Build.T("Coğrafya ve federasyon", "Geography & federation"), Build.InfoRows(
+			(Build.T("Kıta", "Continent"), _row.Continent),
+			(Build.T("Başkent", "Capital"), _row.Capital),
+			(Build.T("Para birimi", "Currency"), _row.Currency),
+			(Build.T("Nüfus", "Population"), _row.Population > 0 ? _row.Population.ToString("N0") : ""),
+			(Build.T("Federasyonun kuruluşu", "Federation founded"), _row.Founded > 0 ? _row.Founded.ToString() : ""),
+			(Build.T("Dünya sıralaması", "World ranking"), _row.WorldRank > 0 ? $"#{_row.WorldRank}" + (_row.RankPoints > 0 ? $"  ·  {_row.RankPoints:0.00}" : "") : "")
+		)));
 
 		var right = new StackPanel();
 		var quick = new WrapPanel { Margin = new Thickness(10, 0, 10, 12) };
@@ -107,7 +115,7 @@ public sealed class NationPage : UserControl, IPage
 
 	private Border BuildHeader()
 	{
-		var line1 = Build.Text($"{_row.Code}  ·  UID {_row.Uid}", 13, new SolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF)));
+		var line1 = Build.Text(string.Join("  ·  ", new[] { _row.Code, _row.Continent, $"UID {_row.Uid}" }.Where(s => s.Length > 0)), 13, new SolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF)));
 		int yr = F("Youth Rating").Number;
 		var pills = new List<UIElement>
 		{
@@ -132,10 +140,12 @@ public sealed class NationPage : UserControl, IPage
 		var grid = new DataGrid { ItemsSource = nations.ToList(), RowHeight = AppSettings.Current.Compact ? 27 : 32 };
 		grid.Columns.Add(Build.TextColumn(Build.T("Ülke", "Nation"), "Name", 220));
 		grid.Columns.Add(Build.TextColumn(Build.T("Kod", "Code"), "Code", 68));
+		grid.Columns.Add(Build.TextColumn(Build.T("Kıta", "Continent"), "Continent", 130));
 		grid.Columns.Add(Build.TextColumn(Build.T("Gençlik (1-200)", "Youth (1-200)"), "YouthRating", 115));
 		grid.Columns.Add(Build.TextColumn(Build.T("Gelişmişlik", "Development"), "Development", 130));
 		grid.Columns.Add(Build.TextColumn(Build.T("Futbolun Önemi", "Importance"), "Importance", 130));
 		grid.Columns.Add(Build.TextColumn(Build.T("Ekonomi (1-20)", "Economy (1-20)"), "EconomicFactor", 115));
+		grid.Columns.Add(Build.TextColumn(Build.T("Dünya sıralaması", "World ranking"), "WorldRankText", 115));
 		grid.MouseDoubleClick += (_, _) => { if (grid.SelectedItem is NationRow r) nav.OpenNation(r.Address); };
 		grid.PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter && grid.SelectedItem is NationRow r) { nav.OpenNation(r.Address); e.Handled = true; } };
 		return grid;
@@ -172,6 +182,7 @@ public sealed class CompPage : UserControl, IPage
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 340 });
 
 		var left = new StackPanel();
+		left.Children.Add(Build.Card(Build.T("Bilgiler", "Info"), Build.InfoRows((Build.T("Ülke", "Country"), _row.Nation))));
 		left.Children.Add(Build.Card(Build.T("Yarışma Bilgileri ve İtibar", "Competition Details & Reputation"), Build.Rows(_fields)));
 
 		var right = new StackPanel();
@@ -305,7 +316,7 @@ public sealed class CompPage : UserControl, IPage
 
 	private Border BuildHeader()
 	{
-		var line1 = Build.Text($"{_row.ShortName}  ·  UID {_row.Uid}", 13, new SolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF)));
+		var line1 = Build.Text(string.Join("  ·  ", new[] { _row.ShortName, _row.Nation, $"UID {_row.Uid}" }.Where(s => s.Length > 0)), 13, new SolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF)));
 		int rep = F("Reputation").Number;
 		var pills = new List<UIElement>
 		{
@@ -329,6 +340,7 @@ public sealed class CompPage : UserControl, IPage
 		var grid = new DataGrid { ItemsSource = comps.ToList(), RowHeight = AppSettings.Current.Compact ? 27 : 32 };
 		grid.Columns.Add(Build.TextColumn(Build.T("Yarışma / Lig", "Competition"), "Name", 300));
 		grid.Columns.Add(Build.TextColumn(Build.T("Kısa Ad", "Short Name"), "ShortName", 200));
+		grid.Columns.Add(Build.TextColumn(Build.T("Ülke", "Country"), "Nation", 140));
 		grid.Columns.Add(Build.TextColumn(Build.T("Kod", "Code"), "Code", 70));
 		grid.Columns.Add(Build.TextColumn(Build.T("İtibar (1-200)", "Rep (1-200)"), "Reputation", 110));
 		grid.Columns.Add(Build.TextColumn(Build.T("İtibar (10000)", "Rep (10000)"), "Reputation10000", 110));

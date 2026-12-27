@@ -142,7 +142,15 @@ public sealed class NationRow
 	public string Development { get; set; } = "";
 	public string Importance { get; set; } = "";
 	public int EconomicFactor { get; set; }
-	public string Search { get; init; } = "";
+	public string Capital { get; set; } = "";
+	public string Continent { get; set; } = "";
+	public string Currency { get; set; } = "";
+	public uint Population { get; set; }
+	public int Founded { get; set; }
+	public int WorldRank { get; set; }
+	public double RankPoints { get; set; }
+	public string WorldRankText => WorldRank > 0 ? WorldRank.ToString() : "";
+	public string Search { get; set; } = "";
 }
 
 public sealed class CompRow
@@ -154,6 +162,7 @@ public sealed class CompRow
 	public string Code { get; init; } = "";
 	public int Reputation { get; set; }
 	public int Reputation10000 { get; set; }
+	public string Nation { get; set; } = "";
 	public string Search { get; init; } = "";
 }
 
@@ -575,7 +584,7 @@ public sealed class GameData : IDisposable
 						string code = Read(a, NationDef, "Code");
 						string devK = Read(a, NationDef, "State of Development");
 						string impK = Read(a, NationDef, "Game Importance");
-						nationList.Add(new NationRow
+						var nation = new NationRow
 						{
 							Address = a,
 							Uid = (uint)ReadInt(a, NationDef, "Unique ID"),
@@ -584,9 +593,11 @@ public sealed class GameData : IDisposable
 							YouthRating = ReadInt(a, NationDef, "Youth Rating"),
 							Development = devF.Options.TryGetValue(devK, out string? dv) ? Layout.Text(Loc.Instance.Language, dv) : devK,
 							Importance = impF.Options.TryGetValue(impK, out string? iv) ? Layout.Text(Loc.Instance.Language, iv) : impK,
-							EconomicFactor = ReadInt(a, NationDef, "Economic Factor"),
-							Search = Normalize($"{name} {code}")
-						});
+							EconomicFactor = ReadInt(a, NationDef, "Economic Factor")
+						};
+						WorldInfo.FillNation(Memory, a, nation);
+						nation.Search = Normalize($"{name} {code} {nation.Continent} {nation.Capital} {nation.Currency}");
+						nationList.Add(nation);
 					}
 				}
 				catch (Exception) { }
@@ -602,6 +613,7 @@ public sealed class GameData : IDisposable
 						if (name.Length == 0) continue;
 						string shortName = Read(a, CompDef, "Short Name");
 						string code = Read(a, CompDef, "Code");
+						string nation = WorldInfo.CompNation(Memory, a);
 						compList.Add(new CompRow
 						{
 							Address = a,
@@ -611,7 +623,8 @@ public sealed class GameData : IDisposable
 							Code = code,
 							Reputation = ReadInt(a, CompDef, "Reputation"),
 							Reputation10000 = ReadInt(a, CompDef, "Reputation (10000)"),
-							Search = Normalize($"{name} {shortName} {code}")
+							Nation = nation,
+							Search = Normalize($"{name} {shortName} {code} {nation}")
 						});
 					}
 				}

@@ -240,6 +240,29 @@ public static class Build
 		return wrap;
 	}
 
+	/// <summary>Read-only label/value rows (e.g. continent, capital) in the same style as editable rows.</summary>
+	public static StackPanel InfoRows(params (string Label, string Value)[] rows)
+	{
+		var panel = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
+		foreach (var (label, value) in rows)
+		{
+			if (value.Length == 0) continue;
+			var grid = new Grid { Height = AppSettings.Current.Compact ? 25 : 30, Margin = new Thickness(6, 0, 6, 0) };
+			grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+			grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+			var l = Text(label, 13, Res("Muted"));
+			l.Margin = new Thickness(8, 0, 8, 0);
+			grid.Children.Add(l);
+			var v = Text(value, 13, Res("Text"), FontWeights.SemiBold);
+			v.Margin = new Thickness(8, 0, 8, 0);
+			v.VerticalAlignment = VerticalAlignment.Center;
+			Grid.SetColumn(v, 1);
+			grid.Children.Add(v);
+			panel.Children.Add(grid);
+		}
+		return panel;
+	}
+
 	/// <summary>Option labels come from the layout's translations.</summary>
 	public static Func<string, string> Translator { get; set; } = s => s;
 
