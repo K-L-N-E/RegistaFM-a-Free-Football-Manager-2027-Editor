@@ -50,7 +50,6 @@ Tersine mühendislik notları: [docs/fm27-notes.md](docs/fm27-notes.md). Bazı a
 ## Yol haritası
 
 - Yarışmalar ve uluslar
-- Kulüpsüz personel işe alma
 
 Katkı her zaman açık: bir alan eklemenin ya da yamadan sonra düzeltmenin en kolay yolu `layouts/fm27.json` ile pull request açmak.
 

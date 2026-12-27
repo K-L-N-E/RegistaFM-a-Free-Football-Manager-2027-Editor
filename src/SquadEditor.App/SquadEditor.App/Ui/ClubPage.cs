@@ -977,7 +977,7 @@ public sealed class ClubPage : UserControl, IPage
 	{
 		var grid = new DataGrid { ItemsSource = staff.ToList(), RowHeight = AppSettings.Current.Compact ? 27 : 34 };
 		grid.Columns.Add(Build.TemplateColumn(Build.T("Personel", "Staff"), "PlayerNameCell", "Name", 240));
-		grid.Columns.Add(Build.TextColumn(Build.T("Görev", "Job"), "Job", 175));
+		grid.Columns.Add(Build.TextColumn(Build.T("Görev", "Job"), "JobDisplay", 235));
 		grid.Columns.Add(Build.TextColumn(Build.T("Yaş", "Age"), "Age", 48));
 		if (showClub)
 		{
@@ -1176,7 +1176,8 @@ public sealed class StaffPage : UserControl, IPage
 
 	private Border BuildHeader()
 	{
-		var line1 = Build.Text(string.Join("  ·  ", new[] { Row.Job, Row.Nation, Row.Age > 0 ? Build.F("{0} yaşında", "{0} years old", Row.Age) : "" }.Where(s => s.Length > 0)), 13, new SolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF)));
+		string roleText = Row.Job.Length > 0 ? Row.Job : Row.PreferredRoles;
+		var line1 = Build.Text(string.Join("  ·  ", new[] { roleText, Row.Nation, Row.Age > 0 ? Build.F("{0} yaşında", "{0} years old", Row.Age) : "" }.Where(s => s.Length > 0)), 13, new SolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF)));
 		line1.Margin = new Thickness(0, 4, 0, 0);
 		var line2 = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
 		if (_data.ClubsByAddress.TryGetValue(Row.ClubAddress, out ClubRow? club))
@@ -1248,6 +1249,7 @@ public sealed class StaffPage : UserControl, IPage
 		c1.Children.Add(Build.Card(Build.T("Kişilik", "Personality"), Build.Rows(Group("Personality"))));
 		var c2 = new StackPanel();
 		c2.Children.Add(StaffStars.BuildCard(Row));
+		c2.Children.Add(Build.Card(Build.T("Tercih edilen roller", "Preferred roles"), PreferredRolesCard()));
 		c2.Children.Add(Build.Card(Build.T("Yetenek ve itibar", "Ability & reputation"), Build.Rows(Named("CA", "PA", "Home Reputation", "Current Reputation", "World Reputation"))));
 		c2.Children.Add(Build.Card(Build.T("Sözleşme", "Contract"), Build.Rows(Named("Club", "Job", "Wage", "Contract Expires"))));
 		c2.Children.Add(Build.Card(Build.T("Kişisel bilgiler", "Personal details"), Build.Rows(Named("First Name", "Last Name", "Common Name", "Unique ID", "Date of Birth", "Nation", "City of Birth"))));
@@ -1257,6 +1259,30 @@ public sealed class StaffPage : UserControl, IPage
 		grid.Children.Add(c1);
 		grid.Children.Add(c2);
 		return Build.Scroll(grid);
+	}
+
+	/// <summary>The 15 "Preferred Jobs" ratings; 10+ is green, like in FM.</summary>
+	private UIElement PreferredRolesCard()
+	{
+		var stack = new StackPanel { Margin = new Thickness(12, 4, 12, 10) };
+		var roles = StaffRoles.Read(_data.Memory, Row.Address);
+		if (roles.Count == 0)
+		{
+			stack.Children.Add(Build.Text(Build.T("Tercih edilen rol yok.", "No preferred roles."), 12.5, Build.Res("Muted")));
+			return stack;
+		}
+		foreach (var (label, rating) in roles)
+		{
+			var row = new DockPanel { Margin = new Thickness(0, 1, 0, 1) };
+			var value = Build.Text(rating.ToString(), 12.5, rating >= 10 ? Build.Res("Positive") : Build.Res("Muted"), FontWeights.SemiBold);
+			value.MinWidth = 26;
+			value.TextAlignment = TextAlignment.Right;
+			DockPanel.SetDock(value, Dock.Right);
+			row.Children.Add(value);
+			row.Children.Add(Build.Text(label, 12.5, rating >= 10 ? Build.Res("Text") : Build.Res("Muted")));
+			stack.Children.Add(row);
+		}
+		return stack;
 	}
 
 	private UIElement BuildActionsRibbon()

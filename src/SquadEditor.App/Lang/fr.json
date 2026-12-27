@@ -1100,5 +1100,13 @@
   "Change the ban length (Ctrl+Z undoes)": "Modifier la durée de la suspension (Ctrl+Z pour annuler)",
   "Invalid matches (1 to 255).": "Nombre de matchs invalide (1 à 255).",
   "{0}: ban set to {1} matches. Ctrl+Z undoes it.": "{0} : suspension réglée à {1} matchs. Ctrl+Z pour annuler.",
-  "Injury length": "Durée de blessure"
+  "Injury length": "Durée de blessure",
+  "Manager": "Manager",
+  "Director of Football": "Directeur sportif",
+  "Loan Manager": "Responsable des prêts",
+  "Data Analyst": "Analyste de données",
+  "Technical Director": "Directeur technique",
+  "Chairman / Board": "Président / Conseil",
+  "Preferred roles": "Rôles préférés",
+  "No preferred roles.": "Aucun rôle préféré."
 }

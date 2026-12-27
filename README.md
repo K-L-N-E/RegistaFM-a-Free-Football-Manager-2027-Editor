@@ -55,7 +55,6 @@ dotnet publish src/SquadEditor.App/SquadEditor.csproj -c Release -r win-x64 --se
 ## Roadmap
 
 - Competitions and nations
-- Hiring unemployed staff
 
 Contributions are welcome: a pull request with an updated `layouts/fm27.json` is the easiest way to add a field or fix one after a game patch.
 

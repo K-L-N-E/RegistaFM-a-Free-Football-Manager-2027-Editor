@@ -69,6 +69,8 @@ public sealed class StaffRow
 	public string Club { get; set; } = "";
 	public string Job { get; set; } = "";
 	public byte JobCode { get; set; }
+	public string PreferredRoles { get; set; } = "";
+	public string JobDisplay => Job.Length > 0 ? Job : PreferredRoles;
 	public bool IsManagerProfile { get; init; }
 	public string Nation { get; init; } = "";
 	public string DateOfBirth { get; init; } = "";
@@ -470,6 +472,7 @@ public sealed class GameData : IDisposable
 				string jobKey = Read(a, def, "Job");
 				byte jobCode = byte.TryParse(jobKey, out byte jc) ? jc : (byte)0;
 				string job = Field(def, "Job").Options.TryGetValue(jobKey, out string? j) ? Layout.Text(Loc.Instance.Language, j) : (jobKey.Length > 0 && jobKey != "0" ? "#" + jobKey : "");
+				string preferred = isHuman ? "" : StaffRoles.Display(Memory, a);
 				bool isMgrFlag = false;
 				if (!isHuman)
 				{
@@ -488,6 +491,7 @@ public sealed class GameData : IDisposable
 					ClubUid = row?.Uid ?? 0,
 					Job = job,
 					JobCode = jobCode,
+					PreferredRoles = preferred,
 					IsManagerProfile = isMgrFlag || jobCode is 16 or 18 or 66 or 68,
 					Nation = nation,
 					DateOfBirth = dob,
@@ -512,7 +516,7 @@ public sealed class GameData : IDisposable
 					SportsScience = ReadInt(a, def, "Sports Science"),
 					Wage = ReadInt(a, def, "Wage"),
 					ContractEnd = Read(a, def, "Contract Expires"),
-					Search = Normalize($"{name} {clubName} {nation} {job}")
+					Search = Normalize($"{name} {clubName} {nation} {job} {preferred}")
 				};
 			});
 			var staffList = staff.Where(s => s.Name.Length > 0).ToList();
@@ -667,7 +671,7 @@ public sealed class GameData : IDisposable
 		row.JobCode = byte.TryParse(jobKey, out byte jc) ? jc : (byte)0;
 		row.Job = club == 0 ? "" : (Field(StaffDef, "Job").Options.TryGetValue(jobKey, out string? j) ? Layout.Text(Loc.Instance.Language, j) : (jobKey.Length > 0 && jobKey != "0" ? "#" + jobKey : ""));
 		row.ContractEnd = club == 0 ? "" : Read(staffAddress, StaffDef, "Contract Expires");
-		row.Search = Normalize($"{row.Name} {row.Club} {row.Nation} {row.Job}");
+		row.Search = Normalize($"{row.Name} {row.Club} {row.Nation} {row.Job} {row.PreferredRoles}");
 		StaffByClub = Staff.Where(s => s.ClubAddress != 0).ToLookup(s => s.ClubAddress);
 	}
 
