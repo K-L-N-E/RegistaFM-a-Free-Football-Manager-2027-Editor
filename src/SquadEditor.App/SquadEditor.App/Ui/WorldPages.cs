@@ -189,7 +189,10 @@ public sealed class CompPage : UserControl, IPage
 		var prizeBody = new StackPanel();
 		left.Children.Add(Build.Card(Build.T("Lig primleri", "League prize money"), prizeBody));
 		prizeBody.Children.Add(Build.Text(Build.T("Primler aranıyor…", "Looking for prize money…"), 12.5, Build.Res("Muted")));
-		_ = LoadPrizesAsync(prizeBody);
+		var subsBody = new StackPanel();
+		left.Children.Add(Build.Card(Build.T("Değişiklik kuralı", "Substitutions"), subsBody));
+		subsBody.Children.Add(Build.Text(Build.T("Değişiklik kuralı aranıyor…", "Looking for the substitution rule…"), 12.5, Build.Res("Muted")));
+		_ = LoadPrizesAsync(prizeBody, subsBody);
 
 		var right = new StackPanel();
 		var quick = new WrapPanel { Margin = new Thickness(10, 0, 10, 12) };
@@ -325,12 +328,13 @@ public sealed class CompPage : UserControl, IPage
 		return Build.InfoRows(rules.Select(r => (r.Label, r.ValueText)).ToArray());
 	}
 
-	private async Task LoadPrizesAsync(StackPanel body)
+	private async Task LoadPrizesAsync(StackPanel body, StackPanel subsBody)
 	{
 		Dictionary<ulong, StagePrizeInfo> prizes;
 		try { prizes = await CompExtras.Prizes(_data.Memory); }
 		catch { prizes = new Dictionary<ulong, StagePrizeInfo>(); }
 		prizes.TryGetValue(_row.Address, out StagePrizeInfo? p);
+		FillSubs(subsBody, p);
 		body.Children.Clear();
 		if (p == null || !p.HasData)
 		{
@@ -352,6 +356,87 @@ public sealed class CompPage : UserControl, IPage
 		var list = Build.InfoRows(rows.ToArray());
 		var scroll = new ScrollViewer { Content = list, MaxHeight = 300, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 		body.Children.Add(scroll);
+	}
+
+	private void FillSubs(StackPanel body, StagePrizeInfo? p)
+	{
+		body.Children.Clear();
+		if (p == null || p.AllSettings.Count == 0 || p.SubsRule == -2)
+		{
+			body.Children.Add(Build.Text(Build.T("Bu yarışma için değişiklik kuralı bulunamadı (kupalar ve lig aşaması olmayan yarışmalar).", "No substitution rule found for this competition (cups and competitions without a league stage)."), 12.5, Build.Res("Muted")));
+			return;
+		}
+		int current = p.SubsRule;
+		var wrap = new StackPanel { Margin = new Thickness(12, 6, 12, 10) };
+		string CurrentText() => current >= 0
+			? Build.F("Şu anki kural : #{0} — {1}", "Current rule: #{0} — {1}", current, CompExtras.SubRuleText(current))
+			: Build.T("Bu yarışmanın aşamaları aynı kuralı kullanmıyor.", "The stages of this competition do not share one rule.");
+		var currentText = Build.Text(CurrentText(), 12.5, Build.Res("Muted"));
+		currentText.TextWrapping = TextWrapping.Wrap;
+		wrap.Children.Add(currentText);
+		bool canWrite = !AppSettings.Current.ReadOnlyMode;
+		var items = new List<KeyValuePair<byte, string>>();
+		for (int i = 0; i < CompExtras.SubsTable.Length; i++)
+		{
+			if (!CompExtras.SubRuleOffered(i)) continue;
+			items.Add(new KeyValuePair<byte, string>((byte)i, $"#{i} — {CompExtras.SubRuleText(i)}"));
+		}
+		var combo = new ComboBox
+		{
+			ItemsSource = items,
+			DisplayMemberPath = "Value",
+			SelectedValuePath = "Key",
+			Margin = new Thickness(0, 8, 0, 8),
+			MaxWidth = 560,
+			HorizontalAlignment = HorizontalAlignment.Left,
+			IsEnabled = canWrite
+		};
+		if (current >= 0 && CompExtras.SubRuleOffered(current)) combo.SelectedValue = (byte)current;
+		wrap.Children.Add(combo);
+		var apply = new Button
+		{
+			Content = Build.T("Uygula", "Apply"),
+			Padding = new Thickness(12, 5, 12, 5),
+			HorizontalAlignment = HorizontalAlignment.Left,
+			IsEnabled = canWrite && combo.SelectedItem != null
+		};
+		combo.SelectionChanged += (_, _) => { apply.IsEnabled = canWrite && combo.SelectedItem != null; };
+		wrap.Children.Add(apply);
+		var status = Build.Text("", 12.5, Build.Res("Muted"));
+		status.TextWrapping = TextWrapping.Wrap;
+		status.Margin = new Thickness(0, 6, 0, 0);
+		wrap.Children.Add(status);
+		var hint = Build.Text(Build.T("Bu sezonun maçları için geçerlidir. Oyun kendi kurallarını gelecek sezon yeniden uygular.", "Applies to this season's matches. The game puts its own rules back next season."), 11.5, Build.Res("Muted"));
+		hint.TextWrapping = TextWrapping.Wrap;
+		hint.Margin = new Thickness(0, 8, 0, 0);
+		wrap.Children.Add(hint);
+		apply.Click += async (_, _) =>
+		{
+			if (combo.SelectedItem is not KeyValuePair<byte, string> picked) return;
+			byte rule = picked.Key;
+			apply.IsEnabled = false;
+			combo.IsEnabled = false;
+			status.Text = Build.T("Maçlar aranıyor…", "Looking for matches…");
+			try
+			{
+				List<ulong> matches = await CompExtras.FindMatchesAsync(_data.Memory, _row.Address);
+				var (s, m) = CompExtras.ApplySubs(_data.Memory, _data.Session.History, p.AllSettings, matches, rule, _row.Name);
+				current = rule;
+				currentText.Text = CurrentText();
+				status.Text = Build.F("✓ {0} : règle #{1} appliquée ({2} réglage(s), {3} match(s)). Ctrl+Z annule.", "✓ {0}: rule #{1} applied ({2} setting(s), {3} match(es)). Ctrl+Z undoes it.", _row.Name, rule, s, m);
+				_nav.SetStatus(status.Text);
+			}
+			catch (Exception ex)
+			{
+				status.Text = Build.F("Échec : {0}", "Failed: {0}", ex.Message);
+			}
+			finally
+			{
+				apply.IsEnabled = canWrite;
+				combo.IsEnabled = canWrite;
+			}
+		};
+		body.Children.Add(wrap);
 	}
 
 	private EditField F(string name) => _fields.First(f => f.Key == name);

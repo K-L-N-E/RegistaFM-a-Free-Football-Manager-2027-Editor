@@ -1139,5 +1139,21 @@
   "Max over-23 players in squad": "Joueurs de plus de 23 ans max dans l'effectif",
   "Max over-22 in match squad": "Joueurs de plus de 22 ans max sur la feuille de match",
   "Players aged 18-21 in match squad": "Joueurs de 18 à 21 ans sur la feuille de match",
-  "Domestic players on full contract in squad": "Joueurs nationaux sous contrat pro dans l'effectif"
+  "Domestic players on full contract in squad": "Joueurs nationaux sous contrat pro dans l'effectif",
+  "Substitutions": "Remplacements",
+  "Looking for the substitution rule…": "Recherche de la règle de remplacements…",
+  "No substitution rule found for this competition (cups and competitions without a league stage).": "Aucune règle de remplacements trouvée pour cette compétition (coupes et compétitions sans phase de ligue).",
+  "Current rule: #{0} — {1}": "Règle actuelle : #{0} — {1}",
+  "The stages of this competition do not share one rule.": "Les phases de cette compétition n'ont pas la même règle.",
+  "Applies to this season's matches. The game puts its own rules back next season.": "Vaut pour les matchs de cette saison. Le jeu remet ses règles la saison prochaine.",
+  "Looking for matches…": "Recherche des matchs…",
+  "✓ {0}: rule #{1} applied ({2} setting(s), {3} match(es)). Ctrl+Z undoes it.": "✓ {0} : règle #{1} appliquée ({2} réglage(s), {3} match(s)). Ctrl+Z annule.",
+  "Failed: {0}": "Échec : {0}",
+  "{0} named, {1} used": "{1} remplacements ({0} sur la feuille)",
+  ", in {0} stoppages": ", en {0} arrêts de jeu",
+  ", {0} more in extra time": ", +{0} en prolongation",
+  "Unknown rule": "Règle inconnue",
+  "Unknown rule #{0}": "Règle inconnue #{0}",
+  "Substitution rule": "Règle de remplacements",
+  "Match substitution rule": "Règle de remplacements du match"
 }

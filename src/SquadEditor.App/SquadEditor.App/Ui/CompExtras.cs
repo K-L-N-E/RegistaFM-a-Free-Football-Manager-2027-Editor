@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using SquadEditor.Core.Editing;
 using SquadEditor.Core.Memory;
 
 namespace SquadEditor.App.Ui;
@@ -17,7 +18,7 @@ public sealed class SquadRuleInfo
 	public string ValueText => Condition.Length > 0 ? $"{Limit}  ·  {Condition}" : Limit;
 }
 
-/// <summary>League prize money of one competition (FM27 sicomps::LEAGUE_STAGE → LEAGUE_SETTINGS).</summary>
+/// <summary>League data of one competition: started league-stage settings, prize money and substitution rule.</summary>
 public sealed class StagePrizeInfo
 {
 	public ulong SettingsAddress { get; init; }
@@ -27,13 +28,22 @@ public sealed class StagePrizeInfo
 	public uint Loss { get; init; }
 	public ulong PositionsAddress { get; init; }
 	public IReadOnlyList<uint> Positions { get; init; } = Array.Empty<uint>();
+	/// <summary>All started league-stage settings of the competition (placeholders excluded).</summary>
+	public IReadOnlyList<ulong> AllSettings { get; init; } = Array.Empty<ulong>();
+	/// <summary>The substitution rule number, -1 when the stages disagree, -2 when none found.</summary>
+	public int SubsRule { get; init; } = -2;
 	public bool HasData => Win > 0 || Draw > 0 || Loss > 0 || Positions.Count > 0;
 }
 
+/// <summary>One of the game's 92 substitution rules (table read from the game code by FMLibreEditor).</summary>
+public readonly record struct SubRule(byte Named, byte Used, byte Windows, byte ExtraTime, bool Varies);
+
 /// <summary>
-/// Extra competition data found by RTTI class (sicomps objects), read-only:
+/// Extra competition data found by RTTI class (sicomps objects):
 /// - squad rules: db::COMP+0xB0 → sicomps::ACTUAL_COMP → record 'fxri' → nation's fixture rule set → rules list;
-/// - league prize money: sicomps::LEAGUE_STAGE objects (+0x70 competition, +0xF0 settings), values in pounds.
+/// - league prize money and substitution rule: sicomps::LEAGUE_STAGE (+0x70 competition, +0xF0 settings);
+/// - matches: sicomps::FIXTURE (+0x20 entry, entry+0x18 competition, +0x3E substitution rule byte).
+/// Offsets: tozmoz/FMLibreEditor (profiles/fm27/layout.toml, docs/recon/fm27-*.md).
 /// </summary>
 public static class CompExtras
 {
@@ -73,14 +83,6 @@ public static class CompExtras
 		return pretty.Length > 0 ? char.ToUpperInvariant(pretty[0]) + pretty.Substring(1) : "Rule " + kind;
 	}
 
-	private static string CondText(uint key)
-	{
-		if (key == 0) return "";
-		byte[] b = BitConverter.GetBytes(key);
-		Array.Reverse(b);
-		return b.All(x => x >= 0x20 && x < 0x7F) ? Encoding.ASCII.GetString(b) : "";
-	}
-
 	private static readonly object KindsGate = new();
 	private static IMemory? _kindsMemory;
 	private static Dictionary<int, string>? _kinds;
@@ -104,8 +106,7 @@ public static class CompExtras
 		{
 			if (!m.TryGetModule("game_plugin.dll", out MemoryRegion module)) return map;
 			var regions = PatternScanner.Clip(m.GetRegions(), module).ToList();
-			string needle = "all_foreign_players_in_squad";
-			byte[] pat = Encoding.ASCII.GetBytes(needle + "\0");
+			byte[] pat = Encoding.ASCII.GetBytes("all_foreign_players_in_squad\0");
 			foreach (ulong hit in PatternScanner.Scan(m, regions, Pattern.Parse(Hex(pat)), 8))
 			{
 				if (m.Read<byte>(hit - 1) != 0) continue;
@@ -170,7 +171,6 @@ public static class CompExtras
 		{
 			ulong actual = m.ReadPointer(compAddress + 0xB0);
 			if (!IsUserPointer(actual)) return result;
-			// Its competition must point back at it (leftover objects from an old season are skipped).
 			if (m.ReadPointer(actual + 0x120) != compAddress) return result;
 
 			uint fxKey = KeyOf("fxri");
@@ -213,11 +213,7 @@ public static class CompExtras
 				sbyte cmp = m.Read<sbyte>(rulePtr + 0x1E);
 				if (value < 0 || value > 999) continue; // wages/fees are not player counts
 				if (cond != 0 && cond != tfrd) continue;
-				if (cond == tfrd && compName != null && condComp != compUid)
-				{
-					// Rule for another competition of the same set: skip it here.
-					continue;
-				}
+				if (cond == tfrd && condComp != compUid) continue; // rule for another competition of the same set
 				string limit = cmp >= 0
 					? Build.F("au moins {0}", "at least {0}", value)
 					: Build.F("au plus {0}", "at most {0}", value);
@@ -235,25 +231,68 @@ public static class CompExtras
 		return BinaryPrimitives.ReadUInt32BigEndian(Encoding.ASCII.GetBytes(fourcc));
 	}
 
-	// ---------------------------------------------------------------- prize money
+	// ---------------------------------------------------------------- substitution rules
 
-	private static readonly object PrizeGate = new();
-	private static IMemory? _prizeMemory;
-	private static Task<Dictionary<ulong, StagePrizeInfo>>? _prizeTask;
-
-	/// <summary>All competitions' league prize settings, scanned once (by class sicomps::LEAGUE_STAGE, about 2 s).</summary>
-	public static Task<Dictionary<ulong, StagePrizeInfo>> Prizes(IMemory m)
+	/// <summary>The game's substitution rule table (named, used, stoppages, extra time, varies).</summary>
+	public static readonly SubRule[] SubsTable =
 	{
-		lock (PrizeGate)
-		{
-			if (ReferenceEquals(_prizeMemory, m) && _prizeTask != null) return _prizeTask;
-			_prizeMemory = m;
-			_prizeTask = Task.Run(() => ScanPrizes(m));
-			return _prizeTask;
-		}
+		new(7, 3, 0, 0, false), new(5, 3, 0, 0, false), new(3, 3, 0, 0, false), new(5, 3, 0, 0, false),
+		new(7, 3, 0, 0, false), new(4, 3, 0, 0, false), new(4, 3, 0, 0, false), new(6, 3, 0, 0, false),
+		new(12, 3, 0, 0, false), new(7, 7, 0, 0, false), new(9, 3, 0, 0, false), new(5, 3, 0, 0, false),
+		new(5, 3, 0, 0, false), new(5, 3, 0, 0, false), new(5, 3, 0, 0, false), new(6, 3, 0, 0, false),
+		new(8, 5, 0, 0, false), new(9, 5, 0, 0, false), new(15, 15, 0, 0, false), new(0, 0, 0, 0, false),
+		new(7, 5, 0, 0, false), new(7, 4, 0, 0, false), new(5, 3, 0, 0, true), new(5, 5, 0, 0, false),
+		new(9, 6, 0, 0, false), new(11, 3, 0, 0, false), new(9, 4, 0, 0, false), new(6, 3, 0, 0, false),
+		new(10, 10, 0, 0, true), new(4, 4, 0, 0, false), new(7, 6, 0, 0, false), new(5, 5, 0, 0, false),
+		new(7, 5, 0, 0, false), new(12, 6, 0, 0, false), new(9, 3, 0, 0, false), new(12, 7, 0, 0, false),
+		new(12, 8, 0, 0, false), new(12, 9, 0, 0, false), new(12, 10, 0, 0, false), new(12, 11, 0, 0, false),
+		new(12, 12, 0, 0, false), new(10, 3, 0, 0, false), new(5, 5, 0, 0, false), new(9, 3, 0, 0, false),
+		new(7, 3, 0, 0, false), new(12, 3, 0, 0, false), new(11, 6, 0, 0, false), new(9, 7, 0, 0, false),
+		new(12, 5, 0, 0, false), new(9, 5, 0, 0, false), new(12, 4, 0, 0, false), new(7, 5, 0, 0, false),
+		new(7, 3, 0, 0, false), new(5, 5, 0, 0, false), new(12, 4, 3, 0, false), new(9, 6, 0, 3, false),
+		new(7, 5, 3, 0, false), new(12, 5, 0, 0, false), new(9, 5, 3, 0, false), new(10, 5, 3, 0, false),
+		new(10, 5, 3, 0, false), new(12, 5, 3, 0, false), new(7, 5, 3, 0, false), new(9, 5, 3, 0, false),
+		new(11, 5, 0, 0, false), new(11, 10, 0, 0, false), new(10, 5, 0, 0, false), new(12, 5, 3, 0, false),
+		new(10, 5, 0, 0, false), new(11, 5, 3, 0, false), new(11, 5, 0, 0, false), new(6, 5, 3, 0, false),
+		new(6, 5, 0, 0, false), new(15, 5, 3, 0, false), new(15, 5, 0, 0, false), new(15, 5, 3, 0, false),
+		new(7, 3, 3, 0, false), new(7, 3, 3, 0, false), new(5, 5, 3, 0, false), new(11, 5, 3, 0, false),
+		new(7, 4, 0, 0, false), new(12, 7, 3, 0, false), new(15, 6, 3, 0, false), new(12, 6, 3, 0, false),
+		new(15, 6, 0, 0, false), new(9, 7, 3, 0, false), new(10, 10, 0, 0, false), new(9, 7, 3, 0, false),
+		new(7, 7, 3, 0, false), new(9, 9, 0, 0, false), new(9, 9, 3, 0, false), new(5, 5, 0, 0, false),
+	};
+
+	public static bool SubRuleOffered(int number)
+	{
+		return number >= 0 && number < SubsTable.Length && SubsTable[number].Named > 0 && !SubsTable[number].Varies;
 	}
 
-	private static Dictionary<ulong, StagePrizeInfo> ScanPrizes(IMemory m)
+	/// <summary>Readable text of a substitution rule, e.g. "5 remplacements (9 sur la feuille, en 3 arrêts)".</summary>
+	public static string SubRuleText(int number)
+	{
+		if (number < 0 || number >= SubsTable.Length) return Build.T("Bilinmeyen kural", "Unknown rule") + $" #{number}";
+		SubRule r = SubsTable[number];
+		string s = Build.F("{0} adlı, {1} kullanılan", "{0} named, {1} used", r.Named, r.Used);
+		if (r.Windows > 0) s += Build.F(", {0} duraklamada", ", in {0} stoppages", r.Windows);
+		if (r.ExtraTime > 0) s += Build.F(", uzatmada +{0}", ", {0} more in extra time", r.ExtraTime);
+		return s;
+	}
+
+	// ---------------------------------------------------------------- stage scan (prizes + subs)
+
+	/// <summary>
+	/// All competitions' started league-stage data (prizes, subs rule), scanned by class sicomps::LEAGUE_STAGE.
+	/// Not cached: the page gets fresh values after an edit or an undo.
+	/// </summary>
+	public static Task<Dictionary<ulong, StagePrizeInfo>> Prizes(IMemory m) => Task.Run(() => ScanStages(m));
+
+	private sealed class CompAccum
+	{
+		public List<ulong> Settings = new();
+		public List<byte> Subs = new();
+		public StagePrizeInfo? Best;
+	}
+
+	private static Dictionary<ulong, StagePrizeInfo> ScanStages(IMemory m)
 	{
 		var map = new Dictionary<ulong, StagePrizeInfo>();
 		try
@@ -262,13 +301,28 @@ public static class CompExtras
 			ulong? vtable = Rtti.FindVtable(m, module, ".?AVLEAGUE_STAGE@sicomps@@", 0);
 			if (vtable == null) return map;
 			IReadOnlyList<ulong> stages = ObjectScanner.FindObjects(m, vtable.Value, 20000);
+			uint nullId = KeyOf("NULL");
+			var accums = new Dictionary<ulong, CompAccum>();
 			foreach (ulong stage in stages)
 			{
 				try
 				{
+					// Placeholder stages ('NULL') keep the default rule 1 and must not count.
+					if (m.Read<uint>(stage + 0x48) == nullId) continue;
 					ulong comp = m.ReadPointer(stage + 0x70);
 					ulong settings = m.ReadPointer(stage + 0xF0);
 					if (!IsUserPointer(comp) || !IsUserPointer(settings)) continue;
+					if (!accums.TryGetValue(comp, out CompAccum? acc))
+					{
+						acc = new CompAccum();
+						accums[comp] = acc;
+					}
+					if (!acc.Settings.Contains(settings))
+					{
+						acc.Settings.Add(settings);
+						byte subs = m.Read<byte>(settings + 0x146);
+						if (subs < SubsTable.Length) acc.Subs.Add(subs);
+					}
 					uint win = m.Read<uint>(settings + 0x148);
 					uint win2 = m.Read<uint>(settings + 0x14C);
 					uint draw = m.Read<uint>(settings + 0x150);
@@ -284,17 +338,114 @@ public static class CompExtras
 					}
 					var info = new StagePrizeInfo { SettingsAddress = settings, Win = win, Win2 = win2, Draw = draw, Loss = loss, PositionsAddress = pb, Positions = positions };
 					if (!info.HasData) continue;
-					// Prefer the settings that carry a by-position table; otherwise keep the first with money.
-					if (!map.TryGetValue(comp, out StagePrizeInfo? old) || (positions.Count > 0 && old.Positions.Count == 0))
+					if (acc.Best == null || (positions.Count > 0 && acc.Best.Positions.Count == 0))
 					{
-						map[comp] = info;
+						acc.Best = info;
 					}
 				}
 				catch (MemoryAccessException) { }
+			}
+			foreach (var (comp, acc) in accums)
+			{
+				int subs = acc.Subs.Count == 0 ? -2 : (acc.Subs.Distinct().Count() == 1 ? acc.Subs[0] : -1);
+				StagePrizeInfo? best = acc.Best;
+				map[comp] = new StagePrizeInfo
+				{
+					SettingsAddress = best?.SettingsAddress ?? acc.Settings[0],
+					Win = best?.Win ?? 0,
+					Win2 = best?.Win2 ?? 0,
+					Draw = best?.Draw ?? 0,
+					Loss = best?.Loss ?? 0,
+					PositionsAddress = best?.PositionsAddress ?? 0,
+					Positions = best?.Positions ?? Array.Empty<uint>(),
+					AllSettings = acc.Settings,
+					SubsRule = subs
+				};
 			}
 		}
 		catch (MemoryAccessException) { }
 		catch (Exception) { }
 		return map;
+	}
+
+	// ---------------------------------------------------------------- matches (fixtures)
+
+	private static readonly object FixtureGate = new();
+	private static IMemory? _fixtureMemory;
+	private static ulong _fixtureVtable;
+
+	/// <summary>Finds every fixture object whose competition entry points at <paramref name="compAddress"/> (one heap pass).</summary>
+	public static Task<List<ulong>> FindMatchesAsync(IMemory m, ulong compAddress)
+	{
+		return Task.Run(() =>
+		{
+			var list = new List<ulong>();
+			try
+			{
+				lock (FixtureGate)
+				{
+					if (!ReferenceEquals(_fixtureMemory, m) || _fixtureVtable == 0)
+					{
+						if (!m.TryGetModule("game_plugin.dll", out MemoryRegion module)) return list;
+						ulong? vt = Rtti.FindVtable(m, module, ".?AVFIXTURE@sicomps@@", 0);
+						if (vt == null) return list;
+						_fixtureMemory = m;
+						_fixtureVtable = vt.Value;
+					}
+				}
+				IReadOnlyList<ulong> fixtures = ObjectScanner.FindObjects(m, _fixtureVtable, 200000);
+				foreach (ulong f in fixtures)
+				{
+					try
+					{
+						ulong entry = m.ReadPointer(f + 0x20);
+						if (!IsUserPointer(entry)) continue;
+						if (m.ReadPointer(entry + 0x18) != compAddress) continue;
+						list.Add(f);
+					}
+					catch (MemoryAccessException) { }
+				}
+			}
+			catch (MemoryAccessException) { }
+			catch (Exception) { }
+			return list;
+		});
+	}
+
+	/// <summary>
+	/// Writes a new substitution rule number to every started league-stage settings of the competition and to the
+	/// rule byte of each unplayed match copy. Each write goes through the undo history.
+	/// </summary>
+	public static (int Settings, int Matches) ApplySubs(IMemory m, EditHistory history, IReadOnlyList<ulong> settings, IReadOnlyList<ulong> matches, byte newRule, string entityLabel)
+	{
+		int sCount = 0, mCount = 0;
+		using (history.BeginBatch($"{entityLabel}: {Build.T("Değişiklik kuralı", "Substitution rule")} #{newRule}"))
+		{
+			foreach (ulong s in settings)
+			{
+				try
+				{
+					ulong addr = s + 0x146;
+					byte old = m.Read<byte>(addr);
+					if (old == newRule) continue;
+					history.Apply(m, addr, new[] { newRule }, new EditInfo(entityLabel, Build.T("Değişiklik kuralı", "Substitution rule"), old.ToString(), newRule.ToString()));
+					sCount++;
+				}
+				catch (MemoryAccessException) { }
+			}
+			foreach (ulong f in matches)
+			{
+				try
+				{
+					ulong addr = f + 0x3E;
+					byte old = m.Read<byte>(addr);
+					if (old == newRule) continue;
+					history.Apply(m, addr, new[] { newRule }, new EditInfo(entityLabel, Build.T("Maç değişiklik kuralı", "Match substitution rule"), old.ToString(), newRule.ToString()), guarded: true);
+					mCount++;
+				}
+				catch (MemoryAccessException) { }
+			}
+		}
+		return (sCount, mCount);
 	}
 }
