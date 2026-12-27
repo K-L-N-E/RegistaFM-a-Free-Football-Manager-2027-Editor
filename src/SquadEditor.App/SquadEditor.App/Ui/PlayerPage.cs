@@ -30,6 +30,7 @@ public interface INavigator
 	void OpenStaff(ulong address);
 	void OpenNation(ulong address);
 	void OpenComp(ulong address);
+	void NavigatePlayer(int direction); // -1 = previous, +1 = next
 	void SetStatus(string text);
 }
 
@@ -199,7 +200,33 @@ public sealed class PlayerPage : UserControl, IPage
 		{
 			pills.Add(Build.Pill(Dates.Show(_f["Contract Expires"].Value), Build.T("Sözleşme bitişi", "Contract ends")));
 		}
-		return Build.Header(Build.Avatar(Icon, Name, 74, round: true), Name, line1, line2, pills);
+		return Build.Header(Build.Avatar(Icon, Name, 74, round: true), Name, line1, line2, pills, avatarLeft: NavArrows());
+	}
+
+	/// <summary>Up/down arrows next to the photo to move to the previous / next player.</summary>
+	private UIElement NavArrows()
+	{
+		Button Arrow(string glyph, string tip, int direction)
+		{
+			var b = new Button
+			{
+				Content = glyph,
+				Style = Build.StyleOf("GhostButton"),
+				Width = 28,
+				Height = 27,
+				Padding = new Thickness(0),
+				FontSize = 10,
+				ToolTip = tip
+			};
+			b.Click += (_, _) => _nav.NavigatePlayer(direction);
+			return b;
+		}
+		var panel = new StackPanel { Orientation = Orientation.Vertical, VerticalAlignment = VerticalAlignment.Center };
+		panel.Children.Add(Arrow("▲", Build.T("Önceki oyuncu", "Previous player"), -1));
+		var down = Arrow("▼", Build.T("Sonraki oyuncu", "Next player"), 1);
+		down.Margin = new Thickness(0, 3, 0, 0);
+		panel.Children.Add(down);
+		return panel;
 	}
 
 	/// <summary>Attributes are listed alphabetically in the user's language, like the game.</summary>

@@ -331,6 +331,7 @@ public static class Build
 
 		avatar.Margin = new Thickness(0, 0, 14, 0);
 		grid.Children.Add(avatar);
+		Grid.SetColumn(avatar, 1);
 
 		if (avatarRight != null)
 		{

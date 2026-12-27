@@ -520,18 +520,24 @@ private void ShowWaiting()
 			return;
 		}
 
-		// Determine the current player list based on the active view
-		var clubPages = _pages.OfType<ClubPage>().ToList();
-		if (clubPages.Count == 0) return;
+		// Determine the current player list: the first open club tab, else the player's own club
+		ulong clubAddress = 0;
+		string? currentTeam = null;
+		var clubPage = _pages.OfType<ClubPage>().FirstOrDefault();
+		if (clubPage != null)
+		{
+			clubAddress = clubPage.ClubAddress;
+			currentTeam = clubPage.CurrentTeam; // null = all teams
+		}
+		else if (_data.Players.FirstOrDefault(p => p.Address == currentAddress) is { } row)
+		{
+			clubAddress = row.ClubAddress;
+		}
+		if (clubAddress == 0) return;
 
-		var clubPage = clubPages.FirstOrDefault();
-		if (clubPage == null) return;
-
-		// Get the squad for the current club
-		var squad = _data.Squads[clubPage.ClubAddress].ToList();
+		var squad = _data.Squads[clubAddress].ToList();
 		if (squad.Count == 0) return;
 
-		var currentTeam = clubPage.CurrentTeam; // null = all teams
 		var rows = (currentTeam == null ? squad : squad.Where(p => p.Team == currentTeam)).OrderByDescending(p => p.CA).ToList();
 
 		if (rows.Count == 0) return;
@@ -539,11 +545,30 @@ private void ShowWaiting()
 		int currentIndex = rows.FindIndex(p => p.Address == currentAddress);
 		if (currentIndex < 0) return;
 
-		int newIndex = currentIndex + direction;
-		if (newIndex < 0 || newIndex >= rows.Count) return;
+		// Wrap around: past the last player goes back to the first, and the other way too
+		int count = rows.Count;
+		int newIndex = ((currentIndex + direction) % count + count) % count;
+		if (newIndex == currentIndex) return;
 
-		var newAddress = rows[newIndex].Address;
-		OpenPlayer(newAddress);
+		ulong newAddress = rows[newIndex].Address;
+
+		// Reuse the target's tab if it exists, else replace the current player tab
+		if (_pages.OfType<PlayerPage>().FirstOrDefault(p => p.Address == newAddress) is { } existing)
+		{
+			OpenPage(existing);
+			return;
+		}
+		int index = _pages.IndexOf(playerPage);
+		var replacement = new PlayerPage(_data, newAddress, this);
+		if (index >= 0)
+		{
+			_pages[index] = replacement;
+		}
+		else
+		{
+			_pages.Add(replacement);
+		}
+		OpenPage(replacement);
 	}
 
 	private void OpenPage(IPage page)
