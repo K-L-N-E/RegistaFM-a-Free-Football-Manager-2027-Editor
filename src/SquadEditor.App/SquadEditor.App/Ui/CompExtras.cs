@@ -368,6 +368,67 @@ public static class CompExtras
 		return map;
 	}
 
+	// ---------------------------------------------------------------- prize money write
+
+	/// <summary>
+	/// Writes new league prize amounts (per win, per draw, per loss, by position) to every started league-stage
+	/// settings of the competition. Null amounts are left unchanged. Each write goes through the undo history.
+	/// </summary>
+	public static (int Fields, int Places) ApplyPrizes(IMemory m, EditHistory history, StagePrizeInfo info, uint? win, uint? draw, uint? loss, IReadOnlyList<(int Index, uint Value)> positions, string entityLabel)
+	{
+		int fields = 0, places = 0;
+		using (history.BeginBatch($"{entityLabel}: {Build.T("Lig primleri", "League prize money")}"))
+		{
+			void PutU32(ulong addr, uint value, string fieldLabel, ref int counter)
+			{
+				try
+				{
+					uint old = m.Read<uint>(addr);
+					if (old == value) return;
+					history.Apply(m, addr, BitConverter.GetBytes(value), new EditInfo(entityLabel, fieldLabel, Money.Format(old, false), Money.Format(value, false)), guarded: true);
+					counter++;
+				}
+				catch (MemoryAccessException) { }
+			}
+			foreach (ulong s in info.AllSettings)
+			{
+				if (win.HasValue)
+				{
+					int count = 0;
+					PutU32(s + 0x148, win.Value, Build.T("Galibiyet primi", "Prize per win"), ref count);
+					PutU32(s + 0x14C, win.Value, Build.T("Galibiyet primi", "Prize per win"), ref count);
+					fields++;
+				}
+				if (draw.HasValue)
+				{
+					int count = 0;
+					PutU32(s + 0x150, draw.Value, Build.T("Beraberlik primi", "Prize per draw"), ref count);
+					fields++;
+				}
+				if (loss.HasValue)
+				{
+					int count = 0;
+					PutU32(s + 0x154, loss.Value, Build.T("Mağlubiyet primi", "Prize per loss"), ref count);
+					fields++;
+				}
+				if (positions.Count > 0)
+				{
+					ulong b = m.ReadPointer(s + 0x1E0), e = m.ReadPointer(s + 0x1E8);
+					if (!IsUserPointer(b) || e <= b || e - b > 60 * 4 || (e - b) % 4 != 0) continue;
+					int count = (int)((e - b) / 4);
+					foreach (var (index, value) in positions)
+					{
+						if (index < 0 || index >= count) continue;
+						int c = 0;
+						PutU32(b + (ulong)(index * 4), value, Build.F("{0}. sıra primi", "Prize for place {0}", index + 1), ref c);
+						places++;
+					}
+				}
+			}
+		}
+		return (fields, places);
+	}
+
 	// ---------------------------------------------------------------- matches (fixtures)
 
 	private static readonly object FixtureGate = new();

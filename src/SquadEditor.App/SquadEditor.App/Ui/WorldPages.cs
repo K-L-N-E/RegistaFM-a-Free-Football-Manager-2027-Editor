@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -335,27 +336,133 @@ public sealed class CompPage : UserControl, IPage
 		catch { prizes = new Dictionary<ulong, StagePrizeInfo>(); }
 		prizes.TryGetValue(_row.Address, out StagePrizeInfo? p);
 		FillSubs(subsBody, p);
+		FillPrizes(body, p);
+	}
+
+	private void FillPrizes(StackPanel body, StagePrizeInfo? p)
+	{
 		body.Children.Clear();
 		if (p == null || !p.HasData)
 		{
 			body.Children.Add(Build.Text(Build.T("Bu yarışma için lig primi bulunamadı (kupalar ve bazı ligler prim tutmaz).", "No league prize money found for this competition (cups and some leagues keep none)."), 12.5, Build.Res("Muted")));
 			return;
 		}
-		static string Amount(uint v) => v > 0 ? Money.Format(v, false) : "—";
-		body.Children.Add(Build.InfoRows(
-			(Build.T("Galibiyet başına", "Per win"), Amount(p.Win)),
-			(Build.T("Beraberlik başına", "Per draw"), Amount(p.Draw)),
-			(Build.T("Mağlubiyet başına", "Per loss"), Amount(p.Loss))));
-		if (p.Positions.Count == 0) return;
-		string places = Build.T("basamak", "places");
-		var rows = new List<(string, string)> { (Build.T("Sıralama primi", "By final position"), $"{p.Positions.Count} {places}") };
-		for (int i = 0; i < p.Positions.Count; i++)
+		bool canWrite = !AppSettings.Current.ReadOnlyMode;
+		string code = Money.Current.Code;
+		var wrap = new StackPanel { Margin = new Thickness(12, 6, 12, 10) };
+		var grid = new System.Windows.Controls.Grid();
+		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
+		int row = 0;
+		TextBox AddField(System.Windows.Controls.Grid g, string label, uint gbp)
 		{
-			rows.Add(($"{i + 1}.", Amount(p.Positions[i])));
+			g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(32) });
+			TextBlock lbl = Build.Text(label, 12.5, Build.Res("Text"));
+			System.Windows.Controls.Grid.SetRow(lbl, row);
+			g.Children.Add(lbl);
+			var tb = new TextBox
+			{
+				Text = Math.Round(Money.ToDisplay(gbp, false)).ToString("0", CultureInfo.InvariantCulture),
+				Height = 26,
+				FontSize = 12.5,
+				HorizontalContentAlignment = HorizontalAlignment.Right,
+				IsEnabled = canWrite,
+				Margin = new Thickness(0, 3, 0, 3)
+			};
+			System.Windows.Controls.Grid.SetRow(tb, row);
+			System.Windows.Controls.Grid.SetColumn(tb, 1);
+			g.Children.Add(tb);
+			row++;
+			return tb;
 		}
-		var list = Build.InfoRows(rows.ToArray());
-		var scroll = new ScrollViewer { Content = list, MaxHeight = 300, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-		body.Children.Add(scroll);
+		TextBox winBox = AddField(grid, Build.F("Galibiyet başına ({0})", "Per win ({0})", code), p.Win);
+		TextBox drawBox = AddField(grid, Build.F("Beraberlik başına ({0})", "Per draw ({0})", code), p.Draw);
+		TextBox lossBox = AddField(grid, Build.F("Mağlubiyet başına ({0})", "Per loss ({0})", code), p.Loss);
+		wrap.Children.Add(grid);
+
+		var posBoxes = new List<TextBox>();
+		if (p.Positions.Count > 0)
+		{
+			var posTitle = Build.Text(Build.F("Sıralama primi — {0} basamak ({1})", "By final position — {0} places ({1})", p.Positions.Count, code), 12.5, Build.Res("Text"));
+			posTitle.Margin = new Thickness(0, 8, 0, 4);
+			wrap.Children.Add(posTitle);
+			var posGrid = new System.Windows.Controls.Grid();
+			posGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+			posGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
+			row = 0;
+			for (int i = 0; i < p.Positions.Count; i++)
+			{
+				posBoxes.Add(AddField(posGrid, $"{i + 1}.", p.Positions[i]));
+			}
+			var scroll = new ScrollViewer { Content = posGrid, MaxHeight = 300, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+			wrap.Children.Add(scroll);
+		}
+
+		bool TryAmount(TextBox tb, uint old, out uint value)
+		{
+			string s = tb.Text.Trim().Replace(" ", "").Replace(",", ".");
+			foreach (string sym in new[] { "£", "€", "$", "₺" }) s = s.Replace(sym, "");
+			value = old;
+			if (!double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out double shown) || shown < 0) return false;
+			if (Math.Abs(shown - Math.Round(Money.ToDisplay(old, false))) < 0.5) { value = old; return true; }
+			double gbp = Math.Round(Money.FromDisplay(shown, false));
+			if (gbp < 0 || gbp > 200_000_000) return false;
+			value = (uint)gbp;
+			return true;
+		}
+
+		var save = new Button
+		{
+			Content = Build.T("Kaydet", "Save"),
+			Padding = new Thickness(12, 5, 12, 5),
+			HorizontalAlignment = HorizontalAlignment.Left,
+			Margin = new Thickness(0, 10, 0, 0),
+			IsEnabled = canWrite
+		};
+		wrap.Children.Add(save);
+		var status = Build.Text("", 12.5, Build.Res("Muted"));
+		status.TextWrapping = TextWrapping.Wrap;
+		status.Margin = new Thickness(0, 6, 0, 0);
+		wrap.Children.Add(status);
+		var hint = Build.Text(Build.T("Primler anında değişir. Oyun kendi primlerini gelecek sezon yeniden uygular.", "Prizes change at once. The game puts its own prizes back next season."), 11.5, Build.Res("Muted"));
+		hint.TextWrapping = TextWrapping.Wrap;
+		hint.Margin = new Thickness(0, 6, 0, 0);
+		wrap.Children.Add(hint);
+
+		save.Click += (_, _) =>
+		{
+			if (!TryAmount(winBox, p.Win, out uint nw) || !TryAmount(drawBox, p.Draw, out uint nd) || !TryAmount(lossBox, p.Loss, out uint nl))
+			{
+				status.Text = Build.F("Montant invalide (0 à 200M, en {0}).", "Invalid amount (0 to 200M, in {0}).", code);
+				return;
+			}
+			var changed = new List<(int Index, uint Value)>();
+			for (int i = 0; i < posBoxes.Count; i++)
+			{
+				if (!TryAmount(posBoxes[i], p.Positions[i], out uint v))
+				{
+					status.Text = Build.F("Montant invalide pour la place {0}. Utilise un nombre entre 0 et 200 000 000 ({1}).", "Invalid amount for place {0}. Use a number from 0 to 200,000,000 ({1}).", i + 1, code);
+					return;
+				}
+				if (v != p.Positions[i]) changed.Add((i, v));
+			}
+			if (nw == p.Win && nd == p.Draw && nl == p.Loss && changed.Count == 0)
+			{
+				status.Text = Build.T("Aucun changement.", "Nothing changes.");
+				return;
+			}
+			try
+			{
+				var (fields, places) = CompExtras.ApplyPrizes(_data.Memory, _data.Session.History, p, nw == p.Win ? null : nw, nd == p.Draw ? null : nd, nl == p.Loss ? null : nl, changed, _row.Name);
+				status.Text = Build.F("✓ {0} : primes mises à jour ({1} champ(s), {2} place(s)). Ctrl+Z annule.", "✓ {0}: prize money updated ({1} field(s), {2} place(s)). Ctrl+Z undoes it.", _row.Name, fields, places);
+				_nav.SetStatus(status.Text);
+			}
+			catch (Exception ex)
+			{
+				status.Text = Build.F("Échec : {0}", "Failed: {0}", ex.Message);
+			}
+		};
+		body.Children.Add(wrap);
 	}
 
 	private void FillSubs(StackPanel body, StagePrizeInfo? p)

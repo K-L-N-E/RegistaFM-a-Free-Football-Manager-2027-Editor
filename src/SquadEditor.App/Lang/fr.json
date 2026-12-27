@@ -1155,5 +1155,17 @@
   "Unknown rule": "Règle inconnue",
   "Unknown rule #{0}": "Règle inconnue #{0}",
   "Substitution rule": "Règle de remplacements",
-  "Match substitution rule": "Règle de remplacements du match"
+  "Match substitution rule": "Règle de remplacements du match",
+  "Per win ({0})": "Par victoire ({0})",
+  "Per draw ({0})": "Par match nul ({0})",
+  "Per loss ({0})": "Par défaite ({0})",
+  "By final position — {0} places ({1})": "Prime de classement — {0} places ({1})",
+  "Prizes change at once. The game puts its own prizes back next season.": "Les primes changent tout de suite. Le jeu remet ses primes la saison prochaine.",
+  "Invalid amount (0 to 200M, in {0}).": "Montant invalide (0 à 200M, en {0}).",
+  "Invalid amount for place {0}. Use a number from 0 to 200,000,000 ({1}).": "Montant invalide pour la place {0}. Utilise un nombre entre 0 et 200 000 000 ({1}).",
+  "✓ {0}: prize money updated ({1} field(s), {2} place(s)). Ctrl+Z undoes it.": "✓ {0} : primes mises à jour ({1} champ(s), {2} place(s)). Ctrl+Z annule.",
+  "Prize per win": "Prime par victoire",
+  "Prize per draw": "Prime par match nul",
+  "Prize per loss": "Prime par défaite",
+  "Prize for place {0}": "Prime pour la place {0}"
 }
