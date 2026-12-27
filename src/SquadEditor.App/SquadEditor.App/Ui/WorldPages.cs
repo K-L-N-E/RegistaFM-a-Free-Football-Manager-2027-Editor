@@ -431,6 +431,12 @@ public sealed class CompPage : UserControl, IPage
 
 		save.Click += (_, _) =>
 		{
+			try { p = CompExtras.RereadPrizes(_data.Memory, p); }
+			catch (Exception ex)
+			{
+				status.Text = Build.F("Échec : {0}", "Failed: {0}", ex.Message);
+				return;
+			}
 			if (!TryAmount(winBox, p.Win, out uint nw) || !TryAmount(drawBox, p.Draw, out uint nd) || !TryAmount(lossBox, p.Loss, out uint nl))
 			{
 				status.Text = Build.F("Montant invalide (0 à 200M, en {0}).", "Invalid amount (0 to 200M, in {0}).", code);
@@ -453,8 +459,10 @@ public sealed class CompPage : UserControl, IPage
 			}
 			try
 			{
-				var (fields, places) = CompExtras.ApplyPrizes(_data.Memory, _data.Session.History, p, nw == p.Win ? null : nw, nd == p.Draw ? null : nd, nl == p.Loss ? null : nl, changed, _row.Name);
-				status.Text = Build.F("✓ {0} : primes mises à jour ({1} champ(s), {2} place(s)). Ctrl+Z annule.", "✓ {0}: prize money updated ({1} field(s), {2} place(s)). Ctrl+Z undoes it.", _row.Name, fields, places);
+				var (fields, places, failed) = CompExtras.ApplyPrizes(_data.Memory, _data.Session.History, p, nw == p.Win ? null : nw, nd == p.Draw ? null : nd, nl == p.Loss ? null : nl, changed, _row.Name);
+				status.Text = failed > 0
+					? Build.F("⚠ {0}: {1} tutar yazılamadı ({2} alan, {3} sıra yazıldı). Yarışmayı yeniden aç ve kontrol et.", "⚠ {0}: {1} amount(s) could not be written ({2} field(s) and {3} place(s) were). Reopen the competition to check.", _row.Name, failed, fields, places)
+					: Build.F("✓ {0} : primes mises à jour ({1} champ(s), {2} place(s)). Ctrl+Z annule.", "✓ {0}: prize money updated ({1} field(s), {2} place(s)). Ctrl+Z undoes it.", _row.Name, fields, places);
 				_nav.SetStatus(status.Text);
 			}
 			catch (Exception ex)
@@ -527,10 +535,15 @@ public sealed class CompPage : UserControl, IPage
 			try
 			{
 				List<ulong> matches = await CompExtras.FindMatchesAsync(_data.Memory, _row.Address);
-				var (s, m) = CompExtras.ApplySubs(_data.Memory, _data.Session.History, p.AllSettings, matches, rule, _row.Name);
-				current = rule;
-				currentText.Text = CurrentText();
-				status.Text = Build.F("✓ {0} : règle #{1} appliquée ({2} réglage(s), {3} match(s)). Ctrl+Z annule.", "✓ {0}: rule #{1} applied ({2} setting(s), {3} match(es)). Ctrl+Z undoes it.", _row.Name, rule, s, m);
+				var (s, m, failed) = CompExtras.ApplySubs(_data.Memory, _data.Session.History, p.AllSettings, matches, rule, _row.Name);
+				if (failed == 0)
+				{
+					current = rule;
+					currentText.Text = CurrentText();
+				}
+				status.Text = failed > 0
+					? Build.F("⚠ {0}: #{1} kuralı tamamen uygulanamadı: {2} yazma başarısız ({3} ayar, {4} maç yazıldı). Yarışmayı yeniden aç ve kontrol et.", "⚠ {0}: rule #{1} was not fully applied: {2} write(s) failed ({3} setting(s) and {4} match(es) written). Reopen the competition to check.", _row.Name, rule, failed, s, m)
+					: Build.F("✓ {0} : règle #{1} appliquée ({2} réglage(s), {3} match(s)). Ctrl+Z annule.", "✓ {0}: rule #{1} applied ({2} setting(s), {3} match(es)). Ctrl+Z undoes it.", _row.Name, rule, s, m);
 				_nav.SetStatus(status.Text);
 			}
 			catch (Exception ex)

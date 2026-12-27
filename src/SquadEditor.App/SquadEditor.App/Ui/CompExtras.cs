@@ -370,13 +370,28 @@ public static class CompExtras
 
 	// ---------------------------------------------------------------- prize money write
 
+	/// <summary>The same prize amounts as the game holds them now (they move after a save or an undo).</summary>
+	public static StagePrizeInfo RereadPrizes(IMemory m, StagePrizeInfo p) => new()
+	{
+		SettingsAddress = p.SettingsAddress,
+		Win = m.Read<uint>(p.SettingsAddress + 0x148),
+		Win2 = m.Read<uint>(p.SettingsAddress + 0x14C),
+		Draw = m.Read<uint>(p.SettingsAddress + 0x150),
+		Loss = m.Read<uint>(p.SettingsAddress + 0x154),
+		PositionsAddress = p.PositionsAddress,
+		Positions = p.Positions.Select((_, i) => m.Read<uint>(p.PositionsAddress + (ulong)(i * 4))).ToList(),
+		AllSettings = p.AllSettings,
+		SubsRule = p.SubsRule
+	};
+
 	/// <summary>
 	/// Writes new league prize amounts (per win, per draw, per loss, by position) to every started league-stage
 	/// settings of the competition. Null amounts are left unchanged. Each write goes through the undo history.
+	/// Only real writes are counted; Failed is the number of amounts the game memory refused.
 	/// </summary>
-	public static (int Fields, int Places) ApplyPrizes(IMemory m, EditHistory history, StagePrizeInfo info, uint? win, uint? draw, uint? loss, IReadOnlyList<(int Index, uint Value)> positions, string entityLabel)
+	public static (int Fields, int Places, int Failed) ApplyPrizes(IMemory m, EditHistory history, StagePrizeInfo info, uint? win, uint? draw, uint? loss, IReadOnlyList<(int Index, uint Value)> positions, string entityLabel)
 	{
-		int fields = 0, places = 0;
+		int fields = 0, places = 0, failed = 0;
 		using (history.BeginBatch($"{entityLabel}: {Build.T("Lig primleri", "League prize money")}"))
 		{
 			void PutU32(ulong addr, uint value, string fieldLabel, ref int counter)
@@ -388,7 +403,7 @@ public static class CompExtras
 					history.Apply(m, addr, BitConverter.GetBytes(value), new EditInfo(entityLabel, fieldLabel, Money.Format(old, false), Money.Format(value, false)), guarded: true);
 					counter++;
 				}
-				catch (MemoryAccessException) { }
+				catch (MemoryAccessException) { failed++; }
 			}
 			foreach (ulong s in info.AllSettings)
 			{
@@ -397,19 +412,15 @@ public static class CompExtras
 					int count = 0;
 					PutU32(s + 0x148, win.Value, Build.T("Galibiyet primi", "Prize per win"), ref count);
 					PutU32(s + 0x14C, win.Value, Build.T("Galibiyet primi", "Prize per win"), ref count);
-					fields++;
+					if (count > 0) fields++; // the two addresses are one field on screen
 				}
 				if (draw.HasValue)
 				{
-					int count = 0;
-					PutU32(s + 0x150, draw.Value, Build.T("Beraberlik primi", "Prize per draw"), ref count);
-					fields++;
+					PutU32(s + 0x150, draw.Value, Build.T("Beraberlik primi", "Prize per draw"), ref fields);
 				}
 				if (loss.HasValue)
 				{
-					int count = 0;
-					PutU32(s + 0x154, loss.Value, Build.T("Mağlubiyet primi", "Prize per loss"), ref count);
-					fields++;
+					PutU32(s + 0x154, loss.Value, Build.T("Mağlubiyet primi", "Prize per loss"), ref fields);
 				}
 				if (positions.Count > 0)
 				{
@@ -419,14 +430,12 @@ public static class CompExtras
 					foreach (var (index, value) in positions)
 					{
 						if (index < 0 || index >= count) continue;
-						int c = 0;
-						PutU32(b + (ulong)(index * 4), value, Build.F("{0}. sıra primi", "Prize for place {0}", index + 1), ref c);
-						places++;
+						PutU32(b + (ulong)(index * 4), value, Build.F("{0}. sıra primi", "Prize for place {0}", index + 1), ref places);
 					}
 				}
 			}
 		}
-		return (fields, places);
+		return (fields, places, failed);
 	}
 
 	// ---------------------------------------------------------------- matches (fixtures)
@@ -435,40 +444,36 @@ public static class CompExtras
 	private static IMemory? _fixtureMemory;
 	private static ulong _fixtureVtable;
 
-	/// <summary>Finds every fixture object whose competition entry points at <paramref name="compAddress"/> (one heap pass).</summary>
+	/// <summary>Finds every fixture object whose competition entry points at <paramref name="compAddress"/> (one heap pass). Throws when the search itself fails.</summary>
 	public static Task<List<ulong>> FindMatchesAsync(IMemory m, ulong compAddress)
 	{
 		return Task.Run(() =>
 		{
 			var list = new List<ulong>();
-			try
+			lock (FixtureGate)
 			{
-				lock (FixtureGate)
+				if (!ReferenceEquals(_fixtureMemory, m) || _fixtureVtable == 0)
 				{
-					if (!ReferenceEquals(_fixtureMemory, m) || _fixtureVtable == 0)
-					{
-						if (!m.TryGetModule("game_plugin.dll", out MemoryRegion module)) return list;
-						ulong? vt = Rtti.FindVtable(m, module, ".?AVFIXTURE@sicomps@@", 0);
-						if (vt == null) return list;
-						_fixtureMemory = m;
-						_fixtureVtable = vt.Value;
-					}
-				}
-				IReadOnlyList<ulong> fixtures = ObjectScanner.FindObjects(m, _fixtureVtable, 200000);
-				foreach (ulong f in fixtures)
-				{
-					try
-					{
-						ulong entry = m.ReadPointer(f + 0x20);
-						if (!IsUserPointer(entry)) continue;
-						if (m.ReadPointer(entry + 0x18) != compAddress) continue;
-						list.Add(f);
-					}
-					catch (MemoryAccessException) { }
+					ulong? vt = m.TryGetModule("game_plugin.dll", out MemoryRegion module)
+						? Rtti.FindVtable(m, module, ".?AVFIXTURE@sicomps@@", 0)
+						: null;
+					if (vt == null) throw new InvalidOperationException(Build.T("Oyunun maçları bulunamadı; hiçbir şey yazılmadı.", "The game's matches could not be found; nothing was written."));
+					_fixtureMemory = m;
+					_fixtureVtable = vt.Value;
 				}
 			}
-			catch (MemoryAccessException) { }
-			catch (Exception) { }
+			IReadOnlyList<ulong> fixtures = ObjectScanner.FindObjects(m, _fixtureVtable, 200000);
+			foreach (ulong f in fixtures)
+			{
+				try
+				{
+					ulong entry = m.ReadPointer(f + 0x20);
+					if (!IsUserPointer(entry)) continue;
+					if (m.ReadPointer(entry + 0x18) != compAddress) continue;
+					list.Add(f);
+				}
+				catch (MemoryAccessException) { }
+			}
 			return list;
 		});
 	}
@@ -476,10 +481,11 @@ public static class CompExtras
 	/// <summary>
 	/// Writes a new substitution rule number to every started league-stage settings of the competition and to the
 	/// rule byte of each unplayed match copy. Each write goes through the undo history.
+	/// Failed is the number of settings and matches the game memory refused.
 	/// </summary>
-	public static (int Settings, int Matches) ApplySubs(IMemory m, EditHistory history, IReadOnlyList<ulong> settings, IReadOnlyList<ulong> matches, byte newRule, string entityLabel)
+	public static (int Settings, int Matches, int Failed) ApplySubs(IMemory m, EditHistory history, IReadOnlyList<ulong> settings, IReadOnlyList<ulong> matches, byte newRule, string entityLabel)
 	{
-		int sCount = 0, mCount = 0;
+		int sCount = 0, mCount = 0, failed = 0;
 		using (history.BeginBatch($"{entityLabel}: {Build.T("Değişiklik kuralı", "Substitution rule")} #{newRule}"))
 		{
 			foreach (ulong s in settings)
@@ -492,7 +498,7 @@ public static class CompExtras
 					history.Apply(m, addr, new[] { newRule }, new EditInfo(entityLabel, Build.T("Değişiklik kuralı", "Substitution rule"), old.ToString(), newRule.ToString()));
 					sCount++;
 				}
-				catch (MemoryAccessException) { }
+				catch (MemoryAccessException) { failed++; }
 			}
 			foreach (ulong f in matches)
 			{
@@ -504,9 +510,9 @@ public static class CompExtras
 					history.Apply(m, addr, new[] { newRule }, new EditInfo(entityLabel, Build.T("Maç değişiklik kuralı", "Match substitution rule"), old.ToString(), newRule.ToString()), guarded: true);
 					mCount++;
 				}
-				catch (MemoryAccessException) { }
+				catch (MemoryAccessException) { failed++; }
 			}
 		}
-		return (sCount, mCount);
+		return (sCount, mCount, failed);
 	}
 }
