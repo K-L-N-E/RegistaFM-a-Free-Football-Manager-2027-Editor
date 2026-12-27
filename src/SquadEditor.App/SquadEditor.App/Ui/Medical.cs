@@ -10,9 +10,13 @@ namespace SquadEditor.App.Ui;
 public sealed record Injury(string Name, DateTime? Started, int ShortestDays, int LongestDays)
 {
 	public DateTime? BackBy => Started?.AddDays(LongestDays);
+	public ulong Address { get; init; }
 }
 
-public sealed record Ban(DateTime? Started, int Matches);
+public sealed record Ban(DateTime? Started, int Matches)
+{
+	public ulong Address { get; init; }
+}
 
 /// <summary>
 /// A player's injuries and bans. ACTUAL_PLAYER +0xF8 points at a record holding two lists
@@ -46,7 +50,7 @@ public static class Medical
 				}
 				ulong kind = memory.ReadPointer(injury + 0x08);
 				string name = kind == 0 ? "" : Text(memory, memory.ReadPointer(kind + 0x18));
-				list.Add(new Injury(name, Date(memory, injury + 0x20), memory.Read<ushort>(injury + 0x2A), memory.Read<ushort>(injury + 0x28)));
+				list.Add(new Injury(name, Date(memory, injury + 0x20), memory.Read<ushort>(injury + 0x2A), memory.Read<ushort>(injury + 0x28)) { Address = injury });
 			}
 		}
 		catch (MemoryAccessException)
@@ -62,7 +66,7 @@ public static class Medical
 		{
 			if (memory.Read<ushort>(entry + 0x16) == 0xFFFF)
 			{
-				list.Add(new Ban(Date(memory, entry + 0x10), memory.Read<byte>(entry + 0x1C)));
+				list.Add(new Ban(Date(memory, entry + 0x10), memory.Read<byte>(entry + 0x1C)) { Address = entry });
 			}
 		}
 		return list;
@@ -85,6 +89,40 @@ public static class Medical
 		Write(data, record + 8, BitConverter.GetBytes(begin), label, Build.T("Sakatlık", "Injury"),
 			Build.F("{0} sakatlık", "{0} injuries", (end - begin) / 8), Build.T("iyileşti", "healed"));
 		return true;
+	}
+
+	/// <summary>Changes how long an injury lasts: soonest at +0x2A, latest at +0x28.</summary>
+	public static bool SetInjuryDays(GameData data, ulong injury, int shortest, int longest, string label)
+	{
+		if (shortest < 0 || longest < shortest || longest > 3650)
+		{
+			return false;
+		}
+		IMemory memory = data.Memory;
+		int oldShort = memory.Read<ushort>(injury + 0x2A), oldLong = memory.Read<ushort>(injury + 0x28);
+		string oldText = $"{oldShort}-{oldLong}", newText = $"{shortest}-{longest}";
+		using (data.Session.History.InBatch ? null : data.Session.History.BeginBatch(label))
+		{
+			Write(data, injury + 0x28, BitConverter.GetBytes((ushort)longest), label, Build.T("Sakatlık süresi", "Injury length"), oldText, newText);
+			Write(data, injury + 0x2A, BitConverter.GetBytes((ushort)shortest), label, Build.T("Sakatlık süresi", "Injury length"), oldText, newText);
+		}
+		return oldShort != shortest || oldLong != longest;
+	}
+
+	/// <summary>Changes how many matches a ban still covers (u8 at +0x1C).</summary>
+	public static bool SetBanMatches(GameData data, ulong entry, int matches, string label)
+	{
+		if (matches < 1 || matches > 255)
+		{
+			return false;
+		}
+		IMemory memory = data.Memory;
+		int old = memory.Read<byte>(entry + 0x1C);
+		using (data.Session.History.InBatch ? null : data.Session.History.BeginBatch(label))
+		{
+			Write(data, entry + 0x1C, new[] { (byte)matches }, label, Build.T("Ceza", "Ban"), $"{old}", $"{matches}");
+		}
+		return old != matches;
 	}
 
 	/// <summary>Takes the bans out of the absences; other absences move to the front.</summary>

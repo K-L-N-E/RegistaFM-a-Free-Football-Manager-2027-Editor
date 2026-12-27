@@ -1090,5 +1090,15 @@
   "Unsporting": "Mauvais joueur",
   "Mercenary": "Mercenaire",
   "Low Pressure": "Mal sous pression",
-  "Balanced": "Équilibré"
+  "Balanced": "Équilibré",
+  "Soonest back (days)": "Retour au plus tôt (jours)",
+  "Latest back (days)": "Retour au plus tard (jours)",
+  "Change the injury length (Ctrl+Z undoes)": "Modifier la durée de la blessure (Ctrl+Z pour annuler)",
+  "Invalid days (soonest ≤ latest, max 3650).": "Nombre de jours invalide (le plus tôt ≤ le plus tard, max 3650).",
+  "{0}: injury length set to {1}-{2} days. Ctrl+Z undoes it.": "{0} : durée de blessure réglée à {1}-{2} jours. Ctrl+Z pour annuler.",
+  "Matches still to miss": "Matchs encore à purger",
+  "Change the ban length (Ctrl+Z undoes)": "Modifier la durée de la suspension (Ctrl+Z pour annuler)",
+  "Invalid matches (1 to 255).": "Nombre de matchs invalide (1 à 255).",
+  "{0}: ban set to {1} matches. Ctrl+Z undoes it.": "{0} : suspension réglée à {1} matchs. Ctrl+Z pour annuler.",
+  "Injury length": "Durée de blessure"
 }

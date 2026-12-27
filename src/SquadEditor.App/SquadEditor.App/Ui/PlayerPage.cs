@@ -236,16 +236,67 @@ public sealed class PlayerPage : UserControl, IPage
 			{
 				stack.Children.Add(Build.Text(Build.T("Sağlıklı, cezası yok.", "Fit, no bans."), 13, Build.Res("Positive")));
 			}
+			bool canEdit = !AppSettings.Current.ReadOnlyMode;
+			TextBox DaysBox(int value, string tip, Thickness margin) => new TextBox { Text = value.ToString(), Width = 44, Height = 24, FontSize = 12, VerticalContentAlignment = VerticalAlignment.Center, Margin = margin, IsEnabled = canEdit, ToolTip = tip };
 			foreach (Injury i in injuries)
 			{
+				var row = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
 				var t = Build.Text($"{i.Name}  ·  {i.ShortestDays}-{i.LongestDays} {Build.T("gün", "days")}" + (i.BackBy is { } back ? $"  ·  {Build.T("dönüş", "back")} {Dates.Show(back.ToString("dd.MM.yyyy"))}" : ""), 13, Build.Res("Danger"));
-				t.TextWrapping = TextWrapping.Wrap;
-				t.Margin = new Thickness(0, 0, 0, 4);
-				stack.Children.Add(t);
+				t.VerticalAlignment = VerticalAlignment.Center;
+				t.Margin = new Thickness(0, 0, 8, 0);
+				row.Children.Add(t);
+				if (i.Address != 0)
+				{
+					var minBox = DaysBox(i.ShortestDays, Build.T("En erken dönüş (gün)", "Soonest back (days)"), new Thickness(0));
+					var maxBox = DaysBox(i.LongestDays, Build.T("En geç dönüş (gün)", "Latest back (days)"), new Thickness(4, 0, 4, 0));
+					var apply = new Button { Content = Build.T("Uygula", "Apply"), FontSize = 11, Padding = new Thickness(8, 1, 8, 1), IsEnabled = canEdit, ToolTip = Build.T("Sakatlık süresini değiştir (Ctrl+Z geri alır)", "Change the injury length (Ctrl+Z undoes)") };
+					apply.Click += (_, _) =>
+					{
+						if (!int.TryParse(minBox.Text.Trim(), out int mn) || !int.TryParse(maxBox.Text.Trim(), out int mx) || mn < 0 || mx < mn || mx > 3650)
+						{
+							_nav.SetStatus(Build.T("Gün sayısı geçersiz (en erken ≤ en geç, max 3650).", "Invalid days (soonest ≤ latest, max 3650)."));
+							return;
+						}
+						if (Medical.SetInjuryDays(_data, i.Address, mn, mx, Name))
+						{
+							_nav.SetStatus(Build.F("{0}: sakatlık süresi {1}-{2} gün olarak değişti. Ctrl+Z geri alır.", "{0}: injury length set to {1}-{2} days. Ctrl+Z undoes it.", Name, mn, mx));
+						}
+						Fill();
+					};
+					row.Children.Add(minBox);
+					row.Children.Add(maxBox);
+					row.Children.Add(apply);
+				}
+				stack.Children.Add(row);
 			}
 			foreach (Ban b in bans)
 			{
-				stack.Children.Add(Build.Text(Build.F("Ceza: {0} maç", "Ban: {0} matches", b.Matches), 13, Build.Res("Danger")));
+				var row = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
+				var t = Build.Text(Build.F("Ceza: {0} maç", "Ban: {0} matches", b.Matches), 13, Build.Res("Danger"));
+				t.VerticalAlignment = VerticalAlignment.Center;
+				t.Margin = new Thickness(0, 0, 8, 0);
+				row.Children.Add(t);
+				if (b.Address != 0)
+				{
+					var box = DaysBox(b.Matches, Build.T("Kalan maç sayısı", "Matches still to miss"), new Thickness(0, 0, 4, 0));
+					var apply = new Button { Content = Build.T("Uygula", "Apply"), FontSize = 11, Padding = new Thickness(8, 1, 8, 1), IsEnabled = canEdit, ToolTip = Build.T("Ceza maç sayısını değiştir (Ctrl+Z geri alır)", "Change the ban length (Ctrl+Z undoes)") };
+					apply.Click += (_, _) =>
+					{
+						if (!int.TryParse(box.Text.Trim(), out int m) || m < 1 || m > 255)
+						{
+							_nav.SetStatus(Build.T("Geçersiz maç sayısı (1-255).", "Invalid matches (1 to 255)."));
+							return;
+						}
+						if (Medical.SetBanMatches(_data, b.Address, m, Name))
+						{
+							_nav.SetStatus(Build.F("{0}: ceza {1} maç olarak değişti. Ctrl+Z geri alır.", "{0}: ban set to {1} matches. Ctrl+Z undoes it.", Name, m));
+						}
+						Fill();
+					};
+					row.Children.Add(box);
+					row.Children.Add(apply);
+				}
+				stack.Children.Add(row);
 			}
 			var buttons = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
 			if (injuries.Count > 0)
