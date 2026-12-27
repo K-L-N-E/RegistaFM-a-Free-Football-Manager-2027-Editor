@@ -1092,6 +1092,7 @@ public sealed class PlayerPage : UserControl, IPage
 			var cb = new CheckBox
 			{
 				Content = label,
+				ToolTip = label,
 				Style = Build.StyleOf("FilterChip"),
 				IsChecked = (mask & (1UL << b)) != 0,
 				IsEnabled = canWrite,

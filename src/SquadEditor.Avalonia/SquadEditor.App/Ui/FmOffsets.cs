@@ -15,7 +15,7 @@ public static class FmOffsets
 	public static ulong PlayerTacticalFamiliarity => Mac ? 0xF8UL : 0x100UL;
 	public static ulong PlayerTeam => Mac ? 0x128UL : 0x130UL;
 	public static ulong PlayerRaw69 => Mac ? 0x148UL : 0x150UL;
-	public static ulong PlayerTraitsMask => Mac ? 0x1E4UL : 0x1ECUL;
+	public static ulong PlayerTraitsMask => Mac ? 0x308UL : 0x348UL;
 	public static ulong PlayerCA => Mac ? 0x25CUL : 0x264UL;
 
 	// PersonBlock start inside ACTUAL_PLAYER & fields inside PersonBlock (-0x30 shift on Clang ARM64, -0x40 total from Player)
