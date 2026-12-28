@@ -25,6 +25,9 @@ public sealed class ProcessMemory : IMemory, IDisposable
 	/// <summary>Refuses every write, whatever asks for it.</summary>
 	public bool WritesBlocked { get; set; }
 
+	/// <summary>Asked before every write; once it answers false, writes stay blocked.</summary>
+	public Func<bool>? WriteGuard { get; set; }
+
 	private ProcessMemory(Process process, SafeProcessHandle handle)
 	{
 		_process = process;
@@ -97,6 +100,10 @@ public sealed class ProcessMemory : IMemory, IDisposable
 
 	public bool TryWrite(ulong address, ReadOnlySpan<byte> data)
 	{
+		if (!WritesBlocked && WriteGuard?.Invoke() == false)
+		{
+			WritesBlocked = true;
+		}
 		if (WritesBlocked)
 		{
 			return false;

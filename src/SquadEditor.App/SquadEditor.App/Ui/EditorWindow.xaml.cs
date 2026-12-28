@@ -68,7 +68,7 @@ public partial class EditorWindow : Window, INavigator
 		ApplyPreferences();
 		_connectTimer.Tick += (_, _) => TryConnect();
 		_liveTimer.Tick += (_, _) => LiveRefresh();
-		_freezeTimer.Tick += (_, _) => { if (!AppSettings.Current.ReadOnlyMode) _data?.Session.Freezer.Tick(_data.Memory); };
+		_freezeTimer.Tick += (_, _) => { if (!SaveChanged() && !AppSettings.Current.ReadOnlyMode) _data?.Session.Freezer.Tick(_data.Memory); };
 		_searchTimer.Tick += (_, _) => { _searchTimer.Stop(); RunSearch(); };
 		_overlayProgressTimer.Tick += (_, _) => AnimateOverlayProgress();
 		EditField.Written += (_, f) =>
@@ -176,7 +176,15 @@ public partial class EditorWindow : Window, INavigator
 				_ => Build.T("Oyuncular okunuyor…", "Reading players…")
 			});
 			var watch = Stopwatch.StartNew();
+			var mark = await Task.Run(() => new SaveMark(data.Memory, layout.Module ?? ""));
 			await data.LoadAsync(progress);
+			mark.Watch(data);
+			if (mark.Changed())
+			{
+				throw new InvalidOperationException(Build.T("Okuma sırasında başka bir kayıt yüklendi.", "Another save was loaded during the reading."));
+			}
+			data.Memory.WriteGuard = () => !mark.Changed();
+			_saveMark = mark;
 			await _graphics;
 			_data = data;
 			Build.Translator = s => data.Layout.Text(Loc.Instance.Language, s);
@@ -227,6 +235,31 @@ public partial class EditorWindow : Window, INavigator
 		{
 			_connecting = false;
 		}
+	}
+
+	private SaveMark? _saveMark;
+
+	/// <summary>Another save was loaded in the game: closes everything and waits for the user to read it again.</summary>
+	private bool SaveChanged()
+	{
+		if (_data == null || _saveMark == null || _data.Memory.HasExited || !_saveMark.Changed())
+		{
+			return false;
+		}
+		_data.Memory.WritesBlocked = true;
+		// An open dialog still uses this data; its writes are refused, so close once it is gone.
+		if (OwnedWindows.Count == 0)
+		{
+			// Not read again on its own: the game may still be loading.
+			_failedPid = _data.Memory.ProcessId;
+			Disconnect(Build.T("Oyunda başka bir kayıt yüklendi.", "Another save was loaded in the game."));
+			OverlayProgress.Visibility = Visibility.Collapsed;
+			OverlayTitle.Text = Build.T("Oyunda başka bir kayıt yüklendi", "Another save was loaded in the game");
+			OverlayText.Text = Build.T("Yanlış kişiyi değiştirmemek için düzenleme durduruldu. Kaydın açılınca Yeniden oku'ya bas.", "Editing stopped so that the wrong person is not changed. Once your save is open, press Read again.");
+			ConnectButton.Content = Build.T("Yeniden oku", "Read again");
+			ConnectButton.Visibility = Visibility.Visible;
+		}
+		return true;
 	}
 
 	/// <summary>--open "name" opens a player, --club "name" a club (handy for shortcuts and testing).</summary>
