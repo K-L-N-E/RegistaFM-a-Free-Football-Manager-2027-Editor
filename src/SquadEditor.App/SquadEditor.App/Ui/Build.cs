@@ -313,7 +313,7 @@ public static class Build
 	public static Border Pill(string value, string caption, Brush? valueBrush = null)
 	{
 		var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
-		var v = Text(value, 16, valueBrush ?? Brushes.White, FontWeights.Bold);
+		var v = Text(value, 16, valueBrush == null ? Brushes.White : Colors.OnDark(valueBrush), FontWeights.Bold);
 		v.HorizontalAlignment = HorizontalAlignment.Center;
 		var c = Text(caption, 10.5, new SolidColorBrush(Color.FromArgb(0xB0, 0xFF, 0xFF, 0xFF)));
 		c.HorizontalAlignment = HorizontalAlignment.Center;

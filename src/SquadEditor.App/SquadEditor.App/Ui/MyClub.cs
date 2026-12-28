@@ -350,6 +350,7 @@ public sealed class MyClub : ContentControl
 			sp.Children.Add(name);
 			sp.Children.Add(role);
 			var badge = new Button { Content = sp, Style = Build.StyleOf("GhostButton"), Width = badgeWidth, Height = badgeHeight, Padding = new Thickness(0), ToolTip = string.Join("\n", new[] { p?.Name ?? "", position, roleName }.Where(s => s.Length > 0)) };
+			badge.Resources["CardHover"] = Colors.OnDark(Build.Res("CardHover"));
 			badge.Click += (_, _) =>
 			{
 				if (p != null) _nav.OpenPlayer(p.Address);

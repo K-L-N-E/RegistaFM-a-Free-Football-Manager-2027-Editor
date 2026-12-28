@@ -17,6 +17,7 @@
   <SolidColorBrush x:Key="Faint" Color="#5A6580"/>
   <SolidColorBrush x:Key="Accent" Color="#4F8CFF"/>
   <SolidColorBrush x:Key="AccentSoft" Color="#1F3A6E"/>
+  <SolidColorBrush x:Key="AccentHoverText" Color="#FFFFFF"/>
   <SolidColorBrush x:Key="Danger" Color="#F2555A"/>
   <SolidColorBrush x:Key="Positive" Color="#3DD68C"/>
   <SolidColorBrush x:Key="Selection" Color="#22345A"/>
@@ -89,6 +90,11 @@
     <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
     <Setter Property="Foreground" Value="White"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
+    <Style.Triggers>
+      <Trigger Property="IsMouseOver" Value="True">
+        <Setter Property="Foreground" Value="{DynamicResource AccentHoverText}"/>
+      </Trigger>
+    </Style.Triggers>
   </Style>
   <Style x:Key="GhostButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
     <Setter Property="Background" Value="Transparent"/>

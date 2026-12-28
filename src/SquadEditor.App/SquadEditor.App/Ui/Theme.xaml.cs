@@ -27,20 +27,20 @@ public partial class Theme : ResourceDictionary
 		switch (themeName)
 		{
 		case "light":
-			Set(target, "Bg", "#F2F4F8");
-			Set(target, "Chrome", "#FFFFFF");
-			Set(target, "Panel", "#FFFFFF");
-			Set(target, "Card", "#FFFFFF");
-			Set(target, "CardHover", "#EDF1F8");
-			Set(target, "Field", "#F5F7FB");
-			Set(target, "Stroke", "#CFD7E4");
-			Set(target, "StrokeSoft", "#E1E6EE");
-			Set(target, "Text", "#172033");
-			Set(target, "Muted", "#566179");
-			Set(target, "Faint", "#8A94A8");
-			Set(target, "Accent", "#2F6FEB");
-			Set(target, "AccentSoft", "#D6E3FF");
-			Set(target, "Selection", "#DCE7FB");
+			Set(target, "Bg", "#E4E8EF");
+			Set(target, "Chrome", "#F7F8FB");
+			Set(target, "Panel", "#F7F8FB");
+			Set(target, "Card", "#F7F8FB");
+			Set(target, "CardHover", "#E6EBF4");
+			Set(target, "Field", "#ECEFF5");
+			Set(target, "Stroke", "#B4BECF");
+			Set(target, "StrokeSoft", "#CDD5E1");
+			Set(target, "Text", "#111827");
+			Set(target, "Muted", "#3F4A5F");
+			Set(target, "Faint", "#566277");
+			Set(target, "Accent", "#2360D8");
+			Set(target, "AccentSoft", "#CFDDF9");
+			Set(target, "Selection", "#D3DFF6");
 			SetHeader(target, "#1E448A", "#19356B", "#15284E");
 			break;
 		case "oled":
@@ -95,6 +95,9 @@ public partial class Theme : ResourceDictionary
 			SetHeader(target, "#1C3F86", "#16284F", "#121A2B");
 			break;
 		}
+		Set(target, "Positive", light ? "#0F7443" : "#3DD68C");
+		Set(target, "AccentHoverText", light ? "#111827" : "#FFFFFF");
+		Set(target, "Danger", light ? "#C0262D" : "#F2555A");
 		bool useCustomAccent = accent is { Length: 7 } && accent.StartsWith('#')
 			&& !(themeName == "charcoal" && accent.Equals("#4F8CFF", StringComparison.OrdinalIgnoreCase));
 		if (useCustomAccent && accent is { } hex)
@@ -102,7 +105,12 @@ public partial class Theme : ResourceDictionary
 			try
 			{
 				var c = (Color)ColorConverter.ConvertFromString(hex);
-				Set(target, "Accent", hex);
+				// On the light theme the accent is darkened until white text on it, and it on white, can be read.
+				while (light && Luminance(c) > 0.155)
+				{
+					c = Color.FromRgb((byte)(c.R * 0.95), (byte)(c.G * 0.95), (byte)(c.B * 0.95));
+				}
+				Set(target, "Accent", c.ToString());
 				var soft = light
 					? Color.FromRgb((byte)(c.R + (255 - c.R) * 0.78), (byte)(c.G + (255 - c.G) * 0.78), (byte)(c.B + (255 - c.B) * 0.78))
 					: Color.FromRgb((byte)(c.R * 0.35), (byte)(c.G * 0.35), (byte)(c.B * 0.4));
@@ -115,6 +123,13 @@ public partial class Theme : ResourceDictionary
 			}
 		}
 		Colors.UseLight(light);
+	}
+
+	/// <summary>Relative luminance (WCAG), 0 black to 1 white.</summary>
+	private static double Luminance(Color c)
+	{
+		static double Linear(byte b) => b <= 10 ? b / 255.0 / 12.92 : Math.Pow((b / 255.0 + 0.055) / 1.055, 2.4);
+		return 0.2126 * Linear(c.R) + 0.7152 * Linear(c.G) + 0.0722 * Linear(c.B);
 	}
 
 	private static void SetHeader(ResourceDictionary target, string c0, string c1, string c2)

@@ -190,45 +190,42 @@ public sealed class EditField : INotifyPropertyChanged
 /// <summary>Shared colours used from code.</summary>
 public static class Colors
 {
-	public static Brush Text { get; private set; } = Freeze(new SolidColorBrush(Color.FromRgb(0xE8, 0xEC, 0xF4)));
-	private static Brush Low = Freeze(new SolidColorBrush(Color.FromRgb(0xF2, 0x6D, 0x6D)));
-	private static Brush Weak = Freeze(new SolidColorBrush(Color.FromRgb(0xF5, 0x9E, 0x4B)));
-	private static Brush Mid = Freeze(new SolidColorBrush(Color.FromRgb(0xE9, 0xD2, 0x5A)));
-	private static Brush Good = Freeze(new SolidColorBrush(Color.FromRgb(0x7F, 0xDB, 0x6A)));
-	private static Brush Elite = Freeze(new SolidColorBrush(Color.FromRgb(0x3D, 0xD6, 0xC0)));
+	private static readonly Brush DarkText = Make(0x11, 0x18, 0x27), LightText = Make(0xE8, 0xEC, 0xF4), DarkMuted = Make(0x8C, 0x97, 0xAD), DarkHover = Make(0x1E, 0x28, 0x40);
 
-	/// <summary>Darker tones that stay readable on the light theme, or bright tones on dark theme.</summary>
+	// Red, orange, yellow, green, teal: bright for dark backgrounds, deep for light ones.
+	private static readonly Brush[] Bright = { Make(0xF2, 0x6D, 0x6D), Make(0xF5, 0x9E, 0x4B), Make(0xE9, 0xD2, 0x5A), Make(0x7F, 0xDB, 0x6A), Make(0x3D, 0xD6, 0xC0) };
+	private static readonly Brush[] Deep = { Make(0xB9, 0x20, 0x26), Make(0xA6, 0x4B, 0x05), Make(0x7A, 0x60, 0x00), Make(0x1F, 0x6F, 0x14), Make(0x06, 0x6E, 0x60) };
+	private static Brush[] _scale = Bright;
+
+	public static Brush Text { get; private set; } = LightText;
+
+	/// <summary>Deep tones that stay readable on the light theme, or bright tones on the dark ones.</summary>
 	public static void UseLight(bool light)
 	{
-		if (light)
-		{
-			Text = Freeze(new SolidColorBrush(Color.FromRgb(0x17, 0x20, 0x33)));
-			Low = Freeze(new SolidColorBrush(Color.FromRgb(0xD0, 0x2F, 0x2F)));
-			Weak = Freeze(new SolidColorBrush(Color.FromRgb(0xC9, 0x5F, 0x0A)));
-			Mid = Freeze(new SolidColorBrush(Color.FromRgb(0xA1, 0x82, 0x00)));
-			Good = Freeze(new SolidColorBrush(Color.FromRgb(0x2E, 0x8B, 0x1F)));
-			Elite = Freeze(new SolidColorBrush(Color.FromRgb(0x0B, 0x8A, 0x78)));
-		}
-		else
-		{
-			Text = Freeze(new SolidColorBrush(Color.FromRgb(0xE8, 0xEC, 0xF4)));
-			Low = Freeze(new SolidColorBrush(Color.FromRgb(0xF2, 0x6D, 0x6D)));
-			Weak = Freeze(new SolidColorBrush(Color.FromRgb(0xF5, 0x9E, 0x4B)));
-			Mid = Freeze(new SolidColorBrush(Color.FromRgb(0xE9, 0xD2, 0x5A)));
-			Good = Freeze(new SolidColorBrush(Color.FromRgb(0x7F, 0xDB, 0x6A)));
-			Elite = Freeze(new SolidColorBrush(Color.FromRgb(0x3D, 0xD6, 0xC0)));
-		}
+		Text = light ? DarkText : LightText;
+		_scale = light ? Deep : Bright;
 	}
 
 	/// <summary>FM-like attribute colours: red, orange, yellow, green, teal.</summary>
-	public static Brush Attribute(int value) => value switch
+	public static Brush Attribute(int value) => _scale[value switch { <= 5 => 0, <= 10 => 1, <= 14 => 2, <= 17 => 3, _ => 4 }];
+
+	/// <summary>The bright tone of a colour, for the bands that stay dark on every theme.</summary>
+	public static Brush OnDark(Brush brush)
 	{
-		<= 5 => Low,
-		<= 10 => Weak,
-		<= 14 => Mid,
-		<= 17 => Good,
-		_ => Elite
-	};
+		if (_scale == Bright)
+		{
+			return brush;
+		}
+		int i = Array.IndexOf(Deep, brush);
+		return i >= 0 ? Bright[i]
+			: brush == Build.Res("Danger") ? Bright[0]
+			: brush == Build.Res("Positive") ? Bright[3]
+			: brush == Build.Res("Muted") ? DarkMuted
+			: brush == Build.Res("CardHover") ? DarkHover
+			: brush == Build.Res("Text") ? LightText : brush;
+	}
+
+	private static Brush Make(byte r, byte g, byte b) => Freeze(new SolidColorBrush(Color.FromRgb(r, g, b)));
 
 	private static Brush Freeze(SolidColorBrush b)
 	{

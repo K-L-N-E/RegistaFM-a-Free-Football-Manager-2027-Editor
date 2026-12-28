@@ -323,8 +323,10 @@ public sealed class PlayerPage : UserControl, IPage
 				Height = 27,
 				Padding = new Thickness(0),
 				FontSize = 10,
+				Foreground = Colors.OnDark(Build.Res("Text")),
 				ToolTip = tip
 			};
+			b.Resources["CardHover"] = Colors.OnDark(Build.Res("CardHover"));
 			b.Click += (_, _) => _nav.NavigatePlayer(direction);
 			return b;
 		}

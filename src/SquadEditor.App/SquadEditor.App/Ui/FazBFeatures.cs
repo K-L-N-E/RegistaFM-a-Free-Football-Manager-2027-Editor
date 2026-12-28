@@ -450,16 +450,16 @@ public static class ClubBestXi
 					Padding = new Thickness(6, 4, 6, 4),
 					CornerRadius = new CornerRadius(7),
 					Background = new SolidColorBrush(Color.FromArgb(0xE8, 0x10, 0x17, 0x22)),
-					BorderBrush = weak ? Build.Res("Danger") : Build.Res("Positive"),
+					BorderBrush = Colors.OnDark(Build.Res(weak ? "Danger" : "Positive")),
 					BorderThickness = new Thickness(1.3),
 					Cursor = p != null ? Cursors.Hand : Cursors.Arrow
 				};
 				var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
 				var topLine = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
-				topLine.Children.Add(Build.Text($"{slot.Label}·{slot.Role}", 9.5, Build.Res("Muted"), FontWeights.SemiBold));
+				topLine.Children.Add(Build.Text($"{slot.Label}·{slot.Role}", 9.5, Colors.OnDark(Build.Res("Muted")), FontWeights.SemiBold));
 				if (p != null)
 				{
-					var caTxt = Build.Text(" " + p.CA, 10.5, Colors.Attribute((int)Math.Round(p.CA / 10.0)), FontWeights.Bold);
+					var caTxt = Build.Text(" " + p.CA, 10.5, Colors.OnDark(Colors.Attribute((int)Math.Round(p.CA / 10.0))), FontWeights.Bold);
 					topLine.Children.Add(caTxt);
 				}
 				sp.Children.Add(topLine);
