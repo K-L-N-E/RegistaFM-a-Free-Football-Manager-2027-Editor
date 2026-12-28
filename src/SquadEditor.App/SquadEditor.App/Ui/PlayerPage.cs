@@ -119,6 +119,7 @@ public sealed class PlayerPage : UserControl, IPage
 			f.Refresh();
 		}
 		_refreshUnhappiness?.Invoke();
+		_refreshPromises?.Invoke();
 	}
 
 	private Action? _refreshUnhappiness;
@@ -169,6 +170,69 @@ public sealed class PlayerPage : UserControl, IPage
 		_refreshUnhappiness = () =>
 		{
 			if (Unhappiness.Read(_data.Memory, Address) != shown)
+			{
+				Fill();
+			}
+		};
+		return host;
+	}
+
+	private Action? _refreshPromises;
+
+	/// <summary>Promises he was given or gave, with buttons on the open ones.</summary>
+	private UIElement PromisesPanel()
+	{
+		var host = new ContentControl();
+		IReadOnlyList<Promise>? shown = null;
+		void Fill()
+		{
+			shown = Promises.Read(_data, Address + Promises.PlayerPerson);
+			var stack = new StackPanel { Margin = new Thickness(14, 0, 14, 12) };
+			if (shown == null || shown.Count == 0)
+			{
+				stack.Children.Add(Build.Text(shown == null ? Build.T("Okunamadı.", "Could not be read.") : Build.T("Söz yok.", "No promises."), 13, Build.Res("Muted")));
+			}
+			foreach (Promise p in shown ?? [])
+			{
+				TextBlock text = Build.Text(Promises.Summary(p), 13, Build.Res(p.State == PromiseState.Kept ? "Positive" : p.State == PromiseState.Broken ? "Danger" : "Text"), FontWeights.SemiBold);
+				text.TextWrapping = TextWrapping.Wrap;
+				stack.Children.Add(text);
+				bool given = p.Giver == Address + Promises.PlayerPerson;
+				TextBlock who = Build.Text(given ? Build.F("{0} adlı kişiye verdi", "Given to {0}", p.OtherName) : Build.F("{0} söz verdi", "Promised by {0}", p.OtherName), 12, Build.Res("Muted"));
+				who.TextWrapping = TextWrapping.Wrap;
+				stack.Children.Add(who);
+				var buttons = new WrapPanel { Margin = new Thickness(0, 4, 0, 8) };
+				void Add(string label, string tip, Func<string> action)
+				{
+					var b = new Button { Content = label, ToolTip = tip, Margin = new Thickness(0, 0, 6, 4), IsEnabled = !AppSettings.Current.ReadOnlyMode };
+					b.Click += (_, _) =>
+					{
+						try
+						{
+							_nav.SetStatus(action());
+						}
+						catch (Exception ex)
+						{
+							_nav.SetStatus(ex.Message);
+						}
+						Fill();
+					};
+					buttons.Children.Add(b);
+				}
+				if (p is { State: PromiseState.Open, Until: not null })
+				{
+					Add(Build.T("+1 yıl", "+1 year"), Build.T("Son günü bir yıl ertele", "Move the last day one year on"), () => MyClub.ExtendPromise(_data, p, Name));
+					Add(Build.T("Tutuldu say", "Mark as kept"), Build.T("Söz tutulmuş sayılır", "The promise counts as kept"), () => MyClub.KeepPromise(_data, p, Name));
+				}
+				stack.Children.Add(buttons);
+			}
+			host.Content = stack;
+		}
+		Fill();
+		_refreshPromises = () =>
+		{
+			IReadOnlyList<Promise>? now = Promises.Read(_data, Address + Promises.PlayerPerson);
+			if (!(now ?? []).SequenceEqual(shown ?? []) || now == null != (shown == null))
 			{
 				Fill();
 			}
@@ -842,6 +906,7 @@ public sealed class PlayerPage : UserControl, IPage
 			Build.Card(Build.T("Yetenek", "Ability"), abilityStack),
 			Build.Card(Build.T("Sağlık ve disiplin", "Fitness & discipline"), new ContentControl { Content = MedicalPanel() }),
 			Build.Card(Build.T("Mutsuzluk", "Unhappiness"), UnhappinessPanel()),
+			Build.Card(Build.T("Sözler", "Promises"), PromisesPanel()),
 			Build.Card(Build.T("Durum", "Status"), Build.Rows(Named("Condition", "Match Sharpness", "Jadedness", "Morale", "Value", "Asking Price")))
 		};
 		if (radarCard != null) col3.Add(radarCard);

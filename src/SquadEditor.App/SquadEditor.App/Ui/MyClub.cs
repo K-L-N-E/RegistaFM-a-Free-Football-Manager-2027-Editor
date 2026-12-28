@@ -10,7 +10,7 @@ using System.Windows.Media;
 namespace SquadEditor.App.Ui;
 
 /// <summary>
-/// The human manager's club at a glance: key figures, the tactic, wages, best players and prospects, and injured, suspended, unhappy players and contracts of
+/// The human manager's club at a glance: key figures, the tactic, wages, best players and prospects, open promises, and injured, suspended, unhappy players and contracts of
 /// players and staff ending within a year, each with its quick fix. Who is in the squad comes from the last reading of the save, the rest is
 /// live. The fixes are the ones of the player page and go through the edit history (Ctrl+Z).
 /// </summary>
@@ -18,10 +18,10 @@ public sealed class MyClub : ContentControl
 {
 	private const int FoldedRows = 5, ProspectAge = 21;
 
-	private enum Kind { Injured, Suspended, Unhappy, PlayerContract, StaffContract, Listed }
+	private enum Kind { Injured, Suspended, Unhappy, Promise, PlayerContract, StaffContract, Listed }
 
 	/// <summary>Urgency: 2 red, 1 orange, 0 grey.</summary>
-	private sealed record Entry(Kind Kind, PlayerRow? Player, StaffRow? Staff, string Detail, string Tip, int Urgency, long Order)
+	private sealed record Entry(Kind Kind, PlayerRow? Player, StaffRow? Staff, string Detail, string Tip, int Urgency, long Order, Promise? Promise = null)
 	{
 		public ulong Address => Player?.Address ?? Staff!.Address;
 		public uint Uid => Player?.Uid ?? Staff!.Uid;
@@ -80,12 +80,15 @@ public sealed class MyClub : ContentControl
 		Draw();
 	}
 
+	/// <summary>The game may have moved on since the save was read.</summary>
+	public static DateTime Today(GameData data, IEnumerable<PlayerRow> squad) =>
+		squad.Select(p => GameData.ParseDate(data.Read(p.Address, data.PlayerDef, "Last Update"))).Where(d => d != null).Select(d => d!.Value).Append(data.GameDate).Max();
+
 	private State Read(ClubRow club)
 	{
 		// Best players first where the order below is equal.
 		List<PlayerRow> squad = _data.Squads[club.Address].OrderByDescending(p => p.CA).ToList();
-		// The game may have moved on since the save was read.
-		DateTime today = squad.Select(p => GameData.ParseDate(_data.Read(p.Address, _data.PlayerDef, "Last Update"))).Where(d => d != null).Select(d => d!.Value).Append(_data.GameDate).Max();
+		DateTime today = Today(_data, squad);
 		var entries = new List<Entry>();
 		void AddContract(Kind kind, PlayerRow? player, StaffRow? staff)
 		{
@@ -125,6 +128,15 @@ public sealed class MyClub : ContentControl
 		foreach (StaffRow s in _data.StaffByClub[club.Address].OrderByDescending(s => s.CA))
 		{
 			AddContract(Kind.StaffContract, null, s);
+		}
+		foreach (StaffRow manager in _data.StaffByClub[club.Address].Where(s => s.IsHuman))
+		{
+			// Someone who left football has no page to open, so no row.
+			foreach (Promise p in (Promises.Read(_data, manager.Address) ?? []).Where(p => p.Player != null || p.Staff != null))
+			{
+				string tip = p.Giver == manager.Address ? Build.F("{0} adlı kişiye verdiğin söz", "Your promise to {0}", p.OtherName) : Build.F("{0} adlı kişinin sana verdiği söz", "{0}'s promise to you", p.OtherName);
+				entries.Add(new Entry(Kind.Promise, p.Player, p.Staff, Promises.Summary(p), tip, Promises.Urgency(p, today), p.State == PromiseState.Open ? p.Until?.Ticks ?? 0 : long.MaxValue, p));
+			}
 		}
 		return new State(_data.Read(club.Address, _data.ClubDef, "Balance"), _data.Read(club.Address, _data.ClubDef, "Transfer Budget"), _data.Read(club.Address, _data.ClubDef, "Wage Budget"),
 			string.Join(' ', squad.Select(p => $"{p.CA}/{p.PA}")), ReadTactic(club), entries.OrderBy(e => e.Order).ToArray());
@@ -207,6 +219,7 @@ public sealed class MyClub : ContentControl
 			Grid.SetColumn(finances, 1);
 			top.Children.Add(finances);
 			stack.Children.Add(top);
+			stack.Children.Add(Card(Build.T("Sözler", "Promises"), entries, Kind.Promise));
 
 			var lists = new Grid();
 			for (int c = 0; c < 3; c++)
@@ -396,11 +409,11 @@ public sealed class MyClub : ContentControl
 		var list = new StackPanel { Margin = new Thickness(6, 0, 6, 10) };
 		if (entries.Length == 0)
 		{
-			TextBlock none = Build.Text(Build.T("Kimse yok.", "Nobody."), 13, Build.Res("Positive"));
+			TextBlock none = Build.Text(kind == Kind.Promise ? Build.T("Söz yok.", "No promises.") : Build.T("Kimse yok.", "Nobody."), 13, Build.Res("Positive"));
 			none.Margin = new Thickness(8, 0, 8, 0);
 			list.Children.Add(none);
 		}
-		bool folds = kind is Kind.PlayerContract or Kind.StaffContract && entries.Length > FoldedRows, open = _unfolded.Contains(kind);
+		bool folds = kind is Kind.PlayerContract or Kind.StaffContract or Kind.Promise && entries.Length > FoldedRows, open = _unfolded.Contains(kind);
 		foreach (Entry e in folds && !open ? entries.Take(FoldedRows) : entries)
 		{
 			list.Children.Add(Row(e));
@@ -444,6 +457,10 @@ public sealed class MyClub : ContentControl
 		case Kind.Unhappy:
 			Fix(Build.T("Mutsuzluğu kaldır", "Remove unhappiness"), Build.T("Biten eski şikâyetler de silinir.", "Past complaints are removed too."), () =>
 				Build.F("✓ {0}: {1} şikâyet kaldırıldı. Ctrl+Z geri alır.", "✓ {0}: {1} complaints removed. Ctrl+Z undoes it.", e.Name, Unhappiness.Clear(_data, e.Address, e.Name)));
+			break;
+		case Kind.Promise when e.Promise is { State: PromiseState.Open, Until: not null } promise:
+			Fix(Build.T("+1 yıl", "+1 year"), Build.T("Son günü bir yıl ertele", "Move the last day one year on"), () => ExtendPromise(_data, promise, e.Name));
+			Fix(Build.T("Tutuldu say", "Mark as kept"), Build.T("Söz tutulmuş sayılır", "The promise counts as kept"), () => KeepPromise(_data, promise, e.Name));
 			break;
 		case Kind.PlayerContract:
 		case Kind.StaffContract:
@@ -506,6 +523,15 @@ public sealed class MyClub : ContentControl
 		Medical.Heal(_data, p.Address, p.Name);
 		p.Status = Medical.Status(_data.Memory, p.Address, _data.GameDate);
 		return Build.F("{0} iyileşti. Ctrl+Z geri alır.", "{0} healed. Ctrl+Z undoes it.", p.Name);
+	}
+
+	public static string ExtendPromise(GameData data, Promise promise, string name) =>
+		Build.F("✓ {0}: söz {1} tarihine uzatıldı. Ctrl+Z geri alır.", "✓ {0}: promise extended to {1}. Ctrl+Z undoes it.", name, Promises.DateText(Promises.Extend(data, promise, name)));
+
+	public static string KeepPromise(GameData data, Promise promise, string name)
+	{
+		Promises.Keep(data, promise, Today(data, Clubs(data).SelectMany(c => data.Squads[c.Address])), name);
+		return Build.F("✓ {0}: söz tutuldu sayıldı. Ctrl+Z geri alır.", "✓ {0}: promise marked as kept. Ctrl+Z undoes it.", name);
 	}
 
 	private string LiftBans(PlayerRow p)
