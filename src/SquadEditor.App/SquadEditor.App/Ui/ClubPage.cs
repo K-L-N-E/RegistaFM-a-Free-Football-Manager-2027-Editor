@@ -1456,9 +1456,12 @@ public sealed class HomePage : UserControl, IPage
 		top.Children.Add(title);
 
 		var segments = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-		RadioButton? frozenBtn = null;
+		RadioButton? frozenBtn = null, playersBtn = null;
+		bool hasClub = MyClub.Clubs(data).Count > 0;
+		_mode = hasClub ? "myclub" : "players";
 		foreach (var (key, label) in new[]
 		{
+			("myclub", Build.T("Kulübüm", "My club")),
 			("players", Build.T("Oyuncular", "Players")),
 			("staff", Build.T("Personel", "Staff")),
 			("clubs", Build.T("Kulüpler", "Clubs")),
@@ -1467,17 +1470,32 @@ public sealed class HomePage : UserControl, IPage
 			("frozen", Build.T("❄ Dondurulanlar", "❄ Frozen"))
 		})
 		{
-			var b = new RadioButton { Content = label, Style = Build.StyleOf("Segment"), GroupName = "home", IsChecked = key == "players" };
+			if (key == "myclub" && !hasClub)
+			{
+				continue;
+			}
+			var b = new RadioButton { Content = label, Style = Build.StyleOf("Segment"), GroupName = "home", IsChecked = key == _mode };
 			b.Checked += (_, _) => { _mode = key; Apply(); };
 			segments.Children.Add(b);
 			if (key == "frozen")
 			{
 				frozenBtn = b;
 			}
+			else if (key == "players")
+			{
+				playersBtn = b;
+			}
 		}
 		_frozenTab = frozenBtn!;
 		_search = new TextBox { Style = Build.StyleOf("SearchBox"), Width = 260, Height = 32, Margin = new Thickness(10, 0, 0, 0), ToolTip = Build.T("İsim, kulüp veya ülke yaz (aksan fark etmez)", "Type name, club or nation (accents ignored)") };
-		_search.TextChanged += (_, _) => ScheduleApply();
+		_search.TextChanged += (_, _) =>
+		{
+			if (_mode == "myclub" && _search.Text.Length > 0)
+			{
+				playersBtn!.IsChecked = true;
+			}
+			ScheduleApply();
+		};
 		_debounce.Tick += (_, _) => { _debounce.Stop(); Apply(); };
 		var searchHost = new Grid { VerticalAlignment = VerticalAlignment.Center };
 		searchHost.Children.Add(_search);
@@ -1906,6 +1924,7 @@ public sealed class HomePage : UserControl, IPage
 
 	public void RefreshValues()
 	{
+		(_host.Content as MyClub)?.Refresh();
 	}
 
 	public void ShowFrozen()
@@ -1972,6 +1991,9 @@ public sealed class HomePage : UserControl, IPage
 			_host.Content = ClubPage.StaffGrid(_data, list, _nav, showClub: true);
 			break;
 		}
+		case "myclub":
+			_host.Content = new MyClub(_data, _nav);
+			break;
 		case "frozen":
 			_host.Content = FrozenView(q);
 			break;
