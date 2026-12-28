@@ -87,15 +87,15 @@ public sealed class StaffFilter
 	private static bool MatchesCategory(StaffRow s, string cat) => cat switch
 	{
 		"coaching" => s.JobCode != 0
-			? s.JobCode is 2 or 20 or 26 or 34 or 40 or 64
+			? s.JobCode is 2 or 20 or 22 or 26 or 34 or 64
 			: (!s.IsManagerProfile && Math.Max(Math.Max(s.Attacking, s.Defending), Math.Max(Math.Max(s.Fitness, s.Goalkeeping), Math.Max(s.Tactical, s.Technical))) >= 10),
 		"scouting" => s.JobCode != 0
-			? s.JobCode is 14 or 44 or 22 or 58 or 60 or 62
+			? s.JobCode is 14 or 44 or 58 or 60 or 62
 			: (!s.IsManagerProfile && (s.JudgingAbility >= 11 || s.JudgingPotential >= 11)),
 		"medical" => s.JobCode != 0
-			? s.JobCode is 12 or 28 or 30 or 38 or 46 or 48 or 50
+			? s.JobCode is 12 or 38 or 40 or 46 or 48 or 50
 			: (!s.IsManagerProfile && (s.Physiotherapy >= 11 || s.SportsScience >= 11)),
-		"management" => s.IsManagerProfile || s.JobCode is 4 or 6 or 8 or 10 or 16 or 18 or 32 or 36 or 66 or 68 or 70,
+		"management" => s.IsManagerProfile || s.JobCode is 4 or 6 or 8 or 10 or 16 or 18 or 66 or 68 or 70 or 86 or 88,
 		_ => true
 	};
 }

@@ -39,16 +39,16 @@ public static class StaffMoves
 		new(2, "Antrenör", "Coach", 0x78),
 		new(34, "Kaleci Antrenörü", "Goalkeeping Coach", 0x78),
 		new(26, "Kondisyon Antrenörü", "Fitness Coach", 0x78),
-		new(40, "Duran Top Antrenörü", "Set Piece Coach", 0x78),
+		new(22, "Duran Top Antrenörü", "Set Piece Coach", 0x78),
 		new(64, "Altyapı Sorumlusu", "Head of Youth Development", 0x78),
 		new(14, "Gözlemci", "Scout", 0x90),
 		new(44, "Baş Gözlemci", "Chief Scout", 0x90),
-		new(60, "Performans Analisti", "Performance Analyst", 0x90),
-		new(62, "Transfer Analisti", "Recruitment Analyst", 0x90),
+		new(60, "Performans Analisti", "Performance Analyst", 0x78),
+		new(58, "Transfer Analisti", "Recruitment Analyst", 0x90),
 		new(12, "Fizyoterapist", "Physio", 0x60),
 		new(50, "Baş Fizyoterapist", "Head Physio", 0x60),
-		new(28, "Spor Bilimcisi", "Sports Scientist", 0x60),
-		new(30, "Spor Bilimi Sorumlusu", "Head of Sports Science", 0x60),
+		new(48, "Spor Bilimcisi", "Sports Scientist", 0x60),
+		new(40, "Spor Bilimi Sorumlusu", "Head of Sports Science", 0x60),
 		new(46, "Doktor", "Doctor", 0x60)
 	};
 
