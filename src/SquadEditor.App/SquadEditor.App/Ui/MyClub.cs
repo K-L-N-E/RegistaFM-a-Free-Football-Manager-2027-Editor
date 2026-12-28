@@ -313,12 +313,18 @@ public sealed class MyClub : ContentControl
 			photo.HorizontalAlignment = HorizontalAlignment.Center;
 			sp.Children.Add(photo);
 			TextBlock name = Build.Text(p == null ? "—" : ClubBestXi.PitchShortName(p.Name), 13, Brushes.White, FontWeights.SemiBold);
-			TextBlock role = Build.Text(place.Role.Length > 0 ? $"{place.Position} · {place.Role}" : place.Position, 11, new SolidColorBrush(Color.FromArgb(0xC8, 0xFF, 0xFF, 0xFF)));
+			string position = _data.Layout.Text(Loc.Instance.Language, place.Position), roleName = place.Role.Length > 0 ? Loc.Instance["RoleName." + place.Role] : "";
+			// Some languages only have full position names: too long here, so they stay in the tooltip.
+			string label = string.Join(" · ", new[] { position.Length <= 4 || place.Role.Length == 0 ? position : "", place.Role.Length > 0 ? Loc.Instance["Role." + place.Role] : "" }.Where(s => s.Length > 0));
+			TextBlock role = Build.Text(label, 11, new SolidColorBrush(Color.FromArgb(0xC8, 0xFF, 0xFF, 0xFF)));
 			name.HorizontalAlignment = role.HorizontalAlignment = HorizontalAlignment.Center;
 			sp.Children.Add(name);
 			sp.Children.Add(role);
-			var badge = new Button { Content = sp, Style = Build.StyleOf("GhostButton"), Width = badgeWidth, Height = badgeHeight, Padding = new Thickness(0), ToolTip = p?.Name, IsHitTestVisible = p != null };
-			badge.Click += (_, _) => _nav.OpenPlayer(p!.Address);
+			var badge = new Button { Content = sp, Style = Build.StyleOf("GhostButton"), Width = badgeWidth, Height = badgeHeight, Padding = new Thickness(0), ToolTip = string.Join("\n", new[] { p?.Name ?? "", position, roleName }.Where(s => s.Length > 0)) };
+			badge.Click += (_, _) =>
+			{
+				if (p != null) _nav.OpenPlayer(p.Address);
+			};
 			Canvas.SetLeft(badge, Math.Clamp((1 - place.Y) * length - badgeWidth / 2, 0, length - badgeWidth));
 			Canvas.SetTop(badge, Math.Clamp(place.X * width - badgeHeight / 2, 2, width - badgeHeight - 2));
 			pitch.Children.Add(badge);

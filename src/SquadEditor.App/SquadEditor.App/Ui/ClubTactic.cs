@@ -25,7 +25,7 @@ public static class ClubTactic
 		("MC", 0.5, 0.44), ("AMR", 0.88, 0.26), ("AML", 0.12, 0.26), ("AMC", 0.5, 0.27), ("ST", 0.5, 0.10)
 	};
 
-	/// <summary>Role by the bit of its mask; the two phases are numbered apart.</summary>
+	/// <summary>Role by the bit of its mask; the two phases are numbered apart. The game's own names are in the language files, as Role.X and RoleName.X.</summary>
 	private static readonly Dictionary<int, string> WithBall = new Dictionary<int, string>
 	{
 		[0] = "GK", [1] = "CB", [2] = "FB", [3] = "WB", [4] = "DM", [5] = "CM", [6] = "WM", [7] = "W", [9] = "AM", [10] = "DLF",
