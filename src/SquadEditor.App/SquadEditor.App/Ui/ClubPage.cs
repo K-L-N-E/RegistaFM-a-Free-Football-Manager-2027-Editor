@@ -1141,6 +1141,7 @@ public sealed class StaffPage : UserControl, IPage
 	private readonly GameData _data;
 	private readonly INavigator _nav;
 	private readonly DockPanel _root = new DockPanel();
+	private readonly ContentControl _content;
 	private Border _header;
 
 	public StaffPage(GameData data, StaffRow row, INavigator nav)
@@ -1169,6 +1170,7 @@ public sealed class StaffPage : UserControl, IPage
 		_root.Children.Add(ribbon);
 		Grid body = Build.PageBody(out StackPanel menu, out ContentControl content);
 		Build.NavItem(menu, Build.T("Genel Bakış", "Overview"), () => content.Content = Overview(), isChecked: true);
+		_content = content;
 		_root.Children.Add(body);
 		Content = _root;
 		Background = Build.Res("Bg");
@@ -1276,13 +1278,23 @@ public sealed class StaffPage : UserControl, IPage
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 300 });
 		IEnumerable<EditField> Group(string g) => _f.Values.Where(f => f.Def.GroupKey == g).OrderBy(f => f.Label, StringComparer.Create(SquadEditor.Core.CoreText.Culture, true));
 		IEnumerable<EditField> Named(params string[] names) => names.Where(_f.ContainsKey).Select(n => _f[n]);
+		int? role = StaffRoles.Main(_data.Memory, Row.Address, Row.JobCode);
+		StackPanel Attributes(string g) => Build.Rows(Group(g), name => StaffRoles.HighlightLevel(role, name));
 		var c0 = new StackPanel();
-		c0.Children.Add(Build.Card(Build.T("Antrenörlük", "Coaching"), Build.Rows(Group("Coaching"))));
-		c0.Children.Add(Build.Card(Build.T("Medikal", "Medical"), Build.Rows(Group("Medical"))));
+		if (role is { } r)
+		{
+			var legend = new TextBlock { FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8, 2, 8, 8), Foreground = Build.Res("Muted") };
+			legend.Inlines.Add(new System.Windows.Documents.Run(Build.T(StaffRoles.All[r].Tr, StaffRoles.All[r].En)) { FontWeight = FontWeights.SemiBold, Foreground = Build.Res("Text") });
+			legend.Inlines.Add(new System.Windows.Documents.Run("    ● " + Build.T("öncelikli", "key")) { Foreground = Build.Res("Positive") });
+			legend.Inlines.Add(new System.Windows.Documents.Run("    ● " + Build.T("faydalı", "useful")) { Foreground = Build.Res("Accent") });
+			c0.Children.Add(legend);
+		}
+		c0.Children.Add(Build.Card(Build.T("Antrenörlük", "Coaching"), Attributes("Coaching")));
+		c0.Children.Add(Build.Card(Build.T("Medikal", "Medical"), Attributes("Medical")));
 		var c1 = new StackPanel();
-		c1.Children.Add(Build.Card(Build.T("Zihinsel", "Mental"), Build.Rows(Group("Mental"))));
-		c1.Children.Add(Build.Card(Build.T("Bilgi seviyesi", "Knowledge"), Build.Rows(Group("Knowledge"))));
-		c1.Children.Add(Build.Card(Build.T("Kişilik", "Personality"), Build.Rows(Group("Personality"))));
+		c1.Children.Add(Build.Card(Build.T("Zihinsel", "Mental"), Attributes("Mental")));
+		c1.Children.Add(Build.Card(Build.T("Bilgi seviyesi", "Knowledge"), Attributes("Knowledge")));
+		c1.Children.Add(Build.Card(Build.T("Kişilik", "Personality"), Attributes("Personality")));
 		var c2 = new StackPanel();
 		c2.Children.Add(StaffStars.BuildCard(Row));
 		c2.Children.Add(Build.Card(Build.T("Tercih edilen roller", "Preferred roles"), PreferredRolesCard()));
@@ -1399,6 +1411,7 @@ public sealed class StaffPage : UserControl, IPage
 				_data.StaffMoved(Row.Address, done.NewClub);
 				RefreshValues();
 				RebuildHeader();
+				_content.Content = Overview(); // the highlighted attributes follow the new job
 				_nav.SetStatus(done.Summary + Build.T(" Ctrl+Z geri alır.", " Ctrl+Z undoes it."));
 			}
 		};
