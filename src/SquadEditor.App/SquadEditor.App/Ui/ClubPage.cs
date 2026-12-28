@@ -1441,6 +1441,7 @@ public sealed class HomePage : UserControl, IPage
 	private readonly System.Windows.Threading.DispatcherTimer _debounce = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
 	private List<PlayerRow> _lastPlayers = new List<PlayerRow>();
 	private string _mode = "players";
+	private MyClub? _myClub;
 
 	public HomePage(GameData data, INavigator nav)
 	{
@@ -1992,7 +1993,10 @@ public sealed class HomePage : UserControl, IPage
 			break;
 		}
 		case "myclub":
-			_host.Content = new MyClub(_data, _nav);
+			// Kept, so the team picked stays when coming back.
+			_myClub ??= new MyClub(_data, _nav);
+			_myClub.Refresh();
+			_host.Content = _myClub;
 			break;
 		case "frozen":
 			_host.Content = FrozenView(q);

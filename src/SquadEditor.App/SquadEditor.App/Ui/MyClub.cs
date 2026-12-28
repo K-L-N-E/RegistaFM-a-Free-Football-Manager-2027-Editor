@@ -1,25 +1,43 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using SquadEditor.Core.Memory;
+using System.Windows.Media;
 
 namespace SquadEditor.App.Ui;
 
 /// <summary>
-/// The human manager's club at a glance: injured, suspended, contracts ending within a year, unhappy players.
-/// Only reads the game. Who is in the squad comes from the last reading of the save, the rest is live.
+/// The human manager's club at a glance: key figures, then injured, suspended, unhappy players and contracts of
+/// players and staff ending within a year, each with its quick fix. Who is in the squad comes from the last reading of the save, the rest is
+/// live. The fixes are the ones of the player page and go through the edit history (Ctrl+Z).
 /// </summary>
 public sealed class MyClub : ContentControl
 {
-	private sealed record Entry(ulong Address, string Name, string Team, string Detail);
+	private const int FoldedRows = 5;
+
+	private enum Kind { Injured, Suspended, Unhappy, PlayerContract, StaffContract }
+
+	/// <summary>Urgency: 2 red, 1 orange, 0 grey.</summary>
+	private sealed record Entry(Kind Kind, PlayerRow? Player, StaffRow? Staff, string Detail, string Tip, int Urgency, long Order)
+	{
+		public ulong Address => Player?.Address ?? Staff!.Address;
+		public uint Uid => Player?.Uid ?? Staff!.Uid;
+		public string Name => Player?.Name ?? Staff!.Name;
+		public string Group => Player?.Team ?? Staff!.JobDisplay;
+	}
+
+	private sealed record State(string Balance, string Budget, Entry[] Entries);
 
 	private readonly GameData _data;
 	private readonly INavigator _nav;
 	private readonly IReadOnlyList<ClubRow> _clubs;
-	private List<Entry[][]> _shown = new List<Entry[][]>();
+	private readonly Dictionary<ClubRow, string?> _team = new Dictionary<ClubRow, string?>();
+	private readonly HashSet<Kind> _unfolded = new HashSet<Kind>();
+	private readonly ScrollViewer _scroll;
+	private List<State> _shown = new List<State>();
+	private DateTime _lastFix;
 
 	public MyClub(GameData data, INavigator nav)
 	{
@@ -27,6 +45,8 @@ public sealed class MyClub : ContentControl
 		_nav = nav;
 		_clubs = Clubs(data);
 		Focusable = false;
+		// Kept while the content is redrawn, so the scroll position stays.
+		Content = _scroll = Build.Scroll(new StackPanel());
 		Refresh();
 	}
 
@@ -37,80 +57,156 @@ public sealed class MyClub : ContentControl
 	/// <summary>Reads again, and redraws only when something changed.</summary>
 	public void Refresh()
 	{
-		List<Entry[][]> now = _clubs.Select(Read).ToList();
-		if (Content != null && now.SelectMany(c => c).Zip(_shown.SelectMany(c => c)).All(p => p.First.SequenceEqual(p.Second)))
+		List<State> now = _clubs.Select(Read).ToList();
+		if (now.Count == _shown.Count && now.Zip(_shown).All(p => p.First.Balance == p.Second.Balance && p.First.Budget == p.Second.Budget && p.First.Entries.SequenceEqual(p.Second.Entries)))
 		{
 			return;
 		}
 		_shown = now;
-		var stack = new StackPanel { Margin = new Thickness(6) };
-		for (int i = 0; i < _clubs.Count; i++)
-		{
-			ClubRow club = _clubs[i];
-			var title = new Button { Content = Build.Text(club.Name, 16, Build.Res("Text"), FontWeights.SemiBold), Style = Build.StyleOf("GhostButton"), HorizontalAlignment = HorizontalAlignment.Left, ToolTip = Build.T("Kulüp sayfasını aç", "Open the club page") };
-			title.Click += (_, _) => _nav.OpenClub(club.Address);
-			stack.Children.Add(title);
-			var cards = new UniformGrid { Columns = 4 };
-			string[] titles =
-			{
-				Build.T("Sakat oyuncular", "Injured players"), Build.T("Cezalı oyuncular", "Suspended players"),
-				Build.T("Sözleşmesi 1 yıl içinde bitenler", "Contract expiring within 1 year"), Build.T("Mutsuz oyuncular", "Unhappy players")
-			};
-			for (int k = 0; k < titles.Length; k++)
-			{
-				cards.Children.Add(Card(titles[k], now[i][k]));
-			}
-			stack.Children.Add(cards);
-		}
-		Content = Build.Scroll(stack);
+		Draw();
 	}
 
-	private Entry[][] Read(ClubRow club)
+	private State Read(ClubRow club)
 	{
 		// Best players first where the order below is equal.
 		List<PlayerRow> squad = _data.Squads[club.Address].OrderByDescending(p => p.CA).ToList();
 		// The game may have moved on since the save was read.
 		DateTime today = squad.Select(p => GameData.ParseDate(_data.Read(p.Address, _data.PlayerDef, "Last Update"))).Where(d => d != null).Select(d => d!.Value).Append(_data.GameDate).Max();
-		var injured = new List<(int, Entry)>();
-		var banned = new List<(int, Entry)>();
-		var ending = new List<(DateTime, Entry)>();
-		var unhappy = new List<(int, Entry)>();
+		var entries = new List<Entry>();
+		void AddContract(Kind kind, PlayerRow? player, StaffRow? staff)
+		{
+			if (ContractEnd(player, staff) is { } end && end <= today.AddYears(1))
+			{
+				// In the last six months other clubs can sign a player for free.
+				entries.Add(new Entry(kind, player, staff, Dates.Show(GameText(end)), "", end <= today.AddMonths(6) ? 2 : end <= today.AddMonths(9) ? 1 : 0, end.Ticks));
+			}
+		}
 		foreach (PlayerRow p in squad)
 		{
-			Entry Row(string detail) => new Entry(p.Address, p.Name, p.Team, detail);
 			try
 			{
 				IReadOnlyList<Injury> injuries = Medical.Injuries(_data.Memory, p.Address);
 				if (injuries.Count > 0)
 				{
-					injured.Add((-injuries.Max(i => i.LongestDays), Row(Medical.Status(_data.Memory, p.Address, today))));
+					int days = injuries.Max(i => i.BackBy is { } back ? (int)Math.Ceiling((back - today).TotalDays) : i.LongestDays);
+					entries.Add(new Entry(Kind.Injured, p, null, Medical.Status(_data.Memory, p.Address, today), string.Join(", ", injuries.Select(i => i.Name)), days >= 30 ? 2 : days >= 7 ? 1 : 0, -days));
 				}
 				IReadOnlyList<Ban> bans = Medical.Bans(_data.Memory, p.Address);
 				if (bans.Count > 0)
 				{
 					int matches = bans.Sum(b => b.Matches);
-					banned.Add((-matches, Row(Build.F("Cezalı · {0} maç", "Banned · {0} m", matches))));
-				}
-				if (GameData.ParseDate(_data.Read(p.Address, _data.PlayerDef, "Contract Expires")) is { } end && end <= today.AddYears(1))
-				{
-					ending.Add((end, Row($"{end:dd.MM.yyyy}")));
+					entries.Add(new Entry(Kind.Suspended, p, null, Build.F("Cezalı · {0} maç", "Banned · {0} m", matches), "", matches >= 3 ? 2 : 1, -matches));
 				}
 				if (Unhappiness.Read(_data.Memory, p.Address) is { Current: > 0 } complaints)
 				{
-					unhappy.Add((-complaints.Current, Row(Build.F("Süren şikâyet: {0}", "Current complaints: {0}", complaints.Current))));
+					entries.Add(new Entry(Kind.Unhappy, p, null, Build.F("Süren şikâyet: {0}", "Current complaints: {0}", complaints.Current), "", 2, -complaints.Current));
 				}
+				AddContract(Kind.PlayerContract, p, null);
 			}
-			catch (MemoryAccessException)
+			catch (SquadEditor.Core.Memory.MemoryAccessException)
 			{
 				// The game moved this player while it was read: the next refresh shows them.
 			}
 		}
-		static Entry[] Sorted<T>(List<(T Order, Entry Row)> rows) => rows.OrderBy(r => r.Order).Select(r => r.Row).ToArray();
-		return new[] { Sorted(injured), Sorted(banned), Sorted(ending), Sorted(unhappy) };
+		foreach (StaffRow s in _data.StaffByClub[club.Address].OrderByDescending(s => s.CA))
+		{
+			AddContract(Kind.StaffContract, null, s);
+		}
+		return new State(_data.Read(club.Address, _data.ClubDef, "Balance"), _data.Read(club.Address, _data.ClubDef, "Transfer Budget"), entries.OrderBy(e => e.Order).ToArray());
 	}
 
-	private Border Card(string title, Entry[] entries)
+	private SquadEditor.Core.Layout.EntityDef Def(StaffRow? staff) => staff == null ? _data.PlayerDef : staff.IsHuman ? _data.HumanDef : _data.StaffDef;
+
+	private DateTime? ContractEnd(PlayerRow? player, StaffRow? staff) => GameData.ParseDate(_data.Read(player?.Address ?? staff!.Address, Def(staff), "Contract Expires"));
+
+	private static string GameText(DateTime date) => date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
+
+	// ---------------------------------------------------------------- drawing
+
+	private void Draw()
 	{
+		var stack = new StackPanel { Margin = new Thickness(6) };
+		for (int i = 0; i < _clubs.Count; i++)
+		{
+			ClubRow club = _clubs[i];
+			string? team = _team.GetValueOrDefault(club);
+			List<PlayerRow> all = _data.Squads[club.Address].ToList();
+			List<PlayerRow> squad = team == null ? all : all.Where(p => p.Team == team).ToList();
+			Entry[] entries = _shown[i].Entries.Where(e => team == null || e.Player == null || e.Player.Team == team).ToArray();
+			stack.Children.Add(Header(club, _shown[i], squad));
+			stack.Children.Add(Teams(club, all));
+
+			var lists = new Grid();
+			for (int c = 0; c < 3; c++)
+			{
+				lists.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+			}
+			var left = new StackPanel();
+			left.Children.Add(Card(Build.T("Sakat oyuncular", "Injured players"), entries, Kind.Injured));
+			left.Children.Add(Card(Build.T("Cezalı oyuncular", "Suspended players"), entries, Kind.Suspended));
+			left.Children.Add(Card(Build.T("Mutsuz oyuncular", "Unhappy players"), entries, Kind.Unhappy));
+			lists.Children.Add(left);
+			Border players = Card(Build.T("Oyuncular: 1 yıl içinde biten sözleşmeler", "Players: contracts ending within 1 year"), entries, Kind.PlayerContract);
+			Grid.SetColumn(players, 1);
+			lists.Children.Add(players);
+			Border staff = Card(Build.T("Personel: 1 yıl içinde biten sözleşmeler", "Staff: contracts ending within 1 year"), entries, Kind.StaffContract);
+			Grid.SetColumn(staff, 2);
+			lists.Children.Add(staff);
+			stack.Children.Add(lists);
+		}
+		_scroll.Content = stack;
+	}
+
+	private Border Header(ClubRow club, State state, List<PlayerRow> squad)
+	{
+		var soft = new SolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF));
+		TextBlock where = Build.Text(string.Join("  ·  ", new[] { club.League, club.Nation }.Where(s => s.Length > 0)), 13, soft);
+		where.Margin = new Thickness(0, 4, 0, 0);
+		var open = new Button { Content = Build.T("Kulüp sayfasını aç", "Open the club page"), Style = Build.StyleOf("LinkButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
+		open.Click += (_, _) => _nav.OpenClub(club.Address);
+
+		var pills = new List<UIElement>();
+		void MoneyPill(string text, string caption)
+		{
+			if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double amount))
+			{
+				pills.Add(Build.Pill(Money.Format(amount, false), caption, amount < 0 ? Build.Res("Danger") : null));
+			}
+		}
+		MoneyPill(state.Balance, Build.T("Bakiye", "Balance"));
+		MoneyPill(state.Budget, Build.T("Transfer bütçesi", "Transfer budget"));
+		pills.Add(Build.Pill(squad.Count.ToString(), Build.T("Oyuncu", "Players")));
+		if (squad.Count > 0)
+		{
+			double ca = squad.Average(p => p.CA);
+			pills.Add(Build.Pill(ca.ToString("0"), Build.T("Ortalama CA", "Average CA"), Colors.Attribute((int)Math.Round(ca / 10.0))));
+			pills.Add(Build.Pill(squad.Where(p => p.Age > 0).Select(p => p.Age).DefaultIfEmpty().Average().ToString("0.0", SquadEditor.Core.CoreText.Culture), Build.T("Ortalama yaş", "Average age")));
+		}
+		Border header = Build.Header(Build.Avatar(ImageLookup.Graphics.Club(club.Uid), club.Name, 74, round: false), club.Name, where, open, pills);
+		header.CornerRadius = new CornerRadius(6);
+		return header;
+	}
+
+	private UIElement Teams(ClubRow club, List<PlayerRow> all)
+	{
+		var bar = new WrapPanel { Margin = new Thickness(6, 10, 0, 6) };
+		void Add(string? team, string label)
+		{
+			var b = new RadioButton { Content = label, Style = Build.StyleOf("Segment"), GroupName = "myclub" + club.Address, IsChecked = _team.GetValueOrDefault(club) == team };
+			b.Checked += (_, _) => { _team[club] = team; Draw(); };
+			bar.Children.Add(b);
+		}
+		Add(null, Build.F("Tümü ({0})", "All ({0})", all.Count));
+		foreach (var g in all.Where(p => p.Team.Length > 0).GroupBy(p => p.Team).OrderByDescending(g => g.Average(p => p.CA)))
+		{
+			Add(g.Key, $"{g.Key} ({g.Count()})");
+		}
+		return bar;
+	}
+
+	private Border Card(string title, Entry[] all, Kind kind)
+	{
+		Entry[] entries = all.Where(e => e.Kind == kind).ToArray();
 		var list = new StackPanel { Margin = new Thickness(6, 0, 6, 10) };
 		if (entries.Length == 0)
 		{
@@ -118,17 +214,139 @@ public sealed class MyClub : ContentControl
 			none.Margin = new Thickness(8, 0, 8, 0);
 			list.Children.Add(none);
 		}
-		foreach (Entry e in entries)
+		bool folds = kind is Kind.PlayerContract or Kind.StaffContract && entries.Length > FoldedRows, open = _unfolded.Contains(kind);
+		foreach (Entry e in folds && !open ? entries.Take(FoldedRows) : entries)
 		{
-			var text = new StackPanel();
-			text.Children.Add(Build.Text(e.Name, 13, Build.Res("Text"), FontWeights.SemiBold));
-			text.Children.Add(Build.Text(e.Team.Length > 0 ? $"{e.Detail}  ·  {e.Team}" : e.Detail, 12, Build.Res("Muted")));
-			var open = new Button { Content = text, Style = Build.StyleOf("GhostButton"), HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(8, 4, 8, 4) };
-			open.Click += (_, _) => _nav.OpenPlayer(e.Address);
-			list.Children.Add(open);
+			list.Children.Add(Row(e));
+		}
+		if (folds)
+		{
+			var more = new Button { Content = open ? Build.T("Daralt ▴", "Show less ▴") : Build.F("Tümünü göster ({0}) ▾", "Show all ({0}) ▾", entries.Length), Style = Build.StyleOf("GhostButton"), Margin = new Thickness(0, 4, 0, 0) };
+			more.Click += (_, _) =>
+			{
+				if (!_unfolded.Remove(kind))
+				{
+					_unfolded.Add(kind);
+				}
+				Draw();
+			};
+			list.Children.Add(more);
 		}
 		Border card = Build.Card($"{title} ({entries.Length})", list);
 		card.VerticalAlignment = VerticalAlignment.Top;
 		return card;
+	}
+
+	private UIElement Row(Entry e)
+	{
+		var row = new DockPanel { Margin = new Thickness(0, 1, 4, 1) };
+		var fixes = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+		void Fix(string label, string tip, Func<string> action)
+		{
+			var b = new Button { Content = label, ToolTip = tip, FontSize = 11.5, Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(4, 0, 0, 0), IsEnabled = !AppSettings.Current.ReadOnlyMode };
+			b.Click += (_, _) => Run(action);
+			fixes.Children.Add(b);
+		}
+		switch (e.Kind)
+		{
+		case Kind.Injured:
+			Fix(Build.T("İyileştir", "Heal"), e.Tip, () => Heal(e.Player!));
+			break;
+		case Kind.Suspended:
+			Fix(Build.T("Cezayı kaldır", "Lift bans"), "", () => LiftBans(e.Player!));
+			break;
+		case Kind.Unhappy:
+			Fix(Build.T("Mutsuzluğu kaldır", "Remove unhappiness"), Build.T("Biten eski şikâyetler de silinir.", "Past complaints are removed too."), () =>
+				Build.F("✓ {0}: {1} şikâyet kaldırıldı. Ctrl+Z geri alır.", "✓ {0}: {1} complaints removed. Ctrl+Z undoes it.", e.Name, Unhappiness.Clear(_data, e.Address, e.Name)));
+			break;
+		case Kind.PlayerContract:
+		case Kind.StaffContract:
+			foreach (int years in new[] { 1, 3 })
+			{
+				Fix(Build.F("📝 +{0} Yıl", "📝 +{0}y", years), Build.F("Sözleşme bitişini {0} yıl uzat", "Extend contract expiry by {0} year(s)", years), () => Extend(e, years));
+			}
+			break;
+		}
+		DockPanel.SetDock(fixes, Dock.Right);
+		row.Children.Add(fixes);
+
+		var person = new DockPanel();
+		FrameworkElement photo = Build.Avatar(ImageLookup.Graphics.Person(e.Uid), e.Name, 34, round: true);
+		photo.Margin = new Thickness(0, 0, 10, 0);
+		person.Children.Add(photo);
+		var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+		text.Children.Add(Build.Text(e.Name, 13, Build.Res("Text"), FontWeights.SemiBold));
+		var detail = Build.Text(e.Detail, 12, e.Urgency == 2 ? Build.Res("Danger") : e.Urgency == 1 ? Colors.Attribute(8) : Build.Res("Muted"));
+		if (e.Group.Length > 0)
+		{
+			detail.Inlines.Add(new System.Windows.Documents.Run("  ·  " + e.Group) { Foreground = Build.Res("Muted") });
+		}
+		text.Children.Add(detail);
+		person.Children.Add(text);
+		var open = new Button { Content = person, Style = Build.StyleOf("GhostButton"), HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(6, 3, 6, 3), ToolTip = e.Tip.Length > 0 ? e.Tip : null };
+		open.Click += (_, _) =>
+		{
+			if (e.Staff == null) _nav.OpenPlayer(e.Address); else _nav.OpenStaff(e.Address);
+		};
+		row.Children.Add(open);
+		return row;
+	}
+
+	// ---------------------------------------------------------------- quick fixes
+
+	private void Run(Func<string> action)
+	{
+		// The next player moves up under the mouse: a double click must not change them too.
+		if (DateTime.UtcNow - _lastFix < TimeSpan.FromMilliseconds(500))
+		{
+			return;
+		}
+		string status;
+		try
+		{
+			status = AppSettings.Current.ReadOnlyMode ? Build.T("Salt okunur mod açık.", "Read-only mode is on.") : action();
+		}
+		catch (Exception ex)
+		{
+			status = ex.Message;
+		}
+		Refresh();
+		_nav.SetStatus(status);
+		_lastFix = DateTime.UtcNow;
+	}
+
+	private string Heal(PlayerRow p)
+	{
+		Medical.Heal(_data, p.Address, p.Name);
+		p.Status = Medical.Status(_data.Memory, p.Address, _data.GameDate);
+		return Build.F("{0} iyileşti. Ctrl+Z geri alır.", "{0} healed. Ctrl+Z undoes it.", p.Name);
+	}
+
+	private string LiftBans(PlayerRow p)
+	{
+		Medical.LiftBans(_data, p.Address, p.Name);
+		p.Status = Medical.Status(_data.Memory, p.Address, _data.GameDate);
+		return Build.F("{0} için ceza kaldırıldı.", "Bans lifted for {0}.", p.Name);
+	}
+
+	private string Extend(Entry e, int years)
+	{
+		if (ContractEnd(e.Player, e.Staff) is not { } end)
+		{
+			return Build.T("Okunamadı.", "Could not be read.");
+		}
+		DateTime next = end.AddYears(years);
+		string text = GameText(next);
+		_data.Session.WriteField(e.Address, _data.Field(Def(e.Staff), "Contract Expires"), text, e.Name);
+		if (e.Player is { } p)
+		{
+			p.ContractDate = next;
+			p.ContractEnd = Dates.Show(text);
+		}
+		else
+		{
+			e.Staff!.ContractEnd = text;
+		}
+		return Build.F("✓ {0} sözleşmesi {1} tarihine uzatıldı. Ctrl+Z geri alır.", "✓ {0}'s contract extended to {1}. Ctrl+Z undoes it.", e.Name, Dates.Show(text));
 	}
 }
