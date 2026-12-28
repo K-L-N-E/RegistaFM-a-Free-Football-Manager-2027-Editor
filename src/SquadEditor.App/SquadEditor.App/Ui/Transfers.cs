@@ -163,7 +163,7 @@ public static partial class Transfers
 			{
 				throw Refuse("Oyuncu zaten o takımın listesinde.", "The player is in that team's list already.");
 			}
-			Append(data, m, target, player, newName, writes, steps, field);
+			Append(data, m, target, player, newName, writes, field);
 			steps.Add(Build.F("{0} A takımına katılır.", "Joins {0}'s senior team.", newName));
 
 			writes.Add(new PlannedWrite(player + PlayerTeam, GameWrite.U64(team), GameWrite.U64(senior), field, oldName, newName));

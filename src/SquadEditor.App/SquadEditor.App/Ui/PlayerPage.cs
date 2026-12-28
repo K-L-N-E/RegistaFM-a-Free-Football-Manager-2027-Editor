@@ -574,7 +574,18 @@ public sealed class PlayerPage : UserControl, IPage
 			move.Click += (_, _) =>
 			{
 				bool freeAgent = _data.Memory.Read<ulong>(Address + 0x130) == 0 && _data.Memory.Read<ulong>(Address + 0x330) == 0;
-				var dialog = MoveWindow.ForPlayer(_data, Address, Name, freeAgent);
+				ShowMove(MoveWindow.ForPlayer(_data, Address, Name, freeAgent));
+			};
+			var lend = new Button
+			{
+				Content = Build.T("Kirala", "Loan out"),
+				Padding = new Thickness(10, 4, 10, 4),
+				Margin = new Thickness(0, 0, 6, 0),
+				IsEnabled = canWrite && _data.Memory.Read<ulong>(Address + 0x330) != 0 && Transfers.LoanContract(_data.Memory, Address) == 0
+			};
+			lend.Click += (_, _) => ShowMove(MoveWindow.ForLoan(_data, Address, Name));
+			void ShowMove(MoveWindow dialog)
+			{
 				dialog.Owner = Window.GetWindow(this);
 				if (dialog.ShowDialog() == true && dialog.Done is { } done)
 				{
@@ -584,7 +595,7 @@ public sealed class PlayerPage : UserControl, IPage
 					Fill();
 					_nav.SetStatus(done.Summary + Build.T(" Ctrl+Z geri alır.", " Ctrl+Z undoes it."));
 				}
-			};
+			}
 			panel.Children.Add(freeze);
 			panel.Children.Add(shortlistBtn);
 			panel.Children.Add(healMax);
@@ -616,6 +627,7 @@ public sealed class PlayerPage : UserControl, IPage
 			panel.Children.Add(ExtendBtn(3));
 			panel.Children.Add(rename);
 			panel.Children.Add(move);
+			panel.Children.Add(lend);
 
 			// Role highlight picker (FM-style key/secondary attribute highlighting)
 			var roleItems = new List<KeyValuePair<string, string>> { new("", Build.T("Rol vurgusu: Kapalı", "Role highlight: Off")) };

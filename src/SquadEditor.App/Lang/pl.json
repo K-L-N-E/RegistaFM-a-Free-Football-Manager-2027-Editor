@@ -920,8 +920,6 @@
   "Sports Scientist": "Naukowiec sportowy",
   "Head of Sports Science": "Szef działu nauk sportowych",
   "Doctor": "Lekarz",
-  "Freed slot": "Zwolnione miejsce",
-  "{0}'s squad memory was full: lowest-CA player ({1}, CA {2}) released to make room.": "Pamięć kadry klubu {0} była pełna: zwolniono zawodnika o najniższym CA ({1}, CA {2}), aby zrobić miejsce.",
   "Loan ends": "Koniec wypożyczenia",
   "Option to buy": "Opcja wykupu",
   "The loan ends on {0:dd.MM.yyyy}; the game sends him back the next day.": "Wypożyczenie kończy się {0:dd.MM.yyyy}; gra odeśle go z powrotem następnego dnia.",

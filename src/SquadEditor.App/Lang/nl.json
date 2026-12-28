@@ -920,8 +920,6 @@
   "Sports Scientist": "Sportwetenschapper",
   "Head of Sports Science": "Hoofd sportwetenschap",
   "Doctor": "Clubarts",
-  "Freed slot": "Vrijgemaakte plek",
-  "{0}'s squad memory was full: lowest-CA player ({1}, CA {2}) released to make room.": "Het selectiegeheugen van {0} was vol: speler met laagste CA ({1}, CA {2}) vrijgegeven om ruimte te maken.",
   "Loan ends": "Huur eindigt",
   "Option to buy": "Optie tot koop",
   "The loan ends on {0:dd.MM.yyyy}; the game sends him back the next day.": "De huur eindigt op {0:dd.MM.yyyy}; het spel stuurt hem de volgende dag terug.",

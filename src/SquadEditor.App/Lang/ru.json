@@ -920,8 +920,6 @@
   "Sports Scientist": "Специалист по спортнауке",
   "Head of Sports Science": "Глава отдела спортнауки",
   "Doctor": "Врач",
-  "Freed slot": "Освобождённый слот",
-  "{0}'s squad memory was full: lowest-CA player ({1}, CA {2}) released to make room.": "Память состава {0} была заполнена: отпущен игрок с наименьшим CA ({1}, CA {2}), чтобы освободить место.",
   "Loan ends": "Окончание аренды",
   "Option to buy": "Опция выкупа",
   "The loan ends on {0:dd.MM.yyyy}; the game sends him back the next day.": "Аренда заканчивается {0:dd.MM.yyyy}; игра вернёт его на следующий день.",

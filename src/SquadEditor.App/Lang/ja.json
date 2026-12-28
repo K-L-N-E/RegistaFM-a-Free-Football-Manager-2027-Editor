@@ -920,8 +920,6 @@
   "Sports Scientist": "スポーツサイエンティスト",
   "Head of Sports Science": "スポーツ科学責任者",
   "Doctor": "チームドクター",
-  "Freed slot": "枠を空けました",
-  "{0}'s squad memory was full: lowest-CA player ({1}, CA {2}) released to make room.": "{0} のスカッドメモリが満杯だったため、空きを作るために最もCAの低い選手（{1}, CA {2}）を放出しました。",
   "Loan ends": "期限付き移籍終了日",
   "Option to buy": "買取オプション",
   "The loan ends on {0:dd.MM.yyyy}; the game sends him back the next day.": "期限付き移籍は {0:dd.MM.yyyy} に終了し、翌日にゲーム側で元のクラブへ戻されます。",

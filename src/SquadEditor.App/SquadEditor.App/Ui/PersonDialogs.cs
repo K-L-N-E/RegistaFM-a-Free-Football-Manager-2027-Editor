@@ -171,6 +171,40 @@ public sealed class MoveWindow : ActionWindow
 			staffRoles: null);
 	}
 
+	/// <summary>A player lent to another club: until when, the share of his wage it pays, an option to buy.</summary>
+	public static MoveWindow ForLoan(GameData data, ulong player, string who)
+	{
+		System.Threading.Tasks.Task.Run(() => Transfers.Warmup(data.Memory));
+		DateTime today = data.GameDate;
+		DateTime? contractEnd = Transfers.ContractEnd(data.Memory, player);
+		List<DateTime> ends = Enumerable.Range(today.Year, 3).SelectMany(y => new[] { new DateTime(y, 1, 31), new DateTime(y, 6, 30), new DateTime(y, 12, 31) })
+			.Where(d => d > today.AddDays(7) && d < today.AddYears(2) && (contractEnd == null || d <= contractEnd)).ToList();
+		if (ends.Count == 0 && contractEnd is { } last)
+		{
+			ends.Add(last);
+		}
+		var endBox = new ComboBox { Width = 130, Height = 28, FontSize = 12.5, ItemsSource = ends, ItemStringFormat = "dd/MM/yyyy", SelectedItem = ends.Where(d => d.Month == 6).Concat(ends).FirstOrDefault() };
+		var shareBox = new ComboBox { Width = 90, Height = 28, FontSize = 12.5, ItemsSource = Enumerable.Range(0, 11).Select(i => 100 - i * 10).ToList(), ItemStringFormat = "{0} %", SelectedIndex = 0 };
+		var terms = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 2) };
+		foreach ((string text, ComboBox box) in new[] { (Build.T("Kiralık bitişi", "Loan ends"), endBox), (Build.T("Kulübün ödediği maaş", "Wage paid by the club"), shareBox) })
+		{
+			terms.Children.Add(new TextBlock { Text = text + " : ", Foreground = Build.Res("Muted"), FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
+			box.Margin = new Thickness(0, 0, 16, 0);
+			terms.Children.Add(box);
+		}
+		// The plan is worked out on another thread, which may not read the boxes.
+		DateTime until = endBox.SelectedItem as DateTime? ?? today;
+		int share = 100;
+		var window = new MoveWindow(data, (club, option, _) => Transfers.PlanLoan(data, player, club, until, share, option), who,
+			Build.T("Başka kulübe kirala", "Loan to another club"), null,
+			Build.T("Oyuncu sözleşmesini korur ve kiralık bitince geri döner. Kulüp geri çağırabilir.", "He keeps his contract and comes back when the loan ends. His club can recall him."),
+			showFee: true, staffRoles: null,
+			title: Build.T("Kirala", "Loan out"), feeLabel: Build.F("Satın alma opsiyonu ({0}, 0 = yok): ", "Option to buy ({0}, 0 = none): ", Money.Current.Code), terms: terms);
+		endBox.SelectionChanged += (_, _) => { until = endBox.SelectedItem as DateTime? ?? today; window.Check(); };
+		shareBox.SelectionChanged += (_, _) => { share = (int)shareBox.SelectedItem; window.Check(); };
+		return window;
+	}
+
 	/// <summary>A member of staff (person block): moved (keeping or changing role), hired into a chosen role, or released.</summary>
 	public static MoveWindow ForStaff(GameData data, ulong block, string who)
 	{
@@ -190,8 +224,8 @@ public sealed class MoveWindow : ActionWindow
 			defaultRoleCode: unemployed ? (byte?)2 : null);
 	}
 
-	private MoveWindow(GameData data, Func<ulong, long, byte?, MovePlan> planner, string who, string moveText, string? releaseText, string hintText, bool showFee, IReadOnlyList<StaffRoleOption>? staffRoles, byte? defaultRoleCode = null)
-		: base(Build.T("Kulübe taşı", "Move to club") + " · " + who, Build.T("Uygula", "Apply"))
+	private MoveWindow(GameData data, Func<ulong, long, byte?, MovePlan> planner, string who, string moveText, string? releaseText, string hintText, bool showFee, IReadOnlyList<StaffRoleOption>? staffRoles, byte? defaultRoleCode = null, string? title = null, string? feeLabel = null, UIElement? terms = null)
+		: base((title ?? Build.T("Kulübe taşı", "Move to club")) + " · " + who, Build.T("Uygula", "Apply"))
 	{
 		_data = data;
 		_planner = planner;
@@ -216,10 +250,14 @@ public sealed class MoveWindow : ActionWindow
 			roleRow.Children.Add(_roleBox);
 			Body.Children.Add(roleRow);
 		}
+		if (terms != null)
+		{
+			Body.Children.Add(terms);
+		}
 		if (showFee)
 		{
 			var feeRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 2) };
-			feeRow.Children.Add(new TextBlock { Text = Build.F("Bonservis ({0}, 0 = bedelsiz): ", "Transfer fee ({0}, 0 = free): ", Money.Current.Code), Foreground = Build.Res("Muted"), FontSize = 12, VerticalAlignment = VerticalAlignment.Center });
+			feeRow.Children.Add(new TextBlock { Text = feeLabel ?? Build.F("Bonservis ({0}, 0 = bedelsiz): ", "Transfer fee ({0}, 0 = free): ", Money.Current.Code), Foreground = Build.Res("Muted"), FontSize = 12, VerticalAlignment = VerticalAlignment.Center });
 			feeRow.Children.Add(_fee);
 			Body.Children.Add(feeRow);
 			_feeDebounce.Tick += (_, _) => { _feeDebounce.Stop(); Check(); };

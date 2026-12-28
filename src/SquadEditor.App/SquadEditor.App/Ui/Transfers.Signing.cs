@@ -13,44 +13,14 @@ public static partial class Transfers
 	private const long LoanUntil = 0x48, LoanOptionFee = 0xC0;
 
 	/// <summary>
-	/// The writes that add <paramref name="item"/> to the end of <paramref name="list"/>.
-	/// If the list is full in game memory, safely swaps out the lowest-CA player in that list
-	/// (releasing them cleanly) so any transfer to any club always succeeds without heap corruption.
+	/// The writes that add <paramref name="item"/> to the end of <paramref name="list"/>;
+	/// a list that is full in game memory gets a larger one, so nobody is released.
 	/// </summary>
-	private static void Append(GameData data, IMemory m, PlayerList list, ulong item, string owner, List<PlannedWrite> writes, List<string> steps, string field)
+	private static void Append(GameData data, IMemory m, PlayerList list, ulong item, string owner, List<PlannedWrite> writes, string field)
 	{
-		ulong room = Room(m, list);
-		if ((ulong)list.Items.Length >= room)
+		if ((ulong)list.Items.Length >= Room(m, list))
 		{
-			// Find the lowest-CA player in the target list (not the incoming player) to make 1 slot safely.
-			ulong victim = 0;
-			int lowestCa = int.MaxValue;
-			string victimName = "";
-			foreach (ulong p in list.Items)
-			{
-				if (p == item) continue;
-				int ca = m.Read<ushort>(p + 0x264);
-				if (ca < lowestCa)
-				{
-					lowestCa = ca;
-					victim = p;
-				}
-			}
-			if (victim == 0)
-			{
-				throw Refuse($"{owner} listesi dolu ({list.Items.Length}) ve yer açılamadı.", $"{owner}'s list is full ({list.Items.Length}) and no slot could be freed.");
-			}
-			victimName = data.Read(victim, data.PlayerDef, "Name");
-			int at = Array.IndexOf(list.Items, victim);
-			ulong slotAddr = list.Begin + (ulong)(at * 8);
-			writes.Add(new PlannedWrite(slotAddr, GameWrite.U64(victim), GameWrite.U64(item), field));
-			writes.Add(new PlannedWrite(victim + PlayerTeam, GameWrite.U64(m.ReadPointer(victim + PlayerTeam)), GameWrite.U64(0), Build.T("Yer açma (serbest)", "Freed slot")));
-			ulong vc = m.ReadPointer(victim + PlayerContract);
-			if (vc != 0)
-			{
-				writes.Add(new PlannedWrite(victim + PlayerContract, GameWrite.U64(vc), GameWrite.U64(0), Build.T("Yer açma (sözleşme)", "Freed slot")));
-			}
-			steps.Add(Build.F("{0} kadro belleği doluydu: en düşük CA'lı oyuncu ({1}, CA {2}) serbest bırakılıp yerine yerleştirildi.", "{0}'s squad memory was full: lowest-CA player ({1}, CA {2}) released to make room.", owner, victimName, lowestCa));
+			AppendBySwap(data, m, list, item, owner, writes, field);
 			return;
 		}
 		writes.Add(new PlannedWrite(list.End, m.ReadBytes(list.End, 8), GameWrite.U64(item), field));
@@ -309,7 +279,7 @@ public static partial class Transfers
 			Build.F("Oyunun sözleşme havuzundan yeni bir sözleşme alınır ({0} boş yer).", "A new contract is taken from the game's contract pool ({0} free).", pool.Free),
 			Build.F("Sözleşme: {0}, bitiş 30.06.{1}, forma numarası yok (sonra düzenlenebilir).", "Contract: {0}, until 30.06.{1}, no squad number (editable afterwards).", Money.Format(wage, true), endYear)
 		};
-		Append(data, m, target, player, clubName, writes, steps, field);
+		Append(data, m, target, player, clubName, writes, field);
 		writes.Add(new PlannedWrite(player + PlayerContract, GameWrite.U64(0), GameWrite.U64(slot), Build.T("Sözleşme", "Contract")));
 		writes.Add(new PlannedWrite(player + PlayerTeam, GameWrite.U64(0), GameWrite.U64(senior), field, "", clubName));
 		steps.Add(Build.F("{0} A takım listesine eklenir.", "Joins {0}'s senior team.", clubName));

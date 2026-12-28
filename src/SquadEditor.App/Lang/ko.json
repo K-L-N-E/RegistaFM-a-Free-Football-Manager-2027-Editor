@@ -920,8 +920,6 @@
   "Sports Scientist": "스포츠 과학자",
   "Head of Sports Science": "수석 스포츠 과학자",
   "Doctor": "팀 닥터",
-  "Freed slot": "슬롯 확보",
-  "{0}'s squad memory was full: lowest-CA player ({1}, CA {2}) released to make room.": "{0}의 선수단 메모리가 가득 차 공간 확보를 위해 CA가 가장 낮은 선수({1}, CA {2})를 방출했습니다.",
   "Loan ends": "임대 종료일",
   "Option to buy": "완전 영입 옵션",
   "The loan ends on {0:dd.MM.yyyy}; the game sends him back the next day.": "임대가 {0:dd.MM.yyyy}에 종료되며 다음 날 원소속팀으로 복귀합니다.",
