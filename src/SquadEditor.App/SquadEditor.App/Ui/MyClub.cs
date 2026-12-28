@@ -10,7 +10,7 @@ using System.Windows.Media;
 namespace SquadEditor.App.Ui;
 
 /// <summary>
-/// The human manager's club at a glance: key figures, the tactic, wages, best players and prospects, open promises, and injured, suspended, unhappy players and contracts of
+/// The human manager's club at a glance: key figures, the tactic, wages, best players and prospects, open promises, registered squads, and injured, suspended, unhappy players and contracts of
 /// players and staff ending within a year, each with its quick fix. Who is in the squad comes from the last reading of the save, the rest is
 /// live. The fixes are the ones of the player page and go through the edit history (Ctrl+Z).
 /// </summary>
@@ -18,10 +18,10 @@ public sealed class MyClub : ContentControl
 {
 	private const int FoldedRows = 5, ProspectAge = 21;
 
-	private enum Kind { Injured, Suspended, Unhappy, Promise, PlayerContract, StaffContract, Listed }
+	private enum Kind { Injured, Suspended, Unhappy, Promise, PlayerContract, StaffContract, Listed, Registered, NotRegistered }
 
 	/// <summary>Urgency: 2 red, 1 orange, 0 grey.</summary>
-	private sealed record Entry(Kind Kind, PlayerRow? Player, StaffRow? Staff, string Detail, string Tip, int Urgency, long Order, Promise? Promise = null)
+	private sealed record Entry(Kind Kind, PlayerRow? Player, StaffRow? Staff, string Detail, string Tip, int Urgency, long Order, Promise? Promise = null, SquadList? List = null)
 	{
 		public ulong Address => Player?.Address ?? Staff!.Address;
 		public uint Uid => Player?.Uid ?? Staff!.Uid;
@@ -41,6 +41,8 @@ public sealed class MyClub : ContentControl
 	private readonly IReadOnlyList<ClubRow> _clubs;
 	private readonly Dictionary<ClubRow, string?> _team = new Dictionary<ClubRow, string?>();
 	private readonly HashSet<Kind> _unfolded = new HashSet<Kind>();
+	/// <summary>Kinds of list shown by who is not on them, and shown whole.</summary>
+	private readonly HashSet<byte> _showOff = new HashSet<byte>(), _wholeLists = new HashSet<byte>();
 	private readonly ScrollViewer _scroll;
 	private List<State> _shown = new List<State>();
 	private DateTime _lastFix;
@@ -138,6 +140,13 @@ public sealed class MyClub : ContentControl
 				entries.Add(new Entry(Kind.Promise, p.Player, p.Staff, Promises.Summary(p), tip, Promises.Urgency(p, today), p.State == PromiseState.Open ? p.Until?.Ticks ?? 0 : long.MaxValue, p));
 			}
 		}
+		foreach (var (list, players) in Registration.Lists(_data, club, FirstTeam(club), squad))
+		{
+			foreach (PlayerRow p in squad)
+			{
+				entries.Add(new Entry(players.Contains(p) ? Kind.Registered : Kind.NotRegistered, p, null, Build.F("{0} yaşında", "{0} years old", p.Age) + $"  ·  CA {p.CA}", "", 0, -p.CA, null, list));
+			}
+		}
 		return new State(_data.Read(club.Address, _data.ClubDef, "Balance"), _data.Read(club.Address, _data.ClubDef, "Transfer Budget"), _data.Read(club.Address, _data.ClubDef, "Wage Budget"),
 			string.Join(' ', squad.Select(p => $"{p.CA}/{p.PA}")), ReadTactic(club), entries.OrderBy(e => e.Order).ToArray());
 	}
@@ -220,6 +229,13 @@ public sealed class MyClub : ContentControl
 			top.Children.Add(finances);
 			stack.Children.Add(top);
 			stack.Children.Add(Card(Build.T("Sözler", "Promises"), entries, Kind.Promise));
+
+			var registrations = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1 };
+			foreach (var list in _shown[i].Entries.Where(e => e.List != null).GroupBy(e => e.List!))
+			{
+				registrations.Children.Add(RegistrationCard(list.Key, list.ToArray(), team));
+			}
+			stack.Children.Add(registrations);
 
 			var lists = new Grid();
 			for (int c = 0; c < 3; c++)
@@ -420,20 +436,77 @@ public sealed class MyClub : ContentControl
 		}
 		if (folds)
 		{
-			var more = new Button { Content = open ? Build.T("Daralt ▴", "Show less ▴") : Build.F("Tümünü göster ({0}) ▾", "Show all ({0}) ▾", entries.Length), Style = Build.StyleOf("GhostButton"), Margin = new Thickness(0, 4, 0, 0) };
-			more.Click += (_, _) =>
+			list.Children.Add(FoldButton(open, entries.Length, () =>
 			{
 				if (!_unfolded.Remove(kind))
 				{
 					_unfolded.Add(kind);
 				}
-				Draw();
-			};
-			list.Children.Add(more);
+			}));
 		}
 		Border card = Build.Card($"{title} ({entries.Length})", list);
 		card.VerticalAlignment = VerticalAlignment.Top;
 		return card;
+	}
+
+	/// <summary>One list of registered players: the count is the club's, the rows follow the team chosen above.</summary>
+	private Border RegistrationCard(SquadList list, Entry[] all, string? team)
+	{
+		int count = all.Count(e => e.Kind == Kind.Registered);
+		bool off = _showOff.Contains(list.Kind), whole = _wholeLists.Contains(list.Kind);
+		var sides = new StackPanel { Orientation = Orientation.Horizontal };
+		void Side(string label, bool showOff)
+		{
+			var b = new RadioButton { Content = label, Style = Build.StyleOf("Segment"), IsChecked = off == showOff };
+			b.Checked += (_, _) =>
+			{
+				if (showOff) _showOff.Add(list.Kind); else _showOff.Remove(list.Kind);
+				Draw();
+			};
+			sides.Children.Add(b);
+		}
+		Side(Build.T("Kayıtlı", "Registered"), false);
+		Side(Build.T("Kayıtlı değil", "Not registered"), true);
+
+		var rows = new StackPanel { Margin = new Thickness(6, 0, 6, 10) };
+		if (off)
+		{
+			TextBlock note = Build.Text(Build.T("Genç oyuncular çoğu zaman kayıt olmadan oynayabilir.", "Young players can often play without being registered."), 12, Build.Res("Muted"));
+			note.Margin = new Thickness(8, 0, 8, 4);
+			note.TextWrapping = TextWrapping.Wrap;
+			rows.Children.Add(note);
+		}
+		Entry[] entries = all.Where(e => e.Kind == (off ? Kind.NotRegistered : Kind.Registered) && (team == null || e.Player!.Team == team)).ToArray();
+		if (entries.Length == 0)
+		{
+			TextBlock none = Build.Text(Build.T("Kimse yok.", "Nobody."), 13, Build.Res("Muted"));
+			none.Margin = new Thickness(8, 0, 8, 0);
+			rows.Children.Add(none);
+		}
+		foreach (Entry e in whole ? entries : entries.Take(FoldedRows))
+		{
+			rows.Children.Add(Row(e));
+		}
+		if (entries.Length > FoldedRows)
+		{
+			rows.Children.Add(FoldButton(whole, entries.Length, () =>
+			{
+				if (!_wholeLists.Remove(list.Kind))
+				{
+					_wholeLists.Add(list.Kind);
+				}
+			}));
+		}
+		Border card = Build.Card(Build.F("Kayıt: {0}", "Registration: {0}", list.Name) + (list.Max is { } max ? $" ({count}/{max})" : $" ({count})"), rows, sides);
+		card.VerticalAlignment = VerticalAlignment.Top;
+		return card;
+	}
+
+	private Button FoldButton(bool open, int count, Action toggle)
+	{
+		var more = new Button { Content = open ? Build.T("Daralt ▴", "Show less ▴") : Build.F("Tümünü göster ({0}) ▾", "Show all ({0}) ▾", count), Style = Build.StyleOf("GhostButton"), Margin = new Thickness(0, 4, 0, 0) };
+		more.Click += (_, _) => { toggle(); Draw(); };
+		return more;
 	}
 
 	private UIElement Row(Entry e)
@@ -461,6 +534,12 @@ public sealed class MyClub : ContentControl
 		case Kind.Promise when e.Promise is { State: PromiseState.Open, Until: not null } promise:
 			Fix(Build.T("+1 yıl", "+1 year"), Build.T("Son günü bir yıl ertele", "Move the last day one year on"), () => ExtendPromise(_data, promise, e.Name));
 			Fix(Build.T("Tutuldu say", "Mark as kept"), Build.T("Söz tutulmuş sayılır", "The promise counts as kept"), () => KeepPromise(_data, promise, e.Name));
+			break;
+		case Kind.Registered:
+			Fix(Build.T("Listeden çıkar", "Take off the list"), "", () => Unregister(e.Player!, e.List!));
+			break;
+		case Kind.NotRegistered:
+			Fix(Build.T("Kaydet", "Register"), Build.T("Kayıt dönemi dışında da çalışır. Oyun bir gün sonra gösterir.", "Works outside the registration period too. The game shows it a day later."), () => Register(e.Player!, e.List!));
 			break;
 		case Kind.PlayerContract:
 		case Kind.StaffContract:
@@ -532,6 +611,32 @@ public sealed class MyClub : ContentControl
 	{
 		Promises.Keep(data, promise, Today(data, Clubs(data).SelectMany(c => data.Squads[c.Address])), name);
 		return Build.F("✓ {0}: söz tutuldu sayıldı. Ctrl+Z geri alır.", "✓ {0}: promise marked as kept. Ctrl+Z undoes it.", name);
+	}
+
+	private string Register(PlayerRow p, SquadList list)
+	{
+		var warnings = new List<string>();
+		int count = _shown.SelectMany(s => s.Entries).Count(e => e.Kind == Kind.Registered && e.List == list);
+		if (count >= list.Max)
+		{
+			warnings.Add(Build.F("Liste dolu ({0}/{1}): oyuncu sınırın üzerinde kaydedilecek.", "The list is full ({0}/{1}): he will be registered over the limit.", count, list.Max));
+		}
+		if (Registration.TakesFriendlyPlace(_data.Memory, p.Address))
+		{
+			warnings.Add(Build.T("Bu oyuncunun belleğinde boş yer yok: hazırlık maçları kaydının yerine yazılacak. Bunun oyundaki etkisi bilinmiyor.", "This player has no free place in memory: his registration for friendlies will be replaced. What that does in the game is not known."));
+		}
+		if (warnings.Count > 0 && MessageBox.Show(string.Join("\n\n", warnings) + "\n\n" + Build.F("{0} yine de kaydedilsin mi?", "Register {0} anyway?", p.Name), "SquadEditor", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+		{
+			return Build.T("Hiçbir şey değiştirilmedi.", "Nothing was changed.");
+		}
+		Registration.Register(_data, p, list);
+		return Build.F("✓ {0} kaydedildi: {1}. Ctrl+Z geri alır.", "✓ {0} registered: {1}. Ctrl+Z undoes it.", p.Name, list.Name);
+	}
+
+	private string Unregister(PlayerRow p, SquadList list)
+	{
+		Registration.Unregister(_data, p, list);
+		return Build.F("✓ {0} listeden çıkarıldı: {1}. Ctrl+Z geri alır.", "✓ {0} taken off the list: {1}. Ctrl+Z undoes it.", p.Name, list.Name);
 	}
 
 	private string LiftBans(PlayerRow p)

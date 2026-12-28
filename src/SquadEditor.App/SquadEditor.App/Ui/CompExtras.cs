@@ -163,36 +163,44 @@ public static class CompExtras
 		return list;
 	}
 
+	/// <summary>The fixture rules a competition is played by this season; 0 when not found.</summary>
+	internal static ulong FixtureRules(IMemory m, ulong compAddress)
+	{
+		ulong actual = m.ReadPointer(compAddress + 0xB0);
+		if (!IsUserPointer(actual)) return 0;
+		if (m.ReadPointer(actual + 0x120) != compAddress) return 0;
+
+		uint fxKey = KeyOf("fxri");
+		ulong valuePtr = 0;
+		foreach (var (key, vp) in RecordEntries(m, actual + 0x38))
+		{
+			if (key == fxKey) { valuePtr = vp; break; }
+		}
+		if (!IsUserPointer(valuePtr)) return 0;
+		int index = (int)(m.ReadPointer(valuePtr + 8) & 0xFFFFFFFF);
+		if (index < 0 || index > 1000) return 0;
+
+		ulong group = m.ReadPointer(actual + 0x370);
+		if (!IsUserPointer(group)) return 0;
+		ulong nationRules = m.ReadPointer(group + 0x1E0);
+		if (!IsUserPointer(nationRules)) return 0;
+		ulong fb = m.ReadPointer(nationRules + 0x60), fe = m.ReadPointer(nationRules + 0x68);
+		if (!IsUserPointer(fb) || fe <= fb || fe - fb > 0x2000 || (fe - fb) % 8 != 0) return 0;
+		int setCount = (int)((fe - fb) / 8);
+		if (index >= setCount) return 0;
+		ulong set = m.ReadPointer(fb + (ulong)(index * 8));
+		if (!IsUserPointer(set)) return 0;
+		return set;
+	}
+
 	/// <summary>Reads the squad rules of the competition at <paramref name="compAddress"/>; empty when none found.</summary>
 	public static List<SquadRuleInfo> ReadRules(IMemory m, ulong compAddress, Func<uint, string>? compName)
 	{
 		var result = new List<SquadRuleInfo>();
 		try
 		{
-			ulong actual = m.ReadPointer(compAddress + 0xB0);
-			if (!IsUserPointer(actual)) return result;
-			if (m.ReadPointer(actual + 0x120) != compAddress) return result;
-
-			uint fxKey = KeyOf("fxri");
-			ulong valuePtr = 0;
-			foreach (var (key, vp) in RecordEntries(m, actual + 0x38))
-			{
-				if (key == fxKey) { valuePtr = vp; break; }
-			}
-			if (!IsUserPointer(valuePtr)) return result;
-			int index = (int)(m.ReadPointer(valuePtr + 8) & 0xFFFFFFFF);
-			if (index < 0 || index > 1000) return result;
-
-			ulong group = m.ReadPointer(actual + 0x370);
-			if (!IsUserPointer(group)) return result;
-			ulong nationRules = m.ReadPointer(group + 0x1E0);
-			if (!IsUserPointer(nationRules)) return result;
-			ulong fb = m.ReadPointer(nationRules + 0x60), fe = m.ReadPointer(nationRules + 0x68);
-			if (!IsUserPointer(fb) || fe <= fb || fe - fb > 0x2000 || (fe - fb) % 8 != 0) return result;
-			int setCount = (int)((fe - fb) / 8);
-			if (index >= setCount) return result;
-			ulong set = m.ReadPointer(fb + (ulong)(index * 8));
-			if (!IsUserPointer(set)) return result;
+			ulong set = FixtureRules(m, compAddress);
+			if (set == 0) return result;
 
 			ulong listHeader = m.ReadPointer(set + 0x70);
 			if (!IsUserPointer(listHeader)) return result;
