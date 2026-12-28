@@ -37,7 +37,8 @@ public sealed record MovePlan(string Summary, IReadOnlyList<string> Steps, IRead
 /// </summary>
 public static partial class Transfers
 {
-	private const long PlayerTeam = 0x130, PlayerContract = 0x330, PersonBlock = 0x288, PersonId = 0x290;
+	private const long PlayerTeam = 0x130, PlayerContract = 0x330, PersonBlock = 0x288;
+	internal const long PersonId = 0x290;
 	private const long ContractOwner = 0x08, ContractTeam = 0x10, ContractSenior = 0x18, ContractJob = 0x26;
 	private const long ContractJoined = 0x4C, ContractListing = 0x57, ContractNumber = 0x5D;
 	private const long LoanRecord = 0x338;
@@ -353,6 +354,16 @@ public static partial class Transfers
 		}
 		catch
 		{
+		}
+	}
+
+	/// <summary>The match selection objects in the game's memory; scans when the last scan is over a minute old.</summary>
+	internal static IReadOnlyList<ulong> Selections(IMemory m)
+	{
+		Warmup(m);
+		lock (_tacticsLock)
+		{
+			return _tacticsCache.Memory == m ? _tacticsCache.Objects : new List<ulong>();
 		}
 	}
 

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -9,15 +10,15 @@ using System.Windows.Media;
 namespace SquadEditor.App.Ui;
 
 /// <summary>
-/// The human manager's club at a glance: key figures, then injured, suspended, unhappy players and contracts of
+/// The human manager's club at a glance: key figures, the tactic, wages, best players and prospects, and injured, suspended, unhappy players and contracts of
 /// players and staff ending within a year, each with its quick fix. Who is in the squad comes from the last reading of the save, the rest is
 /// live. The fixes are the ones of the player page and go through the edit history (Ctrl+Z).
 /// </summary>
 public sealed class MyClub : ContentControl
 {
-	private const int FoldedRows = 5;
+	private const int FoldedRows = 5, ProspectAge = 21;
 
-	private enum Kind { Injured, Suspended, Unhappy, PlayerContract, StaffContract }
+	private enum Kind { Injured, Suspended, Unhappy, PlayerContract, StaffContract, Listed }
 
 	/// <summary>Urgency: 2 red, 1 orange, 0 grey.</summary>
 	private sealed record Entry(Kind Kind, PlayerRow? Player, StaffRow? Staff, string Detail, string Tip, int Urgency, long Order)
@@ -28,7 +29,12 @@ public sealed class MyClub : ContentControl
 		public string Group => Player?.Team ?? Staff!.JobDisplay;
 	}
 
-	private sealed record State(string Balance, string Budget, Entry[] Entries);
+	/// <summary>Squad: what the lists of best players and prospects show, to see a change.</summary>
+	private sealed record State(string Balance, string Budget, string WageBudget, string Squad, TacticPlace[]? Tactic, Entry[] Entries)
+	{
+		public bool Same(State o) => Balance == o.Balance && Budget == o.Budget && WageBudget == o.WageBudget && Squad == o.Squad
+			&& (Tactic ?? []).SequenceEqual(o.Tactic ?? []) && Entries.SequenceEqual(o.Entries);
+	}
 
 	private readonly GameData _data;
 	private readonly INavigator _nav;
@@ -38,6 +44,10 @@ public sealed class MyClub : ContentControl
 	private readonly ScrollViewer _scroll;
 	private List<State> _shown = new List<State>();
 	private DateTime _lastFix;
+	private readonly Dictionary<ClubRow, ulong> _tactics = new Dictionary<ClubRow, ulong>();
+	private Dictionary<uint, PlayerRow> _people = new Dictionary<uint, PlayerRow>();
+	private bool _withBall = true, _searching;
+	private DateTime _nextSearch;
 
 	public MyClub(GameData data, INavigator nav)
 	{
@@ -58,7 +68,11 @@ public sealed class MyClub : ContentControl
 	public void Refresh()
 	{
 		List<State> now = _clubs.Select(Read).ToList();
-		if (now.Count == _shown.Count && now.Zip(_shown).All(p => p.First.Balance == p.Second.Balance && p.First.Budget == p.Second.Budget && p.First.Entries.SequenceEqual(p.Second.Entries)))
+		if (now.Any(s => s.Tactic == null))
+		{
+			_ = FindTactics();
+		}
+		if (now.Count == _shown.Count && now.Zip(_shown).All(p => p.First.Same(p.Second)))
 		{
 			return;
 		}
@@ -112,7 +126,56 @@ public sealed class MyClub : ContentControl
 		{
 			AddContract(Kind.StaffContract, null, s);
 		}
-		return new State(_data.Read(club.Address, _data.ClubDef, "Balance"), _data.Read(club.Address, _data.ClubDef, "Transfer Budget"), entries.OrderBy(e => e.Order).ToArray());
+		return new State(_data.Read(club.Address, _data.ClubDef, "Balance"), _data.Read(club.Address, _data.ClubDef, "Transfer Budget"), _data.Read(club.Address, _data.ClubDef, "Wage Budget"),
+			string.Join(' ', squad.Select(p => $"{p.CA}/{p.PA}")), ReadTactic(club), entries.OrderBy(e => e.Order).ToArray());
+	}
+
+	/// <summary>The club's strongest team.</summary>
+	private ulong FirstTeam(ClubRow club) =>
+		_data.Squads[club.Address].Where(p => p.TeamAddress != 0).GroupBy(p => p.TeamAddress).OrderByDescending(g => g.Average(p => p.CA)).Select(g => g.Key).FirstOrDefault();
+
+	private TacticPlace[]? ReadTactic(ClubRow club) =>
+		_tactics.TryGetValue(club, out ulong tactics) ? ClubTactic.Read(_data.Memory, tactics, FirstTeam(club), _withBall) : null;
+
+	/// <summary>Looks for the tactics away from the UI thread; not again before five minutes, as it reads all the game's memory.</summary>
+	private async Task FindTactics()
+	{
+		if (_searching || DateTime.UtcNow < _nextSearch)
+		{
+			return;
+		}
+		_searching = true;
+		try
+		{
+			var teams = _clubs.Select(c => (Club: c, Team: FirstTeam(c))).Where(c => c.Team != 0).ToList();
+			PlayerRow[] players = _data.Players.ToArray();
+			var (found, people) = await Task.Run(() =>
+			{
+				var ids = new Dictionary<uint, PlayerRow>();
+				Span<byte> id = stackalloc byte[4];
+				foreach (PlayerRow p in players)
+				{
+					if (_data.Memory.TryRead(p.Address + Transfers.PersonId, id))
+					{
+						ids[BitConverter.ToUInt32(id)] = p;
+					}
+				}
+				return (teams.Select(t => (t.Club, Tactics: ClubTactic.Find(_data.Memory, t.Team))).ToList(), ids);
+			});
+			_people = people;
+			foreach (var (club, tactics) in found)
+			{
+				_tactics[club] = tactics;
+			}
+		}
+		catch (SquadEditor.Core.Memory.MemoryAccessException)
+		{
+			// The game is closing or loading: the next search will tell.
+		}
+		_nextSearch = DateTime.UtcNow.AddMinutes(5);
+		_searching = false;
+		_shown = _clubs.Select(Read).ToList();
+		Draw();
 	}
 
 	private SquadEditor.Core.Layout.EntityDef Def(StaffRow? staff) => staff == null ? _data.PlayerDef : staff.IsHuman ? _data.HumanDef : _data.StaffDef;
@@ -136,6 +199,15 @@ public sealed class MyClub : ContentControl
 			stack.Children.Add(Header(club, _shown[i], squad));
 			stack.Children.Add(Teams(club, all));
 
+			var top = new Grid();
+			top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+			top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+			top.Children.Add(TacticCard(_shown[i].Tactic));
+			Border finances = Finances(_shown[i], all);
+			Grid.SetColumn(finances, 1);
+			top.Children.Add(finances);
+			stack.Children.Add(top);
+
 			var lists = new Grid();
 			for (int c = 0; c < 3; c++)
 			{
@@ -153,6 +225,17 @@ public sealed class MyClub : ContentControl
 			Grid.SetColumn(staff, 2);
 			lists.Children.Add(staff);
 			stack.Children.Add(lists);
+
+			var talents = new Grid();
+			talents.ColumnDefinitions.Add(new ColumnDefinition());
+			talents.ColumnDefinitions.Add(new ColumnDefinition());
+			talents.Children.Add(PlayersCard(Build.T("En iyi oyuncular", "Best players"), squad.OrderByDescending(p => p.CA), p => $"CA {p.CA}  ·  PA {p.PA}"));
+			Border prospects = PlayersCard(Build.F("Genç yetenekler (en fazla {0} yaş)", "Prospects ({0} or younger)", ProspectAge),
+				squad.Where(p => p.Age > 0 && p.Age <= ProspectAge).OrderByDescending(p => p.PA).ThenByDescending(p => p.CA),
+				p => $"PA {p.PA}  ·  CA {p.CA}  ·  " + Build.F("{0} yaşında", "{0} years old", p.Age));
+			Grid.SetColumn(prospects, 1);
+			talents.Children.Add(prospects);
+			stack.Children.Add(talents);
 		}
 		_scroll.Content = stack;
 	}
@@ -202,6 +285,103 @@ public sealed class MyClub : ContentControl
 			Add(g.Key, $"{g.Key} ({g.Count()})");
 		}
 		return bar;
+	}
+
+	private Border TacticCard(TacticPlace[]? places)
+	{
+		var phases = new StackPanel { Orientation = Orientation.Horizontal };
+		void Phase(string label, bool withBall)
+		{
+			var b = new RadioButton { Content = label, Style = Build.StyleOf("Segment"), IsChecked = _withBall == withBall };
+			b.Checked += (_, _) => { _withBall = withBall; Refresh(); };
+			phases.Children.Add(b);
+		}
+		Phase(Build.T("Topla", "With the ball"), true);
+		Phase(Build.T("Topsuz", "Without the ball"), false);
+
+		const double length = 900, width = 480, badgeWidth = 124, badgeHeight = 76;
+		// The shared pitch is upright: turned right, our goal is on the left and the left flank on top.
+		Canvas grass = PlayerVisuals.CreatePitchCanvas(width, length);
+		grass.LayoutTransform = new RotateTransform(90);
+		var pitch = new Canvas { Width = length, Height = width };
+		pitch.Children.Add(grass);
+		foreach (TacticPlace place in places ?? [])
+		{
+			PlayerRow? p = _people.GetValueOrDefault(place.PersonId);
+			var sp = new StackPanel();
+			FrameworkElement photo = Build.Avatar(p == null ? null : ImageLookup.Graphics.Person(p.Uid), p?.Name ?? "?", 36, round: true);
+			photo.HorizontalAlignment = HorizontalAlignment.Center;
+			sp.Children.Add(photo);
+			TextBlock name = Build.Text(p == null ? "—" : ClubBestXi.PitchShortName(p.Name), 13, Brushes.White, FontWeights.SemiBold);
+			TextBlock role = Build.Text(place.Role.Length > 0 ? $"{place.Position} · {place.Role}" : place.Position, 11, new SolidColorBrush(Color.FromArgb(0xC8, 0xFF, 0xFF, 0xFF)));
+			name.HorizontalAlignment = role.HorizontalAlignment = HorizontalAlignment.Center;
+			sp.Children.Add(name);
+			sp.Children.Add(role);
+			var badge = new Button { Content = sp, Style = Build.StyleOf("GhostButton"), Width = badgeWidth, Height = badgeHeight, Padding = new Thickness(0), ToolTip = p?.Name, IsHitTestVisible = p != null };
+			badge.Click += (_, _) => _nav.OpenPlayer(p!.Address);
+			Canvas.SetLeft(badge, Math.Clamp((1 - place.Y) * length - badgeWidth / 2, 0, length - badgeWidth));
+			Canvas.SetTop(badge, Math.Clamp(place.X * width - badgeHeight / 2, 2, width - badgeHeight - 2));
+			pitch.Children.Add(badge);
+		}
+		if (places == null)
+		{
+			TextBlock wait = Build.Text(_searching ? Build.T("Taktik aranıyor…", "Looking for the tactic…") : Build.T("Taktik bulunamadı.", "Tactic not found."), 15, Brushes.White, FontWeights.SemiBold);
+			Canvas.SetLeft(wait, 24);
+			Canvas.SetTop(wait, 20);
+			pitch.Children.Add(wait);
+		}
+		Border card = Build.Card(Build.T("Taktik", "Tactic"), new Viewbox { Child = pitch, Margin = new Thickness(10, 4, 10, 10) }, phases);
+		card.VerticalAlignment = VerticalAlignment.Top;
+		return card;
+	}
+
+	private Border Finances(State state, List<PlayerRow> all)
+	{
+		long wages = all.Sum(p => p.Wage);
+		var stack = new StackPanel { Margin = new Thickness(6, 0, 6, 10) };
+		void Line(string label, string value, Brush? brush = null)
+		{
+			var line = new DockPanel { Margin = new Thickness(8, 4, 8, 4) };
+			TextBlock v = Build.Text(value, 13, brush ?? Build.Res("Text"), FontWeights.SemiBold);
+			DockPanel.SetDock(v, Dock.Right);
+			line.Children.Add(v);
+			line.Children.Add(Build.Text(label, 12.5, Build.Res("Muted")));
+			stack.Children.Add(line);
+		}
+		if (long.TryParse(state.WageBudget, NumberStyles.Integer, CultureInfo.InvariantCulture, out long budget) && budget > 0)
+		{
+			Line(Build.T("Maaş bütçesi", "Wage budget"), Money.Format(budget, true));
+			Line(Build.T("Mevcut Kadro Maaş Yükü", "Current Squad Wage Bill"), Money.Format(wages, true));
+			Line(Build.T("Maaş Bütçesi Kullanımı", "Wage Budget Usage"), $"{100.0 * wages / budget:0.0} %", wages > budget ? Build.Res("Danger") : Build.Res("Positive"));
+		}
+		else
+		{
+			Line(Build.T("Mevcut Kadro Maaş Yükü", "Current Squad Wage Bill"), Money.Format(wages, true));
+		}
+		TextBlock caption = Build.Text(Build.T("En yüksek maaşlar", "Highest wages"), 12.5, Build.Res("Muted"), FontWeights.SemiBold);
+		caption.Margin = new Thickness(8, 10, 8, 4);
+		stack.Children.Add(caption);
+		foreach (PlayerRow p in all.OrderByDescending(p => p.Wage).Take(FoldedRows))
+		{
+			stack.Children.Add(Row(Listed(p, Money.Format(p.Wage, true))));
+		}
+		Border card = Build.Card(Build.T("Finans", "Finances"), stack);
+		card.VerticalAlignment = VerticalAlignment.Top;
+		return card;
+	}
+
+	private static Entry Listed(PlayerRow p, string detail) => new Entry(Kind.Listed, p, null, detail, "", 0, 0);
+
+	private Border PlayersCard(string title, IEnumerable<PlayerRow> players, Func<PlayerRow, string> detail)
+	{
+		var list = new StackPanel { Margin = new Thickness(6, 0, 6, 10) };
+		foreach (PlayerRow p in players.Take(FoldedRows))
+		{
+			list.Children.Add(Row(Listed(p, detail(p))));
+		}
+		Border card = Build.Card(title, list);
+		card.VerticalAlignment = VerticalAlignment.Top;
+		return card;
 	}
 
 	private Border Card(string title, Entry[] all, Kind kind)
