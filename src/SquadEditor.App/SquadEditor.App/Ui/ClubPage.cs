@@ -1447,7 +1447,7 @@ public sealed class HomePage : UserControl, IPage
 	private readonly Border _staffFilterBar;
 	private readonly ComboBox _pos, _region, _nation;
 	private readonly ComboBox _ageMin, _ageMax, _caMin, _caMax, _paMin, _maxValM;
-	private readonly CheckBox _freeOnly, _expiringOnly, _injuredOnly, _wonderkid, _regenOnly, _shortlistOnly, _previewToggle;
+	private readonly CheckBox _freeOnly, _expiringOnly, _injuredOnly, _wonderkid, _regenOnly, _shortlistOnly, _previewToggle, _moreFilters;
 	private readonly Button _advFilterBtn;
 	private readonly ScoutFilter _scoutFilter = new ScoutFilter();
 	private readonly ComboBox _staffJob;
@@ -1638,6 +1638,9 @@ public sealed class HomePage : UserControl, IPage
 			cb.Unchecked += (_, _) => Apply();
 		}
 
+		_moreFilters = new CheckBox { Style = Build.StyleOf("FilterChip"), Margin = new Thickness(12, 0, 4, 0) };
+		var more = new Button { Content = Build.T("Daha fazla ▾", "More ▾"), Style = Build.StyleOf("GhostButton"), Padding = new Thickness(8, 3, 8, 3), FontSize = 12, Margin = new Thickness(4, 0, 0, 0) };
+
 		_advFilterBtn = new Button { Content = Build.T("🔍 Gelişmiş", "🔍 Advanced"), Padding = new Thickness(10, 4, 10, 4), FontSize = 12, Margin = new Thickness(4, 0, 6, 0), ToolTip = Build.T("Genie Scout filtreleri (PA-CA, Rol %, Profesyonellik, İstikrar, Sakatlık Eğilimi, Hız, Maaş…)", "Genie Scout filters (PA-CA, Role %, Professionalism, Consistency, Injury Proneness, Pace, Wage…)") };
 		_advFilterBtn.Click += (_, _) =>
 		{
@@ -1679,7 +1682,7 @@ public sealed class HomePage : UserControl, IPage
 				};
 				menu.Items.Add(mi);
 			}
-			menu.PlacementTarget = colBtn;
+			menu.PlacementTarget = more;
 			menu.IsOpen = true;
 		};
 
@@ -1758,7 +1761,7 @@ public sealed class HomePage : UserControl, IPage
 		var clear = new Button { Content = Build.T("Temizle", "Clear"), Style = Build.StyleOf("GhostButton"), Padding = new Thickness(8, 3, 8, 3), FontSize = 12, Margin = new Thickness(2, 0, 0, 0) };
 		clear.Click += (_, _) => { ResetAllFilters(); Apply(); };
 		var massActionsBtn = new Button { Content = Build.T("Toplu İşlem ▾", "Mass Actions ▾"), Style = Build.StyleOf("GhostButton"), Padding = new Thickness(8, 3, 8, 3), FontSize = 12, Margin = new Thickness(4, 0, 0, 0), IsEnabled = !AppSettings.Current.ReadOnlyMode, ToolTip = Build.T("Filtrelenmiş tüm oyunculara toplu işlem uygula", "Apply bulk actions to all filtered players") };
-		massActionsBtn.Click += (_, _) => OpenFilteredMassMenu(massActionsBtn);
+		massActionsBtn.Click += (_, _) => OpenFilteredMassMenu(more);
 		var exportCsv = new Button { Content = Build.T("Dışa / İçe Aktar ▾", "Export / Import ▾"), Style = Build.StyleOf("GhostButton"), Padding = new Thickness(8, 3, 8, 3), FontSize = 12, Margin = new Thickness(4, 0, 0, 0), ToolTip = Build.T("CSV dışa aktar veya Kısa Liste (.json) dışa/içe aktar", "Export CSV or export/import Shortlist (.json)") };
 		exportCsv.Click += (_, _) =>
 		{
@@ -1773,14 +1776,25 @@ public sealed class HomePage : UserControl, IPage
 			var mImpSl = new MenuItem { Header = Build.T("Kısa listeyi içe aktar (.json)", "Import shortlist (.json)") };
 			mImpSl.Click += (_, _) => ImportShortlistJson();
 			em.Items.Add(mImpSl);
-			em.PlacementTarget = exportCsv;
+			em.PlacementTarget = more;
 			em.IsOpen = true;
+		};
+		more.Click += (_, _) =>
+		{
+			var menu = new ContextMenu { PlacementTarget = more, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+			foreach (Button button in new[] { colBtn, massActionsBtn, exportCsv })
+			{
+				var item = new MenuItem { Header = button.Content, ToolTip = button.ToolTip, IsEnabled = button.IsEnabled, Opacity = button.IsEnabled ? 1 : 0.45 };
+				item.Click += (_, _) => button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+				menu.Items.Add(item);
+			}
+			menu.IsOpen = true;
 		};
 
 		_matchCount = Build.Text("", 12, Build.Res("Muted"));
 		_matchCount.Margin = new Thickness(10, 0, 4, 0);
 
-		var row1 = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 6) };
+		var row1 = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
 		var posLbl = Lbl(Build.T("Mevki", "Pos"));
 		posLbl.Margin = new Thickness(0, 0, 5, 0);
 		row1.Children.Add(posLbl);
@@ -1795,39 +1809,46 @@ public sealed class HomePage : UserControl, IPage
 		row1.Children.Add(_caMax);
 		row1.Children.Add(Lbl("PA ≥"));
 		row1.Children.Add(_paMin);
-		row1.Children.Add(Lbl(Build.F("Değer ≤M{0}", "Val ≤M{0}", Money.Current.Symbol)));
-		row1.Children.Add(_maxValM);
-		row1.Children.Add(Lbl(Build.T("Bölge", "Region")));
-		row1.Children.Add(_region);
-		row1.Children.Add(Lbl(Build.T("Uyruk", "Nation")));
-		row1.Children.Add(_nation);
+		row1.Children.Add(_moreFilters);
+		row1.Children.Add(clear);
 
-		var row2 = new DockPanel();
+		var extra = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 6) };
+		var valLbl = Lbl(Build.F("Değer ≤M{0}", "Val ≤M{0}", Money.Current.Symbol));
+		valLbl.Margin = posLbl.Margin;
+		extra.Children.Add(valLbl);
+		extra.Children.Add(_maxValM);
+		extra.Children.Add(Lbl(Build.T("Bölge", "Region")));
+		extra.Children.Add(_region);
+		extra.Children.Add(Lbl(Build.T("Uyruk", "Nation")));
+		extra.Children.Add(_nation);
+
+		var bar = new DockPanel();
 		DockPanel.SetDock(_matchCount, Dock.Right);
 		DockPanel.SetDock(_previewToggle, Dock.Right);
-		DockPanel.SetDock(exportCsv, Dock.Right);
-		DockPanel.SetDock(massActionsBtn, Dock.Right);
-		DockPanel.SetDock(colBtn, Dock.Right);
-		row2.Children.Add(_matchCount);
-		row2.Children.Add(_previewToggle);
-		row2.Children.Add(exportCsv);
-		row2.Children.Add(massActionsBtn);
-		row2.Children.Add(colBtn);
+		DockPanel.SetDock(more, Dock.Right);
+		bar.Children.Add(_matchCount);
+		bar.Children.Add(more);
+		bar.Children.Add(_previewToggle);
+		bar.Children.Add(row1);
 		var chips = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-		chips.Children.Add(presetsBtn);
 		chips.Children.Add(_freeOnly);
 		chips.Children.Add(_expiringOnly);
 		chips.Children.Add(_injuredOnly);
 		chips.Children.Add(_wonderkid);
 		chips.Children.Add(_regenOnly);
 		chips.Children.Add(_shortlistOnly);
+		chips.Children.Add(presetsBtn);
 		chips.Children.Add(_advFilterBtn);
-		chips.Children.Add(clear);
-		row2.Children.Add(chips);
+
+		var hidden = new StackPanel { Visibility = Visibility.Collapsed };
+		hidden.Children.Add(extra);
+		hidden.Children.Add(chips);
+		_moreFilters.Checked += (_, _) => hidden.Visibility = Visibility.Visible;
+		_moreFilters.Unchecked += (_, _) => hidden.Visibility = Visibility.Collapsed;
 
 		var filterStack = new StackPanel();
-		filterStack.Children.Add(row1);
-		filterStack.Children.Add(row2);
+		filterStack.Children.Add(bar);
+		filterStack.Children.Add(hidden);
 		filterStack.Children.Add(_activeChips);
 
 		_filterBar = new Border
@@ -2114,6 +2135,8 @@ public sealed class HomePage : UserControl, IPage
 	private void RebuildActiveChips(string pos, string region, string nation, int? ageMin, int? ageMax, int? caMin, int? caMax, int? paMin, double? maxValM,
 		bool freeOnly, bool expiringOnly, bool injuredOnly, bool wonderkid, bool regenOnly, bool shortlistOnly)
 	{
+		int tucked = new[] { region.Length > 0, nation.Length > 0, maxValM.HasValue, freeOnly, expiringOnly, injuredOnly, wonderkid, regenOnly, shortlistOnly, _scoutFilter.IsActive }.Count(on => on);
+		_moreFilters.Content = Build.T("Daha fazla filtre", "More filters") + (tucked > 0 ? $" ({tucked})" : "") + " ▾";
 		_activeChips.Children.Clear();
 		void Chip(string text, Action remove)
 		{
@@ -2142,7 +2165,7 @@ public sealed class HomePage : UserControl, IPage
 		if (freeOnly) Chip(Build.T("Serbest", "Free"), () => _freeOnly.IsChecked = false);
 		if (expiringOnly) Chip(Build.T("Sözl. ≤1y", "Exp. ≤1y"), () => _expiringOnly.IsChecked = false);
 		if (injuredOnly) Chip(Build.T("Sakat/Cezalı", "Inj/Ban"), () => _injuredOnly.IsChecked = false);
-		if (wonderkid) Chip("Wonderkid", () => _wonderkid.IsChecked = false);
+		if (wonderkid) Chip(Build.T("Wonderkid", "Wonderkid"), () => _wonderkid.IsChecked = false);
 		if (regenOnly) Chip(Build.T("🧬 Regen", "🧬 Newgen"), () => _regenOnly.IsChecked = false);
 		if (shortlistOnly) Chip(Build.T("★ Kısa Liste", "★ Shortlist"), () => _shortlistOnly.IsChecked = false);
 		if (_scoutFilter.IsActive) Chip(Build.T("🔍 Gelişmiş", "🔍 Advanced"), () => { _scoutFilter.Clear(); _advFilterBtn.Style = (Style)Application.Current.FindResource(typeof(Button)); });
