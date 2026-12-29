@@ -232,7 +232,7 @@ public sealed class ClubPage : UserControl, IPage
 				{
 					if (Medical.Heal(_data, r.Address, r.Name)) healed++;
 					if (Medical.LiftBans(_data, r.Address, r.Name)) lifted++;
-					r.Status = Medical.Status(_data.Memory, r.Address, _data.GameDate);
+					Medical.ReadStatus(_data.Memory, r, _data.GameDate);
 					r.Morale = 20;
 				}
 				var actions = new[]
@@ -292,16 +292,33 @@ public sealed class ClubPage : UserControl, IPage
 				_club.Name, coh, tac));
 		};
 		quickBar.Children.Add(cohesionBtn);
-		var snapBtn = new Button
+		var liftBtn = new Button
 		{
-			Content = Icons.Label(IconKind.Camera, Build.T("Gelişim", "Progress"), 13.5),
-			ToolTip = Build.T("Kadro fotoğrafı çek ve sezon boyunca oyuncuların CA, değer ve özellik gelişimini takip et", "Take a squad snapshot and track CA, value & attribute progression across the season"),
+			Content = Icons.Label(IconKind.Shield, Build.T("Cezayı kaldır", "Lift bans"), 13.5),
+			ToolTip = Build.T("Kadroda görünen tüm oyuncuların maç cezalarını kaldırır (Ctrl+Z geri alır)", "Lifts the suspensions of all players in the current view (Ctrl+Z undoes it)"),
 			Padding = new Thickness(9, 4, 9, 4),
 			Margin = new Thickness(6, 0, 0, 0),
-			FontSize = 12
+			FontSize = 12,
+			IsEnabled = !AppSettings.Current.ReadOnlyMode
 		};
-		snapBtn.Click += (_, _) => SquadSnapshot.OpenTracker(_data, _club, _nav);
-		quickBar.Children.Add(snapBtn);
+		liftBtn.Click += (_, _) =>
+		{
+			var lifted = new List<string>();
+			using (_data.Session.History.BeginBatch(Build.F("{0}: Cezaları kaldır", "{0}: Lift bans", _club.Name)))
+			{
+				foreach (PlayerRow r in all.Where(p => _team == null || p.Team == _team))
+				{
+					if (!Medical.LiftBans(_data, r.Address, r.Name)) continue;
+					lifted.Add(r.Name);
+					Medical.ReadStatus(_data.Memory, r, _data.GameDate);
+				}
+			}
+			currentGrid?.Items.Refresh();
+			_nav.SetStatus(lifted.Count == 0
+				? Build.T("Cezalı oyuncu yok.", "No player is suspended.")
+				: Build.F("✓ Cezası kaldırılanlar: {0}. Ctrl+Z geri alır.", "✓ Bans lifted: {0}. Ctrl+Z undoes it.", string.Join(", ", lifted)));
+		};
+		quickBar.Children.Add(liftBtn);
 		var contractsBtn = new Button
 		{
 			Content = Build.T("📝 Toplu Sözleşme ▾", "📝 Bulk Contracts ▾"),
@@ -762,9 +779,7 @@ public sealed class ClubPage : UserControl, IPage
 		posCol.SortMemberPath = "PositionOrder";
 		grid.Columns.Add(posCol);
 		grid.Columns.Add(Build.TextColumn(Build.T("Yaş", "Age"), "Age", 50));
-		var status = Build.TextColumn(Build.T("Durum", "Status"), "Status", 120);
-		status.Foreground = Build.Res("Danger");
-		grid.Columns.Add(status);
+		grid.Columns.Add(Build.TemplateColumn(Build.T("Durum", "Status"), "PlayerStatusCell", "Status", 190));
 		if (showClub)
 		{
 			grid.Columns.Add(Build.TemplateColumn(Build.T("Kulüp", "Club"), "PlayerClubCell", "Club", 190));
@@ -830,7 +845,7 @@ public sealed class ClubPage : UserControl, IPage
 						if (act(row))
 						{
 							done++;
-							row.Status = Medical.Status(data.Memory, row.Address, data.GameDate);
+							Medical.ReadStatus(data.Memory, row, data.GameDate);
 						}
 					}
 				}

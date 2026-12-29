@@ -417,7 +417,8 @@ public partial class EditorWindow : Window, INavigator
 		{
 			return;
 		}
-		var win = new HistoryWindow(_data, () => { _current?.RefreshValues(); UpdateCounts(); }) { Owner = this };
+		var edits = _data.Session.History.Entries.ToList();
+		var win = new HistoryWindow(_data, () => { _data.RefreshStatus(edits); _current?.RefreshValues(); UpdateCounts(); }) { Owner = this };
 		win.ShowDialog();
 	}
 
@@ -942,6 +943,7 @@ private void ShowWaiting()
 			UpdateCounts();
 			return;
 		}
+		_data.RefreshStatus(batch?.Entries ?? []);
 		_current?.RefreshValues();
 		SetStatus(batch == null ? Build.T("Geri alınacak değişiklik yok.", "Nothing to undo.") : Build.T("Geri alındı.", "Undone."));
 		UpdateCounts();

@@ -20,15 +20,14 @@ public sealed record Ban(DateTime? Started, int Matches)
 
 /// <summary>
 /// A player's injuries and bans. ACTUAL_PLAYER +0xF8 points at a record holding two lists
-/// (begin, end, capacity): +0x00 pointers to current injuries, +0x18 32-byte absences (a ban has
-/// 0xFFFF at +0x16 and the matches left at +0x1C). Healing empties the injury list and lifting
+/// (begin, end, capacity): +0x00 pointers to current injuries, +0x18 pointers to absences (a ban has
+/// 0xFFFF at +0x16, its matches at +0x1C and those already served at +0x1D). Healing empties the injury list and lifting
 /// takes the bans out of the absences, as the game does when they are over. Every write goes
 /// through the edit history, so Ctrl+Z puts them back.
 /// </summary>
 public static class Medical
 {
 	private const long RecordOffset = 0xF8;
-	private const int AbsenceSize = 32;
 
 	public static IReadOnlyList<Injury> Injuries(IMemory memory, ulong player)
 	{
@@ -66,7 +65,7 @@ public static class Medical
 		{
 			if (memory.Read<ushort>(entry + 0x16) == 0xFFFF)
 			{
-				list.Add(new Ban(Date(memory, entry + 0x10), memory.Read<byte>(entry + 0x1C)) { Address = entry });
+				list.Add(new Ban(Date(memory, entry + 0x10), Math.Max(0, memory.Read<byte>(entry + 0x1C) - memory.Read<byte>(entry + 0x1D))) { Address = entry });
 			}
 		}
 		return list;
@@ -109,18 +108,18 @@ public static class Medical
 		return oldShort != shortest || oldLong != longest;
 	}
 
-	/// <summary>Changes how many matches a ban still covers (u8 at +0x1C).</summary>
+	/// <summary>Changes how many matches a ban still covers.</summary>
 	public static bool SetBanMatches(GameData data, ulong entry, int matches, string label)
 	{
-		if (matches < 1 || matches > 255)
+		IMemory memory = data.Memory;
+		int served = memory.Read<byte>(entry + 0x1D), old = memory.Read<byte>(entry + 0x1C) - served;
+		if (matches < 1 || served + matches > 255)
 		{
 			return false;
 		}
-		IMemory memory = data.Memory;
-		int old = memory.Read<byte>(entry + 0x1C);
 		using (data.Session.History.InBatch ? null : data.Session.History.BeginBatch(label))
 		{
-			Write(data, entry + 0x1C, new[] { (byte)matches }, label, Build.T("Ceza", "Ban"), $"{old}", $"{matches}");
+			Write(data, entry + 0x1C, new[] { (byte)(served + matches) }, label, Build.T("Ceza", "Ban"), $"{old}", $"{matches}");
 		}
 		return old != matches;
 	}
@@ -130,7 +129,7 @@ public static class Medical
 	{
 		IMemory memory = data.Memory;
 		List<ulong> entries = Absences(memory, player, out ulong record);
-		var keep = entries.Where(e => memory.Read<ushort>(e + 0x16) != 0xFFFF).Select(e => memory.ReadBytes(e, AbsenceSize)).ToList();
+		var keep = entries.Where(e => memory.Read<ushort>(e + 0x16) != 0xFFFF).ToList();
 		if (record == 0 || keep.Count == entries.Count)
 		{
 			return false;
@@ -140,23 +139,33 @@ public static class Medical
 		{
 			for (int i = 0; i < keep.Count; i++)
 			{
-				Write(data, begin + (ulong)(i * AbsenceSize), keep[i], label, Build.T("Ceza", "Ban"), "", "");
+				Write(data, begin + (ulong)(i * 8), BitConverter.GetBytes(keep[i]), label, Build.T("Ceza", "Ban"), "", "");
 			}
-			Write(data, record + 0x20, BitConverter.GetBytes(begin + (ulong)(keep.Count * AbsenceSize)), label, Build.T("Ceza", "Ban"),
+			Write(data, record + 0x20, BitConverter.GetBytes(begin + (ulong)(keep.Count * 8)), label, Build.T("Ceza", "Ban"),
 				Build.F("{0} ceza", "{0} bans", entries.Count - keep.Count), Build.T("kaldırıldı", "lifted"));
 		}
 		return true;
 	}
 
-	/// <summary>Short status for lists: "Sakat 35 gün", "Cezalı 2 maç".</summary>
-	public static string Status(IMemory memory, ulong player, DateTime today)
+	/// <summary>Reads both badges of a list row again.</summary>
+	public static void ReadStatus(IMemory memory, PlayerRow row, DateTime today) =>
+		row.SetStatus(InjuryStatus(memory, row.Address, today), BanStatus(memory, row.Address));
+
+	/// <summary>Short text for lists: "Sakat · 35 gün".</summary>
+	public static string InjuryStatus(IMemory memory, ulong player, DateTime today)
 	{
 		var injuries = Injuries(memory, player);
-		if (injuries.Count > 0)
+		if (injuries.Count == 0)
 		{
-			int days = injuries.Max(i => i.BackBy is { } back ? (int)Math.Ceiling((back - today).TotalDays) : i.LongestDays);
-			return days > 0 ? Build.F("Sakat · {0} gün", "Injured · {0} d", days) : Build.T("Sakat", "Injured");
+			return "";
 		}
+		int days = injuries.Max(i => i.BackBy is { } back ? (int)Math.Ceiling((back - today).TotalDays) : i.LongestDays);
+		return days > 0 ? Build.F("Sakat · {0} gün", "Injured · {0} d", days) : Build.T("Sakat", "Injured");
+	}
+
+	/// <summary>Short text for lists: "Cezalı · 2 maç".</summary>
+	public static string BanStatus(IMemory memory, ulong player)
+	{
 		var bans = Bans(memory, player);
 		return bans.Count > 0 ? Build.F("Cezalı · {0} maç", "Banned · {0} m", bans.Sum(b => b.Matches)) : "";
 	}
@@ -173,9 +182,9 @@ public static class Medical
 				return list;
 			}
 			ulong begin = memory.ReadPointer(record + 0x18), end = memory.ReadPointer(record + 0x20);
-			for (ulong at = begin; at + AbsenceSize <= end && at - begin < AbsenceSize * 64; at += AbsenceSize)
+			for (ulong at = begin; at + 8 <= end && at - begin < 8 * 64; at += 8)
 			{
-				list.Add(at);
+				list.Add(memory.ReadPointer(at));
 			}
 		}
 		catch (MemoryAccessException)

@@ -128,7 +128,10 @@ public sealed class PlayerPage : UserControl, IPage
 		_refreshPromises?.Invoke();
 		_refreshClauses?.Invoke();
 		_refreshCompetitionBonuses?.Invoke();
+		_refreshMedical?.Invoke();
 	}
+
+	private Action? _refreshMedical;
 
 	private Action? _refreshClauses;
 
@@ -360,11 +363,14 @@ public sealed class PlayerPage : UserControl, IPage
 	private UIElement MedicalPanel()
 	{
 		var host = new ContentControl();
+		string shown = "";
+		string State() => string.Join("|", Medical.Injuries(_data.Memory, Address)) + "#" + string.Join("|", Medical.Bans(_data.Memory, Address));
 		void Fill()
 		{
 			var stack = new StackPanel { Margin = new Thickness(14, 0, 14, 12) };
 			var injuries = Medical.Injuries(_data.Memory, Address);
 			var bans = Medical.Bans(_data.Memory, Address);
+			shown = State();
 			if (injuries.Count == 0 && bans.Count == 0)
 			{
 				stack.Children.Add(Build.Text(Build.T("Sağlıklı, cezası yok.", "Fit, no bans."), 13, Build.Res("Positive")));
@@ -451,6 +457,7 @@ public sealed class PlayerPage : UserControl, IPage
 			host.Content = stack;
 		}
 		Fill();
+		_refreshMedical = () => { if (State() != shown) Fill(); };
 		return host;
 	}
 

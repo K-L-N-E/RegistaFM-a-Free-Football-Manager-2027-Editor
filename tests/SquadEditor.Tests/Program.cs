@@ -830,6 +830,44 @@ Test("les joueurs similaires : même sexe, même rôle, même côté, même nive
 	Same("sentinelle", string.Join(", ", SimilarPlayers.Find(all, g.Memory, self, raw, "DM", null, null).Select(f => f.Player.Name)), "autre rôle choisi, où il ne joue pas");
 });
 
+Test("lever les suspensions : elles partent, les autres absences restent, Ctrl+Z les remet", g =>
+{
+	ulong ada = g.Players["Ada"], record = g.Memory.Alloc(0x40), list = g.Memory.Alloc(24);
+	ulong Absence(ushort kind, byte matches, byte served)
+	{
+		ulong at = g.Memory.Alloc(0x20);
+		g.Memory.Put(at + 0x16, kind);
+		g.Memory.Put(at + 0x1C, matches, served);
+		return at;
+	}
+	ulong other = Absence(7, 9, 0);
+	g.Memory.Put(list, Absence(0xFFFF, 4, 1), other, Absence(0xFFFF, 1, 0));
+	g.Memory.Put(record + 0x18, list, list + 24, list + 24);
+	g.Memory.Put(ada + 0xF8, record);
+	string State() => $"{string.Join("+", Medical.Bans(g.Memory, ada).Select(b => b.Matches))} | {(g.Memory.Read<ulong>(record + 0x20) - list) / 8} | {(g.Memory.Read<ulong>(list) == other ? "autre" : "suspension")}";
+	Same("3+1 | 3 | suspension", State(), "avant");
+	PlayerRow row = g.Data.Players.First(p => p.Address == ada);
+	string suspended = Medical.BanStatus(g.Memory, ada);
+	Same(true, suspended.Contains("4"), "statut suspendu 4 matchs");
+	ulong first = g.Memory.Read<ulong>(list);
+	Medical.SetBanMatches(g.Data, first, 2, row.Name);
+	Same("2+1 | 3 | suspension", State(), "deux matchs restants au lieu de trois");
+	Medical.SetBanMatches(g.Data, first, 3, row.Name);
+	Same(true, Medical.LiftBans(g.Data, ada, row.Name), "levées");
+	Same(" | 1 | autre", State(), "après");
+	Same(false, Medical.LiftBans(g.Data, ada, row.Name), "plus rien à lever");
+	Medical.ReadStatus(g.Memory, row, g.Data.GameDate);
+	Same("", row.Status, "tableau après la levée");
+	int told = 0;
+	row.PropertyChanged += (_, _) => told++;
+	g.Data.RefreshStatus(g.Data.Session.History.UndoLast(g.Memory)!.Entries);
+	Same("3+1 | 3 | suspension", State(), "Ctrl+Z");
+	Same(suspended, row.Status, "tableau après Ctrl+Z");
+	Same(1, told, "le tableau est prévenu");
+	row.SetStatus("blessé", "suspendu");
+	Same("blessé + suspendu", row.Status, "les deux à la fois");
+});
+
 Console.WriteLine();
 Console.WriteLine(failed == 0 ? $"Tout est bon : {passed} tests réussis." : $"ATTENTION : {failed} test(s) raté(s), {passed} réussi(s).");
 return failed == 0 ? 0 : 1;

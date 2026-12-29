@@ -115,7 +115,7 @@ public sealed class MyClub : ContentControl
 				if (injuries.Count > 0)
 				{
 					int days = injuries.Max(i => i.BackBy is { } back ? (int)Math.Ceiling((back - today).TotalDays) : i.LongestDays);
-					entries.Add(new Entry(Kind.Injured, p, null, Medical.Status(_data.Memory, p.Address, today), string.Join(", ", injuries.Select(i => i.Name)), days >= 30 ? 2 : days >= 7 ? 1 : 0, -days));
+					entries.Add(new Entry(Kind.Injured, p, null, Medical.InjuryStatus(_data.Memory, p.Address, today), string.Join(", ", injuries.Select(i => i.Name)), days >= 30 ? 2 : days >= 7 ? 1 : 0, -days));
 				}
 				IReadOnlyList<Ban> bans = Medical.Bans(_data.Memory, p.Address);
 				if (bans.Count > 0)
@@ -700,7 +700,7 @@ public sealed class MyClub : ContentControl
 	private string Heal(PlayerRow p)
 	{
 		Medical.Heal(_data, p.Address, p.Name);
-		p.Status = Medical.Status(_data.Memory, p.Address, _data.GameDate);
+		Medical.ReadStatus(_data.Memory, p, _data.GameDate);
 		return Build.F("{0} iyileşti. Ctrl+Z geri alır.", "{0} healed. Ctrl+Z undoes it.", p.Name);
 	}
 
@@ -742,7 +742,7 @@ public sealed class MyClub : ContentControl
 	private string LiftBans(PlayerRow p)
 	{
 		Medical.LiftBans(_data, p.Address, p.Name);
-		p.Status = Medical.Status(_data.Memory, p.Address, _data.GameDate);
+		Medical.ReadStatus(_data.Memory, p, _data.GameDate);
 		return Build.F("{0} için ceza kaldırıldı.", "Bans lifted for {0}.", p.Name);
 	}
 

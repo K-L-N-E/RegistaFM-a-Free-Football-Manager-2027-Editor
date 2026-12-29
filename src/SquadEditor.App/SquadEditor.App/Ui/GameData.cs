@@ -9,8 +9,9 @@ using SquadEditor.Core.Memory;
 
 namespace SquadEditor.App.Ui;
 
-public sealed class PlayerRow
+public sealed class PlayerRow : System.ComponentModel.INotifyPropertyChanged
 {
+	public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
 	public ulong Address { get; init; }
 	public string Name { get; set; } = "";
 	public uint Uid { get; init; }
@@ -50,7 +51,15 @@ public sealed class PlayerRow
 	public DateTime? Born { get; init; }
 	public ulong TeamAddress { get; set; }
 	public string Team { get; set; } = "";
-	public string Status { get; set; } = "";
+	public string Injury { get; private set; } = "";
+	public string Ban { get; private set; } = "";
+	public string Status => Injury.Length > 0 && Ban.Length > 0 ? Injury + " + " + Ban : Injury + Ban;
+	public void SetStatus(string injury, string ban)
+	{
+		if (Injury == injury && Ban == ban) return;
+		(Injury, Ban) = (injury, ban);
+		PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(null));
+	}
 	public string ContractEnd { get; set; } = "";
 	public DateTime? ContractDate { get; set; }
 	public bool IsShortlisted { get; set; }
@@ -314,6 +323,17 @@ public sealed class GameData : IDisposable
 		return string.Join(", ", ratings.Where(r => r.value >= 18 || r.value == best).Select(r => r.code));
 	}
 
+	/// <summary>Reads the injury and ban status again for the players these edits were about, e.g. after an undo.</summary>
+	public void RefreshStatus(IEnumerable<SquadEditor.Core.Editing.EditRecord> edits)
+	{
+		var names = edits.Select(e => e.Info.Entity).ToHashSet();
+		if (names.Count == 0) return;
+		foreach (PlayerRow p in Players.Where(p => names.Contains(p.Name)))
+		{
+			Medical.ReadStatus(Memory, p, GameDate);
+		}
+	}
+
 	/// <summary>Scans the game and builds the player and club lists (a few seconds on a large save).</summary>
 	public Task LoadAsync(IProgress<string>? progress = null)
 	{
@@ -445,7 +465,7 @@ public sealed class GameData : IDisposable
 			foreach (PlayerRow p in playerList)
 			{
 				p.Age = AgeOn(p.Born);
-				p.Status = Medical.Status(_reader.Memory, p.Address, GameDate);
+				Medical.ReadStatus(_reader.Memory, p, GameDate);
 			}
 
 			progress?.Report("staff");
