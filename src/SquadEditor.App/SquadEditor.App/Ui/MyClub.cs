@@ -10,7 +10,7 @@ using System.Windows.Media;
 namespace SquadEditor.App.Ui;
 
 /// <summary>
-/// The human manager's club at a glance: key figures, the tactic, wages, best players and prospects, open promises, registered squads, and injured, suspended, unhappy players and contracts of
+/// The human manager's club at a glance: key figures, the tactic, wages, best players and prospects, pending transfers, open promises, registered squads, and injured, suspended, unhappy players and contracts of
 /// players and staff ending within a year, each with its quick fix. Who is in the squad comes from the last reading of the save, the rest is
 /// live. The fixes are the ones of the player page and go through the edit history (Ctrl+Z).
 /// </summary>
@@ -18,21 +18,21 @@ public sealed class MyClub : ContentControl
 {
 	private const int FoldedRows = 5, ProspectAge = 21;
 
-	private enum Kind { Injured, Suspended, Unhappy, Promise, PlayerContract, StaffContract, Listed, Registered, NotRegistered }
+	private enum Kind { Injured, Suspended, Unhappy, Promise, Deal, PlayerContract, StaffContract, Listed, Registered, NotRegistered }
 
 	/// <summary>Urgency: 2 red, 1 orange, 0 grey.</summary>
-	private sealed record Entry(Kind Kind, PlayerRow? Player, StaffRow? Staff, string Detail, string Tip, int Urgency, long Order, Promise? Promise = null, SquadList? List = null)
+	private sealed record Entry(Kind Kind, PlayerRow? Player, StaffRow? Staff, string Detail, string Tip, int Urgency, long Order, Promise? Promise = null, SquadList? List = null, PendingDeal? Deal = null)
 	{
 		public ulong Address => Player?.Address ?? Staff!.Address;
 		public uint Uid => Player?.Uid ?? Staff!.Uid;
 		public string Name => Player?.Name ?? Staff!.Name;
-		public string Group => Player?.Team ?? Staff!.JobDisplay;
+		public string Group => Deal != null ? "" : Player?.Team ?? Staff!.JobDisplay;
 	}
 
 	/// <summary>Squad: what the lists of best players and prospects show, to see a change.</summary>
-	private sealed record State(string Balance, string Budget, string WageBudget, string Squad, TacticPlace[]? Tactic, Entry[] Entries)
+	private sealed record State(string Balance, string Budget, string WageBudget, string Squad, TacticPlace[]? Tactic, string? NoDeals, Entry[] Entries)
 	{
-		public bool Same(State o) => Balance == o.Balance && Budget == o.Budget && WageBudget == o.WageBudget && Squad == o.Squad
+		public bool Same(State o) => Balance == o.Balance && Budget == o.Budget && WageBudget == o.WageBudget && Squad == o.Squad && NoDeals == o.NoDeals
 			&& (Tactic ?? []).SequenceEqual(o.Tactic ?? []) && Entries.SequenceEqual(o.Entries);
 	}
 
@@ -49,7 +49,10 @@ public sealed class MyClub : ContentControl
 	private readonly Dictionary<ClubRow, ulong> _tactics = new Dictionary<ClubRow, ulong>();
 	private Dictionary<uint, PlayerRow> _people = new Dictionary<uint, PlayerRow>();
 	private bool _withBall = true, _searching;
-	private DateTime _nextSearch;
+	private DateTime _nextSearch, _nextDeals;
+	/// <summary>Null until read, or when the game's list was not found.</summary>
+	private List<PendingDeal>? _deals;
+	private bool _readingDeals;
 
 	public MyClub(GameData data, INavigator nav)
 	{
@@ -74,6 +77,7 @@ public sealed class MyClub : ContentControl
 		{
 			_ = FindTactics();
 		}
+		_ = FindDeals();
 		if (now.Count == _shown.Count && now.Zip(_shown).All(p => p.First.Same(p.Second)))
 		{
 			return;
@@ -140,6 +144,14 @@ public sealed class MyClub : ContentControl
 				entries.Add(new Entry(Kind.Promise, p.Player, p.Staff, Promises.Summary(p), tip, Promises.Urgency(p, today), p.State == PromiseState.Open ? p.Until?.Ticks ?? 0 : long.MaxValue, p));
 			}
 		}
+		foreach (PendingDeal seen in (_deals ?? []).Where(d => d.FromClub == club.Address || d.ToClub == club.Address))
+		{
+			if (PendingDeals.Reread(_data, seen) is { } deal)
+			{
+				string when = !deal.IsSigned ? Build.T("onay bekliyor", "to be confirmed") : deal.Day is { } day ? Build.F("geliş {0}", "arrives {0}", Dates.Show(GameText(day))) : "?";
+				entries.Add(new Entry(Kind.Deal, deal.Player, null, $"{deal.From} → {deal.To}  ·  {Money.Format(deal.Fee, false)}  ·  {when}", "", deal.IsSigned ? 0 : 1, deal.Day?.Ticks ?? 0, Deal: deal));
+			}
+		}
 		foreach (var (list, players) in Registration.Lists(_data, club, FirstTeam(club), squad))
 		{
 			foreach (PlayerRow p in squad)
@@ -148,7 +160,8 @@ public sealed class MyClub : ContentControl
 			}
 		}
 		return new State(_data.Read(club.Address, _data.ClubDef, "Balance"), _data.Read(club.Address, _data.ClubDef, "Transfer Budget"), _data.Read(club.Address, _data.ClubDef, "Wage Budget"),
-			string.Join(' ', squad.Select(p => $"{p.CA}/{p.PA}")), ReadTactic(club), entries.OrderBy(e => e.Order).ToArray());
+			string.Join(' ', squad.Select(p => $"{p.CA}/{p.PA}")), ReadTactic(club),
+			_deals != null ? null : _nextDeals == default ? Build.T("Transferler aranıyor…", "Looking for the transfers…") : Build.T("Oyunun transfer listesi bulunamadı.", "The game's list of transfers was not found."), entries.OrderBy(e => e.Order).ToArray());
 	}
 
 	/// <summary>The club's strongest team.</summary>
@@ -199,6 +212,29 @@ public sealed class MyClub : ContentControl
 		Draw();
 	}
 
+	/// <summary>Looks for new deals away from the UI thread, as the save holds tens of thousands of offers. Known ones are read again at each refresh.</summary>
+	private async Task FindDeals()
+	{
+		if (_readingDeals || DateTime.UtcNow < _nextDeals)
+		{
+			return;
+		}
+		_readingDeals = true;
+		try
+		{
+			ulong[] clubs = _clubs.Select(c => c.Address).ToArray();
+			_deals = await Task.Run(() => PendingDeals.Find(_data, clubs));
+		}
+		catch (SquadEditor.Core.Memory.MemoryAccessException)
+		{
+			// The game is moving on: the next search will tell.
+		}
+		// Not finding the list means reading all the game's memory again.
+		_nextDeals = DateTime.UtcNow + (_deals != null ? TimeSpan.FromSeconds(10) : TimeSpan.FromMinutes(5));
+		_readingDeals = false;
+		Refresh();
+	}
+
 	private SquadEditor.Core.Layout.EntityDef Def(StaffRow? staff) => staff == null ? _data.PlayerDef : staff.IsHuman ? _data.HumanDef : _data.StaffDef;
 
 	private DateTime? ContractEnd(PlayerRow? player, StaffRow? staff) => GameData.ParseDate(_data.Read(player?.Address ?? staff!.Address, Def(staff), "Contract Expires"));
@@ -216,7 +252,7 @@ public sealed class MyClub : ContentControl
 			string? team = _team.GetValueOrDefault(club);
 			List<PlayerRow> all = _data.Squads[club.Address].ToList();
 			List<PlayerRow> squad = team == null ? all : all.Where(p => p.Team == team).ToList();
-			Entry[] entries = _shown[i].Entries.Where(e => team == null || e.Player == null || e.Player.Team == team).ToArray();
+			Entry[] entries = _shown[i].Entries.Where(e => team == null || e.Player == null || e.Kind == Kind.Deal || e.Player.Team == team).ToArray();
 			stack.Children.Add(Header(club, _shown[i], squad));
 			stack.Children.Add(Teams(club, all));
 
@@ -228,6 +264,7 @@ public sealed class MyClub : ContentControl
 			Grid.SetColumn(finances, 1);
 			top.Children.Add(finances);
 			stack.Children.Add(top);
+			stack.Children.Add(Card(Build.T("Bekleyen transferler", "Pending transfers"), entries, Kind.Deal, _shown[i].NoDeals));
 			stack.Children.Add(Card(Build.T("Sözler", "Promises"), entries, Kind.Promise));
 
 			var registrations = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1 };
@@ -420,17 +457,17 @@ public sealed class MyClub : ContentControl
 		return card;
 	}
 
-	private Border Card(string title, Entry[] all, Kind kind)
+	private Border Card(string title, Entry[] all, Kind kind, string? nothing = null)
 	{
 		Entry[] entries = all.Where(e => e.Kind == kind).ToArray();
 		var list = new StackPanel { Margin = new Thickness(6, 0, 6, 10) };
 		if (entries.Length == 0)
 		{
-			TextBlock none = Build.Text(kind == Kind.Promise ? Build.T("Söz yok.", "No promises.") : Build.T("Kimse yok.", "Nobody."), 13, Build.Res("Positive"));
+			TextBlock none = Build.Text(nothing ?? (kind == Kind.Promise ? Build.T("Söz yok.", "No promises.") : Build.T("Kimse yok.", "Nobody.")), 13, Build.Res(nothing == null ? "Positive" : "Muted"));
 			none.Margin = new Thickness(8, 0, 8, 0);
 			list.Children.Add(none);
 		}
-		bool folds = kind is Kind.PlayerContract or Kind.StaffContract or Kind.Promise && entries.Length > FoldedRows, open = _unfolded.Contains(kind);
+		bool folds = kind is Kind.PlayerContract or Kind.StaffContract or Kind.Promise or Kind.Deal && entries.Length > FoldedRows, open = _unfolded.Contains(kind);
 		foreach (Entry e in folds && !open ? entries.Take(FoldedRows) : entries)
 		{
 			list.Children.Add(Row(e));
@@ -536,6 +573,9 @@ public sealed class MyClub : ContentControl
 			Fix(Build.T("+1 yıl", "+1 year"), Build.T("Son günü bir yıl ertele", "Move the last day one year on"), () => ExtendPromise(_data, promise, e.Name));
 			Fix(Build.T("Tutuldu say", "Mark as kept"), Build.T("Söz tutulmuş sayılır", "The promise counts as kept"), () => KeepPromise(_data, promise, e.Name));
 			break;
+		case Kind.Deal:
+			Fix(Build.T("Bedeli değiştir", "Change the price"), Build.T("Oyun, oyuncu geldiğinde bu bedeli kullanır.", "The game uses this price when the player joins."), () => ChangeFee(e.Deal!));
+			break;
 		case Kind.Registered:
 			Fix(Build.T("Listeden çıkar", "Take off the list"), "", () => Unregister(e.Player!, e.List!));
 			break;
@@ -596,6 +636,12 @@ public sealed class MyClub : ContentControl
 		Refresh();
 		_nav.SetStatus(status);
 		_lastFix = DateTime.UtcNow;
+	}
+
+	private string ChangeFee(PendingDeal deal)
+	{
+		var window = new DealFeeWindow(_data, deal) { Owner = Window.GetWindow(this) };
+		return window.ShowDialog() == true ? window.Done!.Summary + Build.T(" Ctrl+Z geri alır.", " Ctrl+Z undoes it.") : Build.T("Hiçbir şey değiştirilmedi.", "Nothing was changed.");
 	}
 
 	private string Heal(PlayerRow p)

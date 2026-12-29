@@ -364,6 +364,71 @@ public sealed class MoveWindow : ActionWindow
 	}
 }
 
+/// <summary>A new price for a transfer agreed but not made yet.</summary>
+public sealed class DealFeeWindow : ActionWindow
+{
+	private readonly GameData _data;
+	private readonly PendingDeal _deal;
+	private readonly TextBox _fee = new TextBox { Height = 32, FontSize = 14 };
+	private MovePlan? _plan;
+
+	public DealFeeWindow(GameData data, PendingDeal deal) : base(Build.T("Bedeli değiştir", "Change the price") + " · " + deal.Player.Name, Build.T("Uygula", "Apply"))
+	{
+		_data = data;
+		_deal = deal;
+		Body.Children.Add(Build.Text($"{deal.From} → {deal.To}", 14, Build.Res("Text"), FontWeights.SemiBold));
+		Body.Children.Add(Label(Build.F("Yeni bedel ({0})", "New price ({0})", Money.Current.Code)));
+		_fee.Text = Math.Round(Money.ToDisplay(deal.Fee, false)).ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+		Body.Children.Add(_fee);
+		_fee.TextChanged += (_, _) => Check();
+		Ok.IsDefault = true;
+		Ok.Click += (_, _) => Apply();
+		Loaded += (_, _) => { _fee.Focus(); _fee.SelectAll(); };
+	}
+
+	public MovePlan? Done { get; private set; }
+
+	private void Check()
+	{
+		_plan = null;
+		Ok.IsEnabled = false;
+		try
+		{
+			string digits = string.Concat(_fee.Text.Where(c => !char.IsWhiteSpace(c) && c is not ('.' or ',')));
+			if (!long.TryParse(digits, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out long shown))
+			{
+				throw new FormatException(Build.T("Geçerli bir sayı gir.", "Enter a valid number."));
+			}
+			_plan = PendingDeals.PlanFee(_data, _deal, (long)Math.Round(Money.FromDisplay(shown, false)));
+			Result.Foreground = Build.Res("Text");
+			Result.Text = string.Join("\n", _plan.Steps.Prepend(_plan.Summary));
+			Ok.IsEnabled = !AppSettings.Current.ReadOnlyMode;
+		}
+		catch (Exception e)
+		{
+			ShowError(e);
+		}
+	}
+
+	private void Apply()
+	{
+		if (_plan == null)
+		{
+			return;
+		}
+		try
+		{
+			GameWrite.Apply(_data, _plan.Summary, _plan.Writes);
+			Done = _plan;
+			DialogResult = true;
+		}
+		catch (Exception e)
+		{
+			ShowError(e);
+		}
+	}
+}
+
 /// <summary>Shows a plan and asks before writing it (loan recall, loan made permanent, work permit).</summary>
 public static class PlanConfirm
 {

@@ -373,6 +373,55 @@ Test("si le jeu a déplacé sa liste, ni écriture ni annulation", g =>
 	Refused(g, "changed this data", () => g.Data.Session.History.UndoLast(g.Memory));
 });
 
+Console.WriteLine("Transferts à venir");
+List<PendingDeal> Deals(FakeGame g, string club) => PendingDeals.Find(g.Data, new[] { g.Clubs[club] }) ?? throw new Exception("liste des transferts introuvable");
+PendingDeal Deal(FakeGame g, string player) => Deals(g, "Alpha").Single(d => d.Player.Address == g.Players[player]);
+Test("les transferts du club : signés et à finaliser, sans les faits ni les prêts", g =>
+{
+	string Show(string club) => string.Join(" | ", Deals(g, club).Select(d => $"{d.Player.Name} {d.From}>{d.To} {d.Fee} {d.Day:dd.MM.yyyy} {d.HasExtras}"));
+	Same("Fay Test Beta>Alpha 5000000 23.11.2027 False | Ian Test Gamma>Alpha 8000000  True", Show("Alpha"), "transferts d'Alpha");
+	Same("Fay Test Beta>Alpha 5000000 23.11.2027 False | Gus Test Beta>Gamma 1000000 25.11.2027 False", Show("Beta"), "transferts de Beta");
+	Same("", Show("Delta"), "transferts de Delta");
+});
+foreach (string player in new[] { "Fay", "Ian" })
+{
+	Test($"changer le prix ne touche que le prix ({player})", g =>
+	{
+		PendingDeal deal = Deal(g, player);
+		Do(g, () => Apply(g, PendingDeals.PlanFee(g.Data, deal, 68_722_552)), () =>
+		{
+			Same(68_722_552u, g.Memory.Read<uint>(g.Offers[player] + 0x58), "prix dans la fiche");
+			Same(68_722_552L, PendingDeals.Reread(g.Data, deal)!.Fee, "prix relu");
+			byte[] now = g.Memory.Snapshot(), old = new FakeGame().Memory.Snapshot();
+			Same(true, Enumerable.Range(0, now.Length).Count(i => now[i] != old[i]) <= 4, "rien d'autre n'a changé");
+		});
+	});
+}
+Test("prix à 0 accepté, prix impossible refusé", g =>
+{
+	Do(g, () => Apply(g, PendingDeals.PlanFee(g.Data, Deal(g, "Fay"), 0)), () => Same(0u, g.Memory.Read<uint>(g.Offers["Fay"] + 0x58), "prix"));
+	Apply(g, PendingDeals.PlanFee(g.Data, Deal(g, "Fay"), 1_000_000_000));
+	Refused(g, "must be between", () => PendingDeals.PlanFee(g.Data, Deal(g, "Fay"), 1_000_000_001));
+	Refused(g, "must be between", () => PendingDeals.PlanFee(g.Data, Deal(g, "Fay"), -1));
+});
+Test("refus : transfert fait, ou fiche reprise pour un autre joueur", g =>
+{
+	PendingDeal fay = Deal(g, "Fay"), ian = Deal(g, "Ian");
+	g.Memory.Put(g.Offers["Fay"] + 0x8D, (byte)20);
+	Refused(g, "no longer pending", () => PendingDeals.PlanFee(g.Data, fay, 1));
+	g.Memory.Put(g.Offers["Ian"] + 0x38, g.Block("Gus"));
+	Refused(g, "no longer pending", () => PendingDeals.PlanFee(g.Data, ian, 1));
+});
+Test("une fois le transfert fait, ni écriture ni annulation du prix", g =>
+{
+	MovePlan late = PendingDeals.PlanFee(g.Data, Deal(g, "Ian"), 7);
+	Apply(g, PendingDeals.PlanFee(g.Data, Deal(g, "Fay"), 7));
+	g.Memory.Put(g.Offers["Fay"] + 0x8D, (byte)20);
+	g.Memory.Put(g.Offers["Ian"] + 0x8D, (byte)20);
+	Refused(g, "in the meantime", () => Apply(g, late));
+	Refused(g, "changed this data", () => g.Data.Session.History.UndoLast(g.Memory));
+});
+
 Console.WriteLine();
 Console.WriteLine(failed == 0 ? $"Tout est bon : {passed} tests réussis." : $"ATTENTION : {failed} test(s) raté(s), {passed} réussi(s).");
 return failed == 0 ? 0 : 1;

@@ -1355,5 +1355,18 @@
   "Europeans need none in {0}.": "Les Européens n'en ont pas besoin dans ce pays : {0}.",
   "{0}: work permit ({1}).": "{0} : permis de travail ({1}).",
   "The game has no unneeded permit to use; nothing was written.": "Il n'y a aucun permis inutile à réutiliser dans le jeu ; rien n'a été écrit.",
-  "The game's list of work permits was not found; nothing was written.": "La liste des permis de travail du jeu est introuvable ; rien n'a été écrit."
+  "The game's list of work permits was not found; nothing was written.": "La liste des permis de travail du jeu est introuvable ; rien n'a été écrit.",
+  "The price must be between 0 and {0}.": "Le prix doit être compris entre 0 et {0}.",
+  "This transfer is no longer pending; nothing was written.": "Ce transfert n'est plus en attente ; rien n'a été écrit.",
+  "Transfer price": "Prix du transfert",
+  "The bonuses and shares agreed besides the price stay as they are.": "Les bonus et les pourcentages prévus en plus du prix ne changent pas.",
+  "{0}: transfer price {1} → {2}.": "{0} : prix du transfert {1} → {2}.",
+  "arrives {0}": "arrive le {0}",
+  "to be confirmed": "à finaliser",
+  "Looking for the transfers…": "Recherche des transferts…",
+  "The game's list of transfers was not found.": "La liste des transferts du jeu est introuvable.",
+  "Pending transfers": "Transferts à venir",
+  "Change the price": "Changer le prix",
+  "The game uses this price when the player joins.": "Le jeu utilise ce prix à l'arrivée du joueur.",
+  "New price ({0})": "Nouveau prix ({0})"
 }

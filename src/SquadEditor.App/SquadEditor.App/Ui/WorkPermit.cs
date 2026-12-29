@@ -19,7 +19,6 @@ namespace SquadEditor.App.Ui;
 /// </summary>
 public static class WorkPermit
 {
-	private const string Manager = ".?AVTRANSFER_MANAGER@@";
 	private const long ManagerPermits = 0x718, PlayerFlags = 0x2A0, PlayerNation = 0x2F0, PlayerRelations = 0x300, ClubNation = 0xE8, NationUid = 0x0C;
 	private const int PermitSize = 0x18, RelationSize = 16;
 	private const byte HasPermit = 0x04;
@@ -37,8 +36,6 @@ public static class WorkPermit
 
 	/// <summary>The nations that ask foreigners for a permit: those above, South Africa and Australia.</summary>
 	private static readonly HashSet<uint> Asking = new(UnitedKingdom.Concat(EuropeansFree).Concat(new uint[] { 45, 1435 }));
-
-	private static (IMemory? Memory, ulong Vtable, ulong Address) _manager;
 
 	private sealed record Permit(ulong Address, byte[] Bytes)
 	{
@@ -174,65 +171,34 @@ public static class WorkPermit
 
 	private static (ulong Header, byte[] Bytes, List<Permit> Permits) ReadPermits(GameData data)
 	{
-		IMemory m = data.Memory;
-		if (_manager.Memory != m)
-		{
-			ulong vtable = m.TryGetModule("game_plugin.dll", out MemoryRegion module) ? Rtti.FindVtable(m, module, Manager) ?? 0 : 0;
-			_manager = (m, vtable, 0);
-		}
-		if (_manager.Vtable != 0)
-		{
-			if (_manager.Address != 0 && ReadPermits(data, _manager.Address) is { } known)
-			{
-				return known;
-			}
-			foreach (ulong at in ObjectScanner.FindObjects(m, _manager.Vtable, 64))
-			{
-				if (ReadPermits(data, at) is { } found)
-				{
-					_manager.Address = at;
-					return found;
-				}
-			}
-		}
-		throw Refuse("Oyunun çalışma izni listesi bulunamadı; hiçbir şey yazılmadı.", "The game's list of work permits was not found; nothing was written.");
+		return TransferManager.Read(data.Memory, at => ReadPermits(data, at))
+			?? throw Refuse("Oyunun çalışma izni listesi bulunamadı; hiçbir şey yazılmadı.", "The game's list of work permits was not found; nothing was written.");
 	}
 
 	/// <summary>The list of the manager at <paramref name="at"/>; null unless every permit in it is as expected and in order.</summary>
 	private static (ulong Header, byte[] Bytes, List<Permit> Permits)? ReadPermits(GameData data, ulong at)
 	{
 		IMemory m = data.Memory;
-		try
-		{
-			if (m.ReadPointer(at) != _manager.Vtable)
-			{
-				return null;
-			}
-			byte[] header = m.ReadBytes(at + ManagerPermits, 24);
-			ulong begin = BitConverter.ToUInt64(header, 0), end = BitConverter.ToUInt64(header, 8), capacity = BitConverter.ToUInt64(header, 16);
-			if (begin == 0 || end <= begin || capacity < end || end - begin > 65536 * 8 || (end - begin) % 8 != 0)
-			{
-				return null;
-			}
-			HashSet<ulong> nations = data.Nations.Select(n => n.Address).ToHashSet();
-			byte[] raw = m.ReadBytes(begin, (int)(end - begin));
-			var permits = new List<Permit>();
-			for (int o = 0; o < raw.Length; o += 8)
-			{
-				ulong address = BitConverter.ToUInt64(raw, o);
-				var permit = new Permit(address, m.ReadBytes(address, PermitSize));
-				if (!nations.Contains(permit.Nation) || permits.Count > 0 && (int)permits[^1].Row > (int)permit.Row)
-				{
-					return null;
-				}
-				permits.Add(permit);
-			}
-			return (at + ManagerPermits, header, permits);
-		}
-		catch (MemoryAccessException)
+		byte[] header = m.ReadBytes(at + ManagerPermits, 24);
+		ulong begin = BitConverter.ToUInt64(header, 0), end = BitConverter.ToUInt64(header, 8), capacity = BitConverter.ToUInt64(header, 16);
+		if (begin == 0 || end <= begin || capacity < end || end - begin > 65536 * 8 || (end - begin) % 8 != 0)
 		{
 			return null;
 		}
+		HashSet<ulong> nations = data.Nations.Select(n => n.Address).ToHashSet();
+		byte[] raw = m.ReadBytes(begin, (int)(end - begin));
+		var permits = new List<Permit>();
+		for (int o = 0; o < raw.Length; o += 8)
+		{
+			ulong address = BitConverter.ToUInt64(raw, o);
+			var permit = new Permit(address, m.ReadBytes(address, PermitSize));
+			if (!nations.Contains(permit.Nation) || permits.Count > 0 && (int)permits[^1].Row > (int)permit.Row)
+			{
+				return null;
+			}
+			permits.Add(permit);
+		}
+		return (at + ManagerPermits, header, permits);
 	}
 
 	private static List<(ulong Nation, byte Kind)> Relations(IMemory m, ulong player)

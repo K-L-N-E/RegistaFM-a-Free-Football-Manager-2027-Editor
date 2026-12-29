@@ -118,6 +118,8 @@ public sealed class FakeGame
 	public Dictionary<string, ulong> Teams { get; } = new();
 	public Dictionary<string, ulong> Nations { get; } = new();
 	public ulong Permits { get; }
+	/// <summary>The offers, by player: signed (Fay, Gus), to be confirmed (Ian, with bonuses), made (Dan), a loan (Jon).</summary>
+	public Dictionary<string, ulong> Offers { get; } = new();
 	public ulong AlphaSelection { get; }
 	public ulong BetaSelection { get; }
 	public Pool Contracts { get; }
@@ -171,6 +173,8 @@ public sealed class FakeGame
 		AddType(".?AVLOAN_CONTRACT@db@@");
 		AddType(".?AVPREPARED_TACTICS_CREATOR_ARRAY@simatch@@");
 		AddType(".?AVTRANSFER_MANAGER@@");
+		AddType(".?AVFULL_TRANSFER_OFFER@@");
+		AddType(".?AVLOAN_OFFER@@");
 		Contracts = new Pool(Memory, FakeMemory.ModuleData + 0x100, 0xC8, 16);
 		Loans = new Pool(Memory, FakeMemory.ModuleData + 0x200, 0x100, 4);
 		Records = new Pool(Memory, FakeMemory.ModuleData + 0x300, 0x20, 4);
@@ -214,6 +218,7 @@ public sealed class FakeGame
 		Permits = Memory.Alloc(0x800) + 0x718;
 		Memory.Put(Permits - 0x718, _vtables[".?AVTRANSFER_MANAGER@@"]);
 		SetPermits(("Cal", "Denmark", false), ("Dan", "England", false), ("Fay", "England", false), ("Gus", "England", false), ("Hal", "England", true));
+		SetOffers();
 		Contracts.Close();
 		Loans.Close();
 		Records.Close();
@@ -270,6 +275,38 @@ public sealed class FakeGame
 			Memory.Put(Players[player] + 0x2A0, (byte)0x15);
 		}
 		Memory.Put(Permits, list, list + (ulong)permits.Length * 8, list + (ulong)(permits.Length + 2) * 8);
+	}
+
+	private void SetOffers()
+	{
+		var offers = new (string Player, string From, string To, uint Fee, byte State)[]
+		{
+			("Fay", "Beta", "Alpha", 5_000_000, 19), ("Ian", "Gamma", "Alpha 2", 8_000_000, 18), ("Gus", "Beta", "Gamma", 1_000_000, 19), ("Dan", "Alpha", "Beta", 2_000_000, 20), ("Jon", "Gamma", "Alpha", 3_000, 19)
+		};
+		// The first place of the list is empty, as in a career just started.
+		ulong manager = Permits - 0x718, list = Memory.Alloc((offers.Length + 1) * 8), due = Memory.Alloc(offers.Length * 8), dues = 0;
+		for (int i = 0; i < offers.Length; i++)
+		{
+			var (player, from, to, fee, state) = offers[i];
+			ulong at = Offers[player] = Memory.Alloc(0xD0);
+			uint number = (uint)i + 1;
+			Memory.Put(at, _vtables[player == "Jon" ? ".?AVLOAN_OFFER@@" : ".?AVFULL_TRANSFER_OFFER@@"]);
+			Memory.Put(at + 0x38, Block(player), Teams[to], Teams[to], Teams[from], fee, number);
+			Memory.Put(at + 0x7C, Today);
+			Memory.Put(at + 0x8D, state);
+			Memory.Put(list + number * 8, at);
+			if (state == 19)
+			{
+				ulong move = Memory.Alloc(16);
+				Memory.Put(move, Block(player), Today.AddDays(100 + i), number);
+				Memory.Put(due + dues++ * 8, move);
+			}
+		}
+		ulong extras = Memory.Alloc(0xD0), bonus = Memory.Alloc(8);
+		Memory.Put(extras + 0x18, bonus, bonus + 8, bonus + 8);
+		Memory.Put(Offers["Ian"] + 0xA8, extras);
+		Memory.Put(manager + 0x20, list, list + (ulong)(offers.Length + 1) * 8, list + (ulong)(offers.Length + 1) * 8);
+		Memory.Put(manager + 0x50, due, due + dues * 8, due + (ulong)offers.Length * 8);
 	}
 
 	private void AddType(string name, uint colOffset = 0)
