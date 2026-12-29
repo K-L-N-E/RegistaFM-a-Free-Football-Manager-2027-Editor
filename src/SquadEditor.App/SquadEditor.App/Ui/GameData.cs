@@ -171,7 +171,7 @@ public sealed class GameData : IDisposable
 {
 	public static readonly string[] PositionCodes = { "GK", "SW", "DL", "DC", "DR", "DM", "ML", "MC", "MR", "AML", "AMC", "AMR", "ST", "WBL", "WBR" };
 
-	private GameData(ProcessMemory memory, GameSession session)
+	public GameData(IMemory memory, GameSession session)
 	{
 		Memory = memory;
 		Session = session;
@@ -226,7 +226,9 @@ public sealed class GameData : IDisposable
 		};
 	}
 
-	public ProcessMemory Memory { get; }
+	public IMemory Memory { get; }
+	/// <summary>The memory as the running game's process; the tests use a made-up memory instead.</summary>
+	public ProcessMemory Process => (ProcessMemory)Memory;
 	public GameSession Session { get; }
 	public GameLayout Layout => Session.Layout;
 	public EntityDef PlayerDef { get; }
@@ -723,6 +725,6 @@ public sealed class GameData : IDisposable
 
 	public void Dispose()
 	{
-		Memory.Dispose();
+		(Memory as IDisposable)?.Dispose();
 	}
 }

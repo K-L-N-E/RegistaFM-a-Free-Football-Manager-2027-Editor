@@ -104,7 +104,7 @@ public partial class EditorWindow : Window, INavigator
 	{
 		if (_data != null)
 		{
-			if (_data.Memory.HasExited)
+			if (_data.Process.HasExited)
 			{
 				Disconnect(Build.T("Oyun kapandı.", "The game was closed."));
 			}
@@ -165,9 +165,9 @@ public partial class EditorWindow : Window, INavigator
 		{
 			GameData data = GameData.Open(layout);
 			// After a game update the offsets may be wrong: look only until the layout is checked again.
-			string? version = data.Memory.ModuleVersion(layout.Module ?? "");
+			string? version = data.Process.ModuleVersion(layout.Module ?? "");
 			bool locked = version != layout.GameVersion;
-			data.Memory.WritesBlocked = locked;
+			data.Process.WritesBlocked = locked;
 			AppSettings.Current.GameVersionLocked = locked;
 			var progress = new Progress<string>(step => OverlayText.Text = step switch
 			{
@@ -183,7 +183,7 @@ public partial class EditorWindow : Window, INavigator
 			{
 				throw new InvalidOperationException(Build.T("Okuma sırasında başka bir kayıt yüklendi.", "Another save was loaded during the reading."));
 			}
-			data.Memory.WriteGuard = () => !mark.Changed();
+			data.Process.WriteGuard = () => !mark.Changed();
 			_saveMark = mark;
 			await _graphics;
 			_data = data;
@@ -242,16 +242,16 @@ public partial class EditorWindow : Window, INavigator
 	/// <summary>Another save was loaded in the game: closes everything and waits for the user to read it again.</summary>
 	private bool SaveChanged()
 	{
-		if (_data == null || _saveMark == null || _data.Memory.HasExited || !_saveMark.Changed())
+		if (_data == null || _saveMark == null || _data.Process.HasExited || !_saveMark.Changed())
 		{
 			return false;
 		}
-		_data.Memory.WritesBlocked = true;
+		_data.Process.WritesBlocked = true;
 		// An open dialog still uses this data; its writes are refused, so close once it is gone.
 		if (OwnedWindows.Count == 0)
 		{
 			// Not read again on its own: the game may still be loading.
-			_failedPid = _data.Memory.ProcessId;
+			_failedPid = _data.Process.ProcessId;
 			Disconnect(Build.T("Oyunda başka bir kayıt yüklendi.", "Another save was loaded in the game."));
 			OverlayProgress.Visibility = Visibility.Collapsed;
 			OverlayTitle.Text = Build.T("Oyunda başka bir kayıt yüklendi", "Another save was loaded in the game");

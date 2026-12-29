@@ -1,0 +1,321 @@
+using System.Globalization;
+using SquadEditor.App;
+using SquadEditor.App.Ui;
+using SquadEditor.Core.Editing;
+using SquadEditor.Core.Layout;
+using SquadEditor.Core.Memory;
+using SquadEditor.Tests;
+
+// Checks the editor on a made-up save, without the game: dotnet run --project tests/SquadEditor.Tests
+Loc.Instance.SetLanguage("en"); // the refusals are recognised by their English text
+AppSettings.Current.ReadOnlySetting = false; // for this run only: the settings are never saved here
+int passed = 0, failed = 0;
+
+void Test(string name, Action<FakeGame> body)
+{
+	try
+	{
+		body(new FakeGame());
+		passed++;
+		Console.WriteLine("  OK    " + name);
+	}
+	catch (Exception ex)
+	{
+		failed++;
+		Console.WriteLine($"  RATÉ  {name}\n        {ex.Message.ReplaceLineEndings(" ")}");
+	}
+}
+
+void Same<T>(T expected, T found, string what)
+{
+	if (!EqualityComparer<T>.Default.Equals(expected, found))
+	{
+		throw new Exception($"{what} : attendu « {expected} », trouvé « {found} »");
+	}
+}
+
+void Refused(FakeGame g, string reason, Action action)
+{
+	byte[] before = g.Memory.Snapshot();
+	try
+	{
+		action();
+	}
+	catch (Exception ex) when (ex is InvalidOperationException or FormatException)
+	{
+		Same(true, ex.Message.Contains(reason), $"raison du refus ({ex.Message})");
+		Same(true, before.AsSpan().SequenceEqual(g.Memory.Snapshot()), "rien d'écrit après un refus");
+		return;
+	}
+	throw new Exception("aurait dû être refusé : " + reason);
+}
+
+// Writes a plan, checks the result, then checks that one Ctrl+Z puts every byte back.
+void Do(FakeGame g, Action write, Action check)
+{
+	byte[] before = g.Memory.Snapshot();
+	write();
+	check();
+	g.Memory.CheckGuards();
+	g.Contracts.CheckedFree();
+	g.Loans.CheckedFree();
+	g.Records.CheckedFree();
+	g.Data.Session.History.UndoLast(g.Memory);
+	Same(0, g.Data.Session.History.Entries.Count, "historique après Ctrl+Z");
+	Same(true, before.AsSpan().SequenceEqual(g.Memory.Snapshot()), "tout revient comme avant après Ctrl+Z");
+}
+
+void Apply(FakeGame g, MovePlan plan) => GameWrite.Apply(g.Data, plan.Summary, plan.Writes);
+MovePlan Move(FakeGame g, string player, string club, long fee = 0) => Transfers.Plan(g.Data, g.Players[player], club == "" ? 0 : g.Clubs[club], fee);
+MovePlan Lend(FakeGame g, string player, string club, DateTime? until = null, int share = 60, long option = 0) =>
+	Transfers.PlanLoan(g.Data, g.Players[player], g.Clubs[club], until ?? new DateTime(2028, 6, 30), share, option);
+DateTime Day(FakeGame g, ulong at) => new DateTime(g.Memory.Read<ushort>(at + 2), 1, 1).AddDays((g.Memory.Read<ushort>(at) & 0x1FF) - 1);
+
+Console.WriteLine("Lecture de la partie");
+Test("joueurs, clubs, contrats et date du jeu", g =>
+{
+	Same(13, g.Data.Players.Count, "joueurs");
+	Same(4, g.Data.Clubs.Count, "clubs");
+	Same(FakeGame.Today, g.Data.GameDate, "date du jeu");
+	PlayerRow eli = g.Row("Eli");
+	Same("Eli Test, Alpha, 124/154, 10004, 30.06.2030, 27", $"{eli.Name}, {eli.Club}, {eli.CA}/{eli.PA}, {eli.Wage}, {eli.ContractEnd}, {eli.Age}", "fiche d'Eli");
+	Same(0UL, g.Row("Max").ClubAddress, "club de Max, joueur libre");
+	Same("Ada Ben Cal Dan Leo | Cal Eli | Fay Gus Hal | Ian Jon Leo | Kim", g.AllLists(), "listes de départ");
+});
+
+Console.WriteLine("Champs modifiables");
+foreach (string entity in new[] { "Player", "Club" })
+{
+	Test($"chaque champ ({entity}) : écrire, relire, refuser hors limites, annuler", g =>
+	{
+		ulong target = entity == "Player" ? g.Players["Ada"] : g.Clubs["Alpha"];
+		int count = 0;
+		foreach (FieldDef f in g.Data.Layout.GetEntity(entity).Fields.Where(f => f.IsWritable && !f.IsString))
+		{
+			// Parts of the save the tests do not otherwise need are made empty.
+			ulong at = target;
+			foreach (long offset in f.Path.SkipLast(1))
+			{
+				ulong next = g.Memory.ReadPointer(at + (ulong)offset);
+				if (next == 0)
+				{
+					g.Memory.Put(at + (ulong)offset, next = g.Memory.Alloc(0x200));
+				}
+				at = next;
+			}
+			string old = g.Data.Session.ReadField(target, f);
+			string value = f.Type == FieldType.DayYear ? "15.03.2029"
+				: (f.Options.Count > 0 ? f.Options.Keys.AsEnumerable() : new[] { f.Max ?? 1, f.Min ?? 2 }.Select(v => v.ToString(CultureInfo.InvariantCulture))).First(v => v != old);
+			Do(g, () => g.Data.Session.WriteField(target, f, value, "essai"), () => Same(value, g.Data.Session.ReadField(target, f), f.Name));
+			if (f.Max is { } max && f.Options.Count == 0)
+			{
+				Refused(g, "", () => g.Data.Session.WriteField(target, f, (max + 1).ToString(CultureInfo.InvariantCulture)));
+			}
+			count++;
+		}
+		Same(true, count > 20, "nombre de champs essayés");
+	});
+}
+Test("une date garde les réglages cachés à côté d'elle", g =>
+{
+	ulong at = g.Contract("Ada") + 0x48;
+	g.Memory.Put(at, (ushort)(181 | 0x8200));
+	g.Data.Session.WriteField(g.Players["Ada"], g.Data.Field(g.Data.PlayerDef, "Contract Expires"), "31.12.2028");
+	Same((ushort)(366 | 0x8200), g.Memory.Read<ushort>(at), "jour et réglages");
+});
+
+Console.WriteLine("Ctrl+Z");
+Test("annule dans l'ordre, une action entière à la fois", g =>
+{
+	EditHistory h = g.Data.Session.History;
+	ulong at = g.Memory.Alloc(16);
+	var info = new EditInfo("essai", "", "", "");
+	h.Apply(g.Memory, at, new byte[] { 1 }, info);
+	using (h.BeginBatch("groupe"))
+	{
+		h.Apply(g.Memory, at, new byte[] { 2 }, info);
+		h.Apply(g.Memory, at + 1, new byte[] { 3 }, info);
+	}
+	Same(2, h.Batches.Count, "actions");
+	int first = h.Batches[0].Id;
+	Refused(g, "newer change", () => h.UndoBatch(g.Memory, first));
+	h.UndoLast(g.Memory);
+	Same("1 0", $"{g.Memory.Read<byte>(at)} {g.Memory.Read<byte>(at + 1)}", "après le premier Ctrl+Z");
+	h.UndoLast(g.Memory);
+	Same((byte)0, g.Memory.Read<byte>(at), "après le second Ctrl+Z");
+	Same(true, h.UndoLast(g.Memory) == null, "plus rien à annuler");
+});
+Test("refuse d'annuler un transfert si le jeu a changé la liste depuis", g =>
+{
+	Apply(g, Move(g, "Dan", "Gamma"));
+	g.Memory.Put(g.Teams["Gamma"] + 0x40, g.Memory.ReadPointer(g.Teams["Gamma"] + 0x40) - 8);
+	Refused(g, "changed this data", () => g.Data.Session.History.UndoLast(g.Memory));
+	Same(0, g.Data.Session.History.Entries.Count, "action retirée de l'historique");
+});
+
+Console.WriteLine("Sécurités d'écriture");
+Test("un plan dépassé par le jeu n'écrit rien", g =>
+{
+	MovePlan plan = Move(g, "Dan", "Gamma");
+	g.Memory.Put(g.Contract("Dan") + 0x5D, (byte)77);
+	Refused(g, "in the meantime", () => Apply(g, plan));
+});
+Test("le mode lecture seule bloque tout", g =>
+{
+	MovePlan plan = Move(g, "Dan", "Gamma");
+	AppSettings.Current.ReadOnlySetting = true;
+	try
+	{
+		Refused(g, "Read-only", () => Apply(g, plan));
+	}
+	finally
+	{
+		AppSettings.Current.ReadOnlySetting = false;
+	}
+});
+
+Console.WriteLine("Transferts");
+Test("vers un club qui a de la place : contrat, numéro, date et argent", g => Do(g, () => Apply(g, Move(g, "Dan", "Gamma", 10_000_000)), () =>
+{
+	Same("Ada Ben Cal Leo | Cal Eli | Fay Gus Hal | Ian Jon Leo Dan | Kim", g.AllLists(), "listes");
+	ulong c = g.Contract("Dan"), gamma = g.Teams["Gamma"];
+	Same((gamma, gamma, gamma), (g.Memory.ReadPointer(g.Players["Dan"] + 0x130), g.Memory.ReadPointer(c + 0x10), g.Memory.ReadPointer(c + 0x18)), "équipe du joueur et du contrat");
+	Same((10003, FakeGame.ContractEnds, FakeGame.Today), (g.Memory.Read<int>(c + 0x20), Day(g, c + 0x48), Day(g, c + 0x4C)), "salaire, fin et arrivée");
+	Same((0xFF, 0), (g.Memory.Read<byte>(c + 0x5D), g.Memory.Read<byte>(c + 0x57)), "numéro et liste des transferts");
+	(int, int, int, int) Money(string club)
+	{
+		ulong f = g.Memory.ReadPointer(g.Clubs[club] + 0x150);
+		return (g.Memory.Read<int>(f + 0x0C), g.Memory.Read<int>(f + 0x7C4), g.Memory.Read<int>(f + 0x7C8), g.Memory.Read<int>(f + 0x7D4));
+	}
+	Same((40_000_000, 20_000_000, 20_000_000, 20_000_000), Money("Gamma"), "argent de l'acheteur");
+	Same((60_000_000, 35_000_000, 35_000_000, 35_000_000), Money("Alpha"), "argent du vendeur");
+	g.Data.PlayerMoved(g.Players["Dan"], g.Clubs["Gamma"], gamma);
+	Same("Gamma", g.Row("Dan").Club, "club affiché");
+}));
+Test("vers un club plein : personne n'est libéré", g => Do(g, () => Apply(g, Move(g, "Dan", "Beta")), () =>
+	Same("Ada Ben Cal Leo | Cal Eli | Fay Gus Hal Dan | Ian Jon Leo | Kim", g.AllLists(), "listes")));
+Test("vers un club plein, depuis l'équipe qui aurait prêté sa place", g => Do(g, () => Apply(g, Move(g, "Eli", "Beta")), () =>
+	Same("Ada Ben Cal Dan Leo | Cal | Fay Gus Hal Eli | Ian Jon Leo | Kim", g.AllLists(), "listes")));
+Test("un joueur présent dans deux équipes quitte les deux", g => Do(g, () => Apply(g, Move(g, "Cal", "Gamma")), () =>
+	Same("Ada Ben Dan Leo | Eli | Fay Gus Hal | Ian Jon Leo Cal | Kim", g.AllLists(), "listes")));
+Test("le capitaine rend le brassard et quitte les feuilles de match de son club", g => Do(g, () => Apply(g, Move(g, "Ada", "Gamma")), () =>
+{
+	Same((0UL, g.Block("Ben")), (g.Memory.ReadPointer(g.Teams["Alpha"] + 0x88), g.Memory.ReadPointer(g.Teams["Alpha"] + 0x90)), "capitaine et vice-capitaine");
+	Same((0xFFFFFFFF, 5001u), (g.Memory.Read<uint>(g.AlphaSelection + 0x28), g.Memory.Read<uint>(g.AlphaSelection + 0x2C)), "feuille d'Alpha");
+	Same(5000u, g.Memory.Read<uint>(g.BetaSelection + 0x28), "feuille de Beta, pas touchée");
+}));
+Test("libérer un joueur", g => Do(g, () => Apply(g, Move(g, "Dan", "")), () =>
+{
+	Same("Ada Ben Cal Leo | Cal Eli | Fay Gus Hal | Ian Jon Leo | Kim", g.AllLists(), "listes");
+	Same((0UL, 0UL), (g.Memory.ReadPointer(g.Players["Dan"] + 0x130), g.Contract("Dan")), "équipe et contrat");
+}));
+Test("signer un joueur libre dans un club plein", g =>
+{
+	uint free = g.Contracts.CheckedFree();
+	Do(g, () => Apply(g, Move(g, "Max", "Beta")), () =>
+	{
+		Same("Ada Ben Cal Dan Leo | Cal Eli | Fay Gus Hal Max | Ian Jon Leo | Kim", g.AllLists(), "listes");
+		ulong c = g.Contract("Max");
+		Same((g.Block("Max"), g.Teams["Beta"], g.Teams["Beta"]), (g.Memory.ReadPointer(c + 8), g.Memory.ReadPointer(c + 0x10), g.Memory.ReadPointer(c + 0x18)), "contrat");
+		Same((FakeGame.Today, new DateTime(2029, 6, 30)), (Day(g, c + 0x4C), Day(g, c + 0x48)), "dates");
+		Same(free - 1, g.Contracts.CheckedFree(), "contrats libres dans le jeu");
+	});
+});
+Test("refus : même club, club féminin, joueur prêté, joueur déjà libre", g =>
+{
+	Refused(g, "at this club already", () => Move(g, "Dan", "Alpha"));
+	Refused(g, "women's", () => Move(g, "Dan", "Delta"));
+	Refused(g, "on loan", () => Move(g, "Leo", "Beta"));
+	Refused(g, "free agent already", () => Move(g, "Max", ""));
+});
+
+Console.WriteLine("Prêts");
+Test("prêter : il reste dans son club et le contrat de prêt est juste", g =>
+{
+	uint loans = g.Loans.CheckedFree(), records = g.Records.CheckedFree();
+	Do(g, () => Apply(g, Lend(g, "Ada", "Gamma", option: 5_000_000)), () =>
+	{
+		Same("Ada Ben Cal Dan Leo | Cal Eli | Fay Gus Hal | Ian Jon Leo Ada | Kim", g.AllLists(), "listes");
+		ulong own = g.Contract("Ada"), loan = Transfers.LoanContract(g.Memory, g.Players["Ada"]), gamma = g.Teams["Gamma"];
+		Same((g.Teams["Alpha"], gamma), (g.Memory.ReadPointer(own + 0x10), g.Memory.ReadPointer(g.Players["Ada"] + 0x130)), "contrat gardé, équipe où il joue");
+		Same((g.Block("Ada"), gamma, gamma), (g.Memory.ReadPointer(loan + 8), g.Memory.ReadPointer(loan + 0x10), g.Memory.ReadPointer(loan + 0x18)), "contrat de prêt");
+		Same((6000, 6000, 5_000_000), (g.Memory.Read<int>(loan + 0x20), g.Memory.Read<int>(loan + 0xD4), g.Memory.Read<int>(loan + 0xC0)), "60 % du salaire et option d'achat");
+		Same((FakeGame.Today, new DateTime(2028, 6, 30), FakeGame.Today), (Day(g, loan + 0x44), Day(g, loan + 0x48), Day(g, loan + 0x4C)), "dates");
+		Same(0UL, g.Memory.ReadPointer(g.Teams["Alpha"] + 0x88), "brassard");
+		Same((loans - 1, records - 1), (g.Loans.CheckedFree(), g.Records.CheckedFree()), "places prises dans le jeu");
+		LoanInfo info = Transfers.Loan(g.Memory, g.Players["Ada"])!;
+		Same((g.Clubs["Alpha"], g.Clubs["Gamma"]), (info.FromClub, info.ToClub), "clubs du prêt");
+	});
+});
+Test("prêter vers un club plein, sans option d'achat", g => Do(g, () => Apply(g, Lend(g, "Dan", "Beta")), () =>
+{
+	Same("Ada Ben Cal Dan Leo | Cal Eli | Fay Gus Hal Dan | Ian Jon Leo | Kim", g.AllLists(), "listes");
+	Same(-1, g.Memory.Read<int>(Transfers.LoanContract(g.Memory, g.Players["Dan"]) + 0xC0), "option d'achat");
+}));
+Test("rappeler un joueur prêté", g => Do(g, () => Apply(g, Transfers.PlanRecall(g.Data, g.Players["Leo"])), () =>
+{
+	LoanInfo info = Transfers.Loan(g.Memory, g.Players["Leo"])!;
+	Same((FakeGame.Today, -1), (info.Until!.Value, info.OptionFee), "fin du prêt et option");
+}));
+Test("rendre un prêt définitif", g => Do(g, () => Apply(g, Transfers.PlanPermanent(g.Data, g.Players["Leo"])), () =>
+{
+	Same("Ada Ben Cal Dan Leo | Cal Eli | Fay Gus Hal | Ian Jon | Kim", g.AllLists(), "listes");
+	Same(0UL, Transfers.LoanContract(g.Memory, g.Players["Leo"]), "prêt terminé");
+	Same((g.Teams["Alpha"], (byte)19), (g.Memory.ReadPointer(g.Contract("Leo") + 0x10), g.Memory.Read<byte>(g.Contract("Leo") + 0x5D)), "contrat et numéro");
+}));
+Test("refus : déjà prêté, libre, date après le contrat, date passée, club féminin", g =>
+{
+	Refused(g, "on loan already", () => Lend(g, "Leo", "Beta"));
+	Refused(g, "free agent", () => Lend(g, "Max", "Beta"));
+	Refused(g, "no later than his contract", () => Lend(g, "Dan", "Beta", FakeGame.ContractEnds.AddDays(1)));
+	Refused(g, "must end after today", () => Lend(g, "Dan", "Beta", FakeGame.Today));
+	Refused(g, "women's", () => Lend(g, "Dan", "Delta"));
+	Refused(g, "not on loan", () => Transfers.PlanRecall(g.Data, g.Players["Dan"]));
+});
+
+Console.WriteLine("Inscriptions");
+string Entries(FakeGame g, string player)
+{
+	ulong header = g.Memory.ReadPointer(g.Players[player] + 0x300), begin = g.Memory.ReadPointer(header), end = g.Memory.ReadPointer(header + 8);
+	var teams = g.Teams.ToDictionary(t => t.Value, t => t.Key);
+	return string.Join(" ", Enumerable.Range(0, (int)(end - begin) / 16).Select(i => begin + (ulong)i * 16)
+		.Select(e => $"{teams[g.Memory.ReadPointer(e)]}:{g.Memory.Read<byte>(e + 10)}:{g.Memory.Read<byte>(e + 11)}:{g.Memory.Read<byte>(e + 12)}:{g.Memory.Read<byte>(e + 15)}"));
+}
+void Fill(FakeGame g, string player, params byte[] kinds)
+{
+	ulong header = g.Memory.ReadPointer(g.Players[player] + 0x300), begin = g.Memory.ReadPointer(header);
+	for (int i = 0; i < kinds.Length; i++)
+	{
+		g.Memory.Put(begin + (ulong)i * 16, g.Teams["Alpha"], (ushort)0, (byte)4, (byte)25, kinds[i], (byte)0, (byte)0, (byte)255);
+	}
+	g.Memory.Put(header + 8, begin + (ulong)kinds.Length * 16);
+}
+SquadList Squad(FakeGame g, byte kind) => new(kind, "Championnat", 25, g.Teams["Alpha"]);
+Test("inscrire un joueur", g =>
+{
+	Fill(g, "Dan", 3);
+	Do(g, () => Registration.Register(g.Data, g.Row("Dan"), Squad(g, 5)), () => Same("Alpha:4:25:3:255 Alpha:4:25:5:255", Entries(g, "Dan"), "inscriptions"));
+});
+Test("sans place libre, prend celle des matchs amicaux", g =>
+{
+	Fill(g, "Dan", 3, 19, 7);
+	Do(g, () => Registration.Register(g.Data, g.Row("Dan"), Squad(g, 5)), () => Same("Alpha:4:25:3:255 Alpha:4:25:5:255 Alpha:4:25:7:255", Entries(g, "Dan"), "inscriptions"));
+});
+Test("désinscrire garde les autres inscriptions", g =>
+{
+	Fill(g, "Dan", 3, 5, 7);
+	Do(g, () => Registration.Unregister(g.Data, g.Row("Dan"), Squad(g, 5)), () => Same("Alpha:4:25:3:255 Alpha:4:25:7:255", Entries(g, "Dan"), "inscriptions"));
+});
+Test("refus : aucune place, déjà inscrit, pas inscrit, joueur parti entre-temps", g =>
+{
+	Fill(g, "Dan", 3, 5, 7);
+	Refused(g, "no room", () => Registration.Register(g.Data, g.Row("Dan"), Squad(g, 9)));
+	Refused(g, "in the meantime", () => Registration.Register(g.Data, g.Row("Dan"), Squad(g, 5)));
+	Refused(g, "in the meantime", () => Registration.Unregister(g.Data, g.Row("Dan"), Squad(g, 9)));
+	g.Memory.Put(g.Players["Ben"] + 0x130, g.Teams["Gamma"]);
+	Refused(g, "in the meantime", () => Registration.Register(g.Data, g.Row("Ben"), Squad(g, 5)));
+});
+
+Console.WriteLine();
+Console.WriteLine(failed == 0 ? $"Tout est bon : {passed} tests réussis." : $"ATTENTION : {failed} test(s) raté(s), {passed} réussi(s).");
+return failed == 0 ? 0 : 1;
