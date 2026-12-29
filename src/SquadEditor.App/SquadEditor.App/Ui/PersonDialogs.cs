@@ -364,7 +364,7 @@ public sealed class MoveWindow : ActionWindow
 	}
 }
 
-/// <summary>Shows a plan and asks before writing it (loan recall, loan made permanent).</summary>
+/// <summary>Shows a plan and asks before writing it (loan recall, loan made permanent, work permit).</summary>
 public static class PlanConfirm
 {
 	public static bool Run(Window owner, GameData data, Func<MovePlan> planner, INavigator nav)

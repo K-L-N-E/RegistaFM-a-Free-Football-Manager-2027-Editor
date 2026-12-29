@@ -630,6 +630,19 @@ public sealed class PlayerPage : UserControl, IPage
 			panel.Children.Add(rename);
 			panel.Children.Add(move);
 			panel.Children.Add(lend);
+			if (WorkPermit.IsAsked(_data.Memory, Address))
+			{
+				var permit = new Button
+				{
+					Content = Build.T("🛂 Çalışma izni ver", "🛂 Give a work permit"),
+					ToolTip = Build.T("Kulübünün ülkesi için süresiz çalışma izni (Ctrl+Z geri alır)", "A work permit for his club's country, without an end date (Ctrl+Z undoes)"),
+					Padding = new Thickness(9, 4, 9, 4),
+					Margin = new Thickness(0, 0, 6, 0),
+					IsEnabled = canWrite
+				};
+				permit.Click += (_, _) => PlanConfirm.Run(Window.GetWindow(this), _data, () => WorkPermit.Plan(_data, Address), _nav);
+				panel.Children.Add(permit);
+			}
 
 			// Role highlight picker (FM-style key/secondary attribute highlighting)
 			var roleItems = new List<KeyValuePair<string, string>> { new("", Build.T("Rol vurgusu: Kapalı", "Role highlight: Off")) };

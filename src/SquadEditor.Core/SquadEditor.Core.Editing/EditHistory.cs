@@ -78,6 +78,12 @@ public sealed class EditHistory
 		}
 	}
 
+	/// <summary>Writes nothing, but the open batch is only undone while these bytes are still there.</summary>
+	public void Watch(ulong address, byte[] bytes, EditInfo info)
+	{
+		_entries.Add(new EditRecord(address, bytes, bytes, info, _openBatch ?? throw new InvalidOperationException("No open batch."), DateTime.Now, Guarded: true));
+	}
+
 	public EditBatch? UndoLast(IMemory memory)
 	{
 		if (_entries.Count == 0)

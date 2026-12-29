@@ -316,6 +316,63 @@ Test("refus : aucune place, déjà inscrit, pas inscrit, joueur parti entre-temp
 	Refused(g, "in the meantime", () => Registration.Register(g.Data, g.Row("Ben"), Squad(g, 5)));
 });
 
+Console.WriteLine("Permis de travail");
+MovePlan Permit(FakeGame g, string player) => WorkPermit.Plan(g.Data, g.Players[player]);
+void Tie(FakeGame g, string player, string nation, byte kind)
+{
+	ulong header = g.Memory.ReadPointer(g.Players[player] + 0x300), begin = g.Memory.ReadPointer(header);
+	g.Memory.Put(begin, g.Nations[nation], (ushort)500, (byte)8, kind, (byte)0, (byte)255, (byte)0, (byte)255);
+	g.Memory.Put(header + 8, begin + 16);
+}
+Test("donner un permis réutilise celui, inutile, du joueur le plus faible", g => Do(g, () => Apply(g, Permit(g, "Ada")), () =>
+{
+	Same("Ada:England Cal:Denmark Dan:England Gus:England Hal:England*", g.PermitList(), "liste des permis");
+	Same("Ada Cal Dan Gus Hal", g.PermitFlags(), "joueurs avec un permis");
+	ulong permit = g.Memory.ReadPointer(g.Memory.ReadPointer(g.Permits));
+	Same("8813000000000000EB0701006C070000", Convert.ToHexString(g.Memory.ReadBytes(permit + 8, 16)), "fiche du permis");
+	Same((0x15, 0x11), (g.Memory.Read<byte>(g.Players["Ada"] + 0x2A0), g.Memory.Read<byte>(g.Players["Fay"] + 0x2A0)), "les autres réglages du joueur");
+	Refused(g, "already has", () => Permit(g, "Ada"));
+}));
+Test("le permis change de place vers la fin de la liste", g => Do(g, () => Apply(g, Permit(g, "Ian")), () =>
+	Same("Cal:Denmark Dan:England Gus:England Hal:England* Ian:Denmark", g.PermitList(), "liste des permis")));
+Test("son permis pour un autre pays est refait, celui des autres reste", g => Do(g, () => Apply(g, Permit(g, "Cal")), () =>
+{
+	Same("Cal:England Dan:England Fay:England Gus:England Hal:England*", g.PermitList(), "liste des permis");
+	Same("Cal Dan Fay Gus Hal", g.PermitFlags(), "joueurs avec un permis");
+}));
+Test("refus : déjà un permis, chez lui, dispensé, pays sans permis, joueur libre", g =>
+{
+	Refused(g, "already has", () => Permit(g, "Dan"));
+	Refused(g, "needs no work permit", () => Permit(g, "Ben"));
+	Refused(g, "needs no work permit", () => Permit(g, "Hal"));
+	Refused(g, "needs no work permit", () => Permit(g, "Max"));
+	Same(true, WorkPermit.IsAsked(g.Memory, g.Players["Eli"]), "Eli en a besoin");
+	Tie(g, "Eli", "Scotland", 9);
+	Refused(g, "needs no work permit", () => Permit(g, "Eli"));
+	Tie(g, "Ada", "England", 109);
+	Refused(g, "needs no work permit", () => Permit(g, "Ada"));
+});
+Test("refus : aucun permis inutile, ou liste du jeu abîmée", g =>
+{
+	g.Memory.Put(g.Players["Fay"] + 0x130, g.Teams["Alpha"]);
+	g.Memory.Put(g.Players["Gus"] + 0x130, g.Teams["Gamma"]);
+	Refused(g, "no unneeded permit", () => Permit(g, "Ada"));
+	ulong first = g.Memory.ReadPointer(g.Memory.ReadPointer(g.Permits));
+	g.Memory.Put(first + 8, 9999u);
+	Refused(g, "was not found", () => Permit(g, "Ada"));
+});
+Test("si le jeu a déplacé sa liste, ni écriture ni annulation", g =>
+{
+	MovePlan plan = Permit(g, "Ada");
+	ulong list = g.Memory.ReadPointer(g.Permits), copy = g.Memory.Alloc(56);
+	g.Memory.Put(copy, g.Memory.ReadBytes(list, 40));
+	g.Memory.Put(g.Permits, copy, copy + 40, copy + 56);
+	Refused(g, "in the meantime", () => Apply(g, plan));
+	Apply(g, Permit(g, "Ada"));
+	g.Memory.Put(g.Permits, list, list + 40, list + 56);
+	Refused(g, "changed this data", () => g.Data.Session.History.UndoLast(g.Memory));
+});
+
 Console.WriteLine();
 Console.WriteLine(failed == 0 ? $"Tout est bon : {passed} tests réussis." : $"ATTENTION : {failed} test(s) raté(s), {passed} réussi(s).");
 return failed == 0 ? 0 : 1;

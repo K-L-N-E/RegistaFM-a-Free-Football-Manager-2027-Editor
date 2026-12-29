@@ -106,6 +106,7 @@ public sealed class FakeMemory : IMemory
 /// a wrong offset in the editor or in fm27.json then fails a test.
 /// Alpha: first team Ada (captain), Ben (vice), Cal, Dan, Leo (on loan from Gamma), 5 of 6 places; reserves Cal, Eli, 2 of 4.
 /// Beta: Fay, Gus, Hal, full. Gamma: Ian, Jon, Leo, 3 of 8. Delta, a women's club: Kim. Max is a free agent.
+/// Alpha is in England, Gamma in Denmark, the others in Spain. Everyone is Spanish but Ben, who is English.
 /// </summary>
 public sealed class FakeGame
 {
@@ -115,6 +116,8 @@ public sealed class FakeGame
 	public Dictionary<string, ulong> Players { get; } = new();
 	public Dictionary<string, ulong> Clubs { get; } = new();
 	public Dictionary<string, ulong> Teams { get; } = new();
+	public Dictionary<string, ulong> Nations { get; } = new();
+	public ulong Permits { get; }
 	public ulong AlphaSelection { get; }
 	public ulong BetaSelection { get; }
 	public Pool Contracts { get; }
@@ -167,10 +170,18 @@ public sealed class FakeGame
 		}
 		AddType(".?AVLOAN_CONTRACT@db@@");
 		AddType(".?AVPREPARED_TACTICS_CREATOR_ARRAY@simatch@@");
+		AddType(".?AVTRANSFER_MANAGER@@");
 		Contracts = new Pool(Memory, FakeMemory.ModuleData + 0x100, 0xC8, 16);
 		Loans = new Pool(Memory, FakeMemory.ModuleData + 0x200, 0x100, 4);
 		Records = new Pool(Memory, FakeMemory.ModuleData + 0x300, 0x20, 4);
 
+		foreach (var (name, uid) in new[] { ("England", 765u), ("Scotland", 793u), ("Denmark", 764u), ("Spain", 796u) })
+		{
+			ulong nation = Nations[name] = Memory.Alloc(0x300);
+			Memory.Put(nation, _vtables[".?AVNATION@db@@"]);
+			Memory.Put(nation + 0x0C, uid);
+			Memory.Put(nation + 0x18, Text(name));
+		}
 		foreach (string club in new[] { "Alpha", "Beta", "Gamma", "Delta" })
 		{
 			AddClub(club);
@@ -200,6 +211,9 @@ public sealed class FakeGame
 
 		AlphaSelection = AddSelection("Ada", "Ben", "Cal", "Dan");
 		BetaSelection = AddSelection("Ada", "Fay", "Gus", "Hal");
+		Permits = Memory.Alloc(0x800) + 0x718;
+		Memory.Put(Permits - 0x718, _vtables[".?AVTRANSFER_MANAGER@@"]);
+		SetPermits(("Cal", "Denmark", false), ("Dan", "England", false), ("Fay", "England", false), ("Gus", "England", false), ("Hal", "England", true));
 		Contracts.Close();
 		Loans.Close();
 		Records.Close();
@@ -227,6 +241,36 @@ public sealed class FakeGame
 	}
 
 	public string AllLists() => string.Join(" | ", Teams.Keys.Select(List));
+
+	/// <summary>The game's list of permits, checked: "Cal:Denmark Dan:England", with * for those that hold for a year.</summary>
+	public string PermitList()
+	{
+		ulong begin = Memory.ReadPointer(Permits), end = Memory.ReadPointer(Permits + 8);
+		var rows = Players.ToDictionary(p => Memory.Read<uint>(p.Value + 0x290), p => p.Key);
+		var found = Enumerable.Range(0, (int)(end - begin) / 8).Select(i => Memory.ReadPointer(begin + (ulong)i * 8)).Select(p => (At: p, Row: Memory.Read<uint>(p + 8))).ToList();
+		if (!found.SequenceEqual(found.OrderBy(p => p.Row)) || found.Select(p => p.At).Distinct().Count() != found.Count)
+		{
+			throw new Exception("liste des permis abîmée");
+		}
+		return string.Join(" ", found.Select(p => $"{rows[p.Row]}:{Nations.Single(n => n.Value == Memory.ReadPointer(p.At)).Key}{(Memory.Read<byte>(p.At + 0x16) == 1 ? "*" : "")}"));
+	}
+
+	/// <summary>The players whose own flag says they have a permit.</summary>
+	public string PermitFlags() => string.Join(" ", Players.Where(p => (Memory.Read<byte>(p.Value + 0x2A0) & 4) != 0).Select(p => p.Key));
+
+	private void SetPermits(params (string Player, string Nation, bool Year)[] permits)
+	{
+		ulong list = Memory.Alloc((permits.Length + 2) * 8);
+		for (int i = 0; i < permits.Length; i++)
+		{
+			var (player, nation, year) = permits[i];
+			ulong at = Memory.Alloc(0x18);
+			Memory.Put(at, Nations[nation], Memory.Read<uint>(Players[player] + 0x290), (ushort)12, (ushort)3, (ushort)2026, year ? Today.AddDays(-30) : new DateTime(1900, 1, 1), (byte)(year ? 1 : 0), (byte)0);
+			Memory.Put(list + (ulong)i * 8, at);
+			Memory.Put(Players[player] + 0x2A0, (byte)0x15);
+		}
+		Memory.Put(Permits, list, list + (ulong)permits.Length * 8, list + (ulong)(permits.Length + 2) * 8);
+	}
 
 	private void AddType(string name, uint colOffset = 0)
 	{
@@ -266,6 +310,7 @@ public sealed class FakeGame
 		Memory.Put(club + 0x18, list, list + (ulong)teams.Length * 8, list + (ulong)teams.Length * 8);
 		Memory.Put(club + 0xB9, (byte)(name == "Delta" ? 1 : 0));
 		Memory.Put(club + 0xC8, Text(name));
+		Memory.Put(club + 0xE8, Nations[name == "Alpha" ? "England" : name == "Gamma" ? "Denmark" : "Spain"]);
 		Memory.Put(club + 0x150, finance);
 		Memory.Put(finance + 0x0C, 50_000_000);
 		Memory.Put(finance + 0x7C4, 30_000_000, 30_000_000);
@@ -283,7 +328,9 @@ public sealed class FakeGame
 		Memory.Put(player + 0x200, Today);
 		Memory.Put(player + 0x264, (ushort)(120 + index), (ushort)(150 + index));
 		Memory.Put(player + 0x290, 5000 + index, 90000 + index);
+		Memory.Put(player + 0x2A0, (byte)0x11);
 		Memory.Put(player + 0x2D8, first, last);
+		Memory.Put(player + 0x2F0, Nations[name == "Ben" ? "England" : "Spain"]);
 		Memory.Put(relations, entries, entries, entries + 48);
 		Memory.Put(player + 0x300, relations);
 		Memory.Put(player + 0x310, new DateTime(2000, 1, 1));

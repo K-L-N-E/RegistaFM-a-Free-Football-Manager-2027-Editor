@@ -1343,5 +1343,17 @@
   "Prize per win": "Prime par victoire",
   "Prize per draw": "Prime par match nul",
   "Prize per loss": "Prime par défaite",
-  "Prize for place {0}": "Prime pour la place {0}"
+  "Prize for place {0}": "Prime pour la place {0}",
+  "🛂 Give a work permit": "🛂 Donner un permis de travail",
+  "A work permit for his club's country, without an end date (Ctrl+Z undoes)": "Un permis de travail pour le pays de son club, sans date de fin (Ctrl+Z pour annuler)",
+  "This player needs no work permit at his club.": "Ce joueur n'a pas besoin de permis de travail dans son club.",
+  "The player already has a work permit for this country.": "Le joueur a déjà un permis de travail pour ce pays.",
+  "Work permit": "Permis de travail",
+  "A work permit for {0}, without an end date.": "Un permis de travail pour ce pays : {0}, sans date de fin.",
+  "It replaces the one he had for another country.": "Il remplace celui qu'il avait pour un autre pays.",
+  "It uses the permit {0} ({1}) no longer needs; he would need a new one to come back.": "Il réutilise le permis dont {0} ({1}) n'a plus besoin ; il lui en faudrait un nouveau pour revenir.",
+  "Europeans need none in {0}.": "Les Européens n'en ont pas besoin dans ce pays : {0}.",
+  "{0}: work permit ({1}).": "{0} : permis de travail ({1}).",
+  "The game has no unneeded permit to use; nothing was written.": "Il n'y a aucun permis inutile à réutiliser dans le jeu ; rien n'a été écrit.",
+  "The game's list of work permits was not found; nothing was written.": "La liste des permis de travail du jeu est introuvable ; rien n'a été écrit."
 }

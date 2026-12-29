@@ -6,8 +6,8 @@ using SquadEditor.Core.Memory;
 
 namespace SquadEditor.App.Ui;
 
-/// <summary>One write an action plans: where, the bytes it expects there now, the bytes it leaves.</summary>
-public sealed record PlannedWrite(ulong Address, byte[] Expected, byte[] Bytes, string Field, string OldText = "", string NewText = "");
+/// <summary>One write an action plans: where, the bytes it expects there now, the bytes it leaves. With Watch, only a check: undo needs them unchanged too.</summary>
+public sealed record PlannedWrite(ulong Address, byte[] Expected, byte[] Bytes, string Field, string OldText = "", string NewText = "", bool Watch = false);
 
 /// <summary>
 /// Writes for actions that change several places at once (renames, moves). A plan is read
@@ -38,6 +38,11 @@ public static class GameWrite
 		{
 			foreach (PlannedWrite w in writes)
 			{
+				if (w.Watch)
+				{
+					history.Watch(w.Address, w.Expected, new EditInfo(label, w.Field, w.OldText, w.NewText));
+					continue;
+				}
 				history.Apply(data.Memory, w.Address, w.Bytes, new EditInfo(label, w.Field, w.OldText, w.NewText), guarded: true);
 				byte[] back = data.Memory.ReadBytes(w.Address, w.Bytes.Length);
 				if (!back.AsSpan().SequenceEqual(w.Bytes))
