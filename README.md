@@ -36,6 +36,9 @@
 - Search everything with **Ctrl+F**, accents ignored, and filter by position, age, ability and more.
 - 12 languages (the newest texts may still show in English in some of them), dark and light themes, and money in £, €, $ or ₺.
 - Logos and faces come from the graphics packs you already use in the game.
+- Club, player and staff pages take the club's own colours.
+
+![The top of seven club pages, each in its club's colours](docs/images/club-colours-en.png)
 
 ![A player's contract page, with bonuses and clauses](docs/images/contract-en.png)
 
