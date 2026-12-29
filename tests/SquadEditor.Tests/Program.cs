@@ -649,7 +649,7 @@ Test("la couleur du club pour la barre du haut", g =>
 	Same("#FF1E2021", Band(0xFFFAFAFA, 0xFF1E2021), "Juventus : fond noir gardé");
 	Same("#FF6B5A00", Band(0xFF000000, 0xFFFFD900), "Dortmund : jaune assombri");
 	Same("bleu", Band(0xFFFAFAFA, 0x009E2530), "couleur illisible");
-	Same("oui non non", string.Join(" ", new[] { 0xFF9E2530, 0xFF6B5A00, 0xFF7427C2 }.Select(c => ClubBand.IsRed(System.Windows.Media.Color.FromRgb((byte)(c >> 16), (byte)(c >> 8), (byte)c)) ? "oui" : "non")), "rouge : Lille oui, Dortmund et Fiorentina non");
+	Same("oui oui non non non", string.Join(" ", new[] { 0xFF9E2530, 0xFF7427C2, 0xFF6B5A00, 0xFF001489, 0xFF1E2021 }.Select(c => ClubBand.HidesRed(System.Windows.Media.Color.FromRgb((byte)(c >> 16), (byte)(c >> 8), (byte)c)) ? "oui" : "non")), "chiffres rouges illisibles : Lille et Fiorentina oui, Dortmund, Chelsea et Juventus non");
 	Same("bleu", ClubBand.Read(g.Memory, 0)?.ToString() ?? "bleu", "sans club");
 });
 

@@ -48,7 +48,7 @@ public sealed class ClubBand
 				header.BorderThickness = new Thickness(2);
 			}
 		}
-		else if (IsRed(_main))
+		else if (HidesRed(_main))
 		{
 			Recolour(pills, b => Colors.IsRed(b) ? Brushes.White : b);
 		}
@@ -109,5 +109,6 @@ public sealed class ClubBand
 
 	private static bool IsWhite(Color c) => IsGrey(c) && Theme.Luminance(c) >= 0.7;
 
-	public static bool IsRed(Color c) => c.R > 2 * c.G && c.R > 2 * c.B;
+	/// <summary>Red and purple bands, on which red figures cannot be read.</summary>
+	public static bool HidesRed(Color c) => c.R > 2 * c.G && 2 * c.R > c.B;
 }
