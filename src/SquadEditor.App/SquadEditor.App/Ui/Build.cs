@@ -353,7 +353,7 @@ public static class Build
 	}
 
 	/// <summary>The coloured band at the top of a page.</summary>
-	public static Border Header(FrameworkElement avatar, string title, UIElement subtitle, UIElement? subtitle2, IEnumerable<UIElement> pills, UIElement? avatarLeft = null, UIElement? avatarRight = null)
+	public static Border Header(FrameworkElement avatar, string title, UIElement subtitle, UIElement? subtitle2, IEnumerable<UIElement> pills, UIElement? avatarLeft = null, UIElement? avatarRight = null, ClubBand? band = null)
 	{
 		var grid = new Grid { Margin = new Thickness(20, 12, 20, 12) };
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -403,7 +403,9 @@ public static class Build
 		}
 		Grid.SetColumn(pillPanel, avatarRight != null ? 4 : 3);
 		grid.Children.Add(pillPanel);
-		return new Border { Background = Res("HeaderBrush"), Child = grid };
+		var header = new Border { Background = Res("HeaderBrush"), Child = grid };
+		band?.Paint(header, texts, pillPanel, avatarLeft);
+		return header;
 	}
 
 	/// <summary>Left menu + content area. Returns the menu so pages can add sections.</summary>

@@ -633,6 +633,25 @@ Test("le montant d'une prime de compétition", g =>
 	Refused(g, "changed in the meantime", () => ContractClauses.UpdateCompetitionBonus(g.Data, g.Players["Ada"], old, "1", "Ada"));
 	Refused(g, "valid number", () => ContractClauses.UpdateCompetitionBonus(g.Data, g.Players["Ada"], Bonuses()[0], "", "Ada"));
 });
+Test("la couleur du club pour la barre du haut", g =>
+{
+	ulong club = g.Memory.Alloc(0x100), colours = g.Memory.Alloc(0x100);
+	string Band(uint text, uint background)
+	{
+		g.Memory.Put(colours + 0xA0, text, 0u, background);
+		return ClubBand.Read(g.Memory, club)?.ToString() ?? "bleu";
+	}
+	Same("bleu", Band(0xFFFAFAFA, 0xFF9E2530), "club sans couleurs");
+	g.Memory.Put(club + 0xB0, colours);
+	Same("#FF9E2530", Band(0xFFFAFAFA, 0xFF9E2530), "Lille : la couleur de fond");
+	Same("#FFFFFFFF", Band(0xFF17285C, 0xFFFFFFFF), "Tottenham : le blanc est gardé");
+	Same("#FF17285C", Band(0xFF17285C, 0xFFB0B0B0), "fond gris, donc la couleur du texte");
+	Same("#FF1E2021", Band(0xFFFAFAFA, 0xFF1E2021), "Juventus : fond noir gardé");
+	Same("#FF6B5A00", Band(0xFF000000, 0xFFFFD900), "Dortmund : jaune assombri");
+	Same("bleu", Band(0xFFFAFAFA, 0x009E2530), "couleur illisible");
+	Same("oui non non", string.Join(" ", new[] { 0xFF9E2530, 0xFF6B5A00, 0xFF7427C2 }.Select(c => ClubBand.IsRed(System.Windows.Media.Color.FromRgb((byte)(c >> 16), (byte)(c >> 8), (byte)c)) ? "oui" : "non")), "rouge : Lille oui, Dortmund et Fiorentina non");
+	Same("bleu", ClubBand.Read(g.Memory, 0)?.ToString() ?? "bleu", "sans club");
+});
 
 Console.WriteLine();
 Console.WriteLine(failed == 0 ? $"Tout est bon : {passed} tests réussis." : $"ATTENTION : {failed} test(s) raté(s), {passed} réussi(s).");

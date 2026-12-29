@@ -133,7 +133,7 @@ public sealed class ClubPage : UserControl, IPage
 		{
 			pills.Add(Build.Pill(Money.Format(budget.Number, false), Build.T("Transfer bütçesi", "Transfer budget")));
 		}
-		return Build.Header(Build.Avatar(Icon, _club.Name, 74, round: false), _club.Name, line1, line2, pills);
+		return Build.Header(Build.Avatar(Icon, _club.Name, 74, round: false), _club.Name, line1, line2, pills, band: ClubBand.Of(_data.Memory, _club.Address));
 	}
 
 	private void OpenLeague()
@@ -1211,7 +1211,7 @@ public sealed class StaffPage : UserControl, IPage
 		{
 			pills.Add(Build.Pill(Dates.Show(Row.ContractEnd), Build.T("Sözleşme bitişi", "Contract ends")));
 		}
-		return Build.Header(Build.Avatar(Icon, Row.Name, 74, round: true), Row.Name, line1, line2, pills);
+		return Build.Header(Build.Avatar(Icon, Row.Name, 74, round: true), Row.Name, line1, line2, pills, band: ClubBand.Of(_data.Memory, Row.ClubAddress));
 	}
 
 	private void RebuildHeader()

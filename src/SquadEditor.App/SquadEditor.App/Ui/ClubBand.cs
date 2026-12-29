@@ -1,0 +1,113 @@
+using System;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Media;
+using SquadEditor.Core.Memory;
+
+namespace SquadEditor.App.Ui;
+
+/// <summary>
+/// The page header in the club's colour. The club (+0xB0) points to its colours, each stored as B, G, R, 0xFF:
+/// the text colour at +0xA0 and the background colour at +0xA8.
+/// </summary>
+public sealed class ClubBand
+{
+	private readonly Color _main, _second;
+
+	private ClubBand(Color main, Color second) => (_main, _second) = (main, second);
+
+	/// <summary>The band of this club, or null (the usual header) when there is no club or no readable colour.</summary>
+	public static ClubBand? Of(IMemory memory, ulong club) =>
+		Read(memory, club) is { } main ? new ClubBand(main, Stored(memory, club)!.Value.Text) : null;
+
+	public void Paint(Border header, UIElement texts, UIElement pills, UIElement? arrows)
+	{
+		bool white = IsWhite(_main);
+		// On the dark themes the white is softened: a pure one dazzles.
+		(double start, double middle, double end) = !white ? (1, 0.68, 0.4) : Colors.IsLight ? (1, 0.97, 0.9) : (0.94, 0.9, 0.82);
+		var brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 1) };
+		brush.GradientStops.Add(new GradientStop(Darker(_main, start), 0));
+		brush.GradientStops.Add(new GradientStop(Darker(_main, middle), 0.55));
+		brush.GradientStops.Add(new GradientStop(Darker(_main, end), 1));
+		brush.Freeze();
+		header.Background = brush;
+		if (white)
+		{
+			Recolour(texts, Colors.OnLight);
+			Recolour(pills, Colors.OnLight);
+			if (arrows != null)
+			{
+				Recolour(arrows, Colors.OnLight);
+			}
+			if (Colors.IsLight)
+			{
+				// On the light theme the page is white too: the club's other colour outlines the band.
+				header.BorderBrush = Theme.Luminance(_second) < 0.5 ? new SolidColorBrush(_second) : Build.Res("Muted");
+				header.BorderThickness = new Thickness(2);
+			}
+		}
+		else if (IsRed(_main))
+		{
+			Recolour(pills, b => Colors.IsRed(b) ? Brushes.White : b);
+		}
+	}
+
+	private static void Recolour(DependencyObject element, Func<Brush?, Brush?> change)
+	{
+		switch (element)
+		{
+			case TextBlock t: t.Foreground = change(t.Foreground); break;
+			case TextElement t: t.Foreground = change(t.Foreground); break;
+			case Control c: c.Foreground = change(c.Foreground); break;
+			case Border b: (b.Background, b.BorderBrush) = (change(b.Background), change(b.BorderBrush)); break;
+		}
+		foreach (DependencyObject child in LogicalTreeHelper.GetChildren(element).OfType<DependencyObject>())
+		{
+			Recolour(child, change);
+		}
+	}
+
+	/// <summary>The club's main colour: white as it is, any other dark enough for the white text on it.</summary>
+	public static Color? Read(IMemory memory, ulong club)
+	{
+		if (Stored(memory, club) is not var (text, c))
+		{
+			return null;
+		}
+		if (IsWhite(c))
+		{
+			return c;
+		}
+		// A grey background says nothing about the club: its text colour does.
+		if (IsGrey(c) && Theme.Luminance(c) >= 0.2)
+		{
+			c = text;
+		}
+		while (Theme.Luminance(c) > 0.11)
+		{
+			c = Darker(c, 0.97);
+		}
+		return c;
+	}
+
+	private static (Color Text, Color Background)? Stored(IMemory memory, ulong club)
+	{
+		Span<byte> pointer = stackalloc byte[8], b = stackalloc byte[12];
+		if (club == 0 || !memory.TryRead(club + 0xB0, pointer) || BitConverter.ToUInt64(pointer) is not (> 0 and var colours)
+			|| !memory.TryRead(colours + 0xA0, b) || b[3] != 0xFF || b[11] != 0xFF)
+		{
+			return null;
+		}
+		return (Color.FromRgb(b[2], b[1], b[0]), Color.FromRgb(b[10], b[9], b[8]));
+	}
+
+	private static Color Darker(Color c, double by) => Color.FromRgb((byte)(c.R * by), (byte)(c.G * by), (byte)(c.B * by));
+
+	private static bool IsGrey(Color c) => Math.Max(c.R, Math.Max(c.G, c.B)) - Math.Min(c.R, Math.Min(c.G, c.B)) < 38;
+
+	private static bool IsWhite(Color c) => IsGrey(c) && Theme.Luminance(c) >= 0.7;
+
+	public static bool IsRed(Color c) => c.R > 2 * c.G && c.R > 2 * c.B;
+}

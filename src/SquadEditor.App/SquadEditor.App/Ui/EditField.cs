@@ -214,6 +214,8 @@ public static class Colors
 	// Red, orange, yellow, green, teal: bright for dark backgrounds, deep for light ones.
 	private static readonly Brush[] Bright = { Make(0xF2, 0x6D, 0x6D), Make(0xF5, 0x9E, 0x4B), Make(0xE9, 0xD2, 0x5A), Make(0x7F, 0xDB, 0x6A), Make(0x3D, 0xD6, 0xC0) };
 	private static readonly Brush[] Deep = { Make(0xB9, 0x20, 0x26), Make(0xA6, 0x4B, 0x05), Make(0x7A, 0x60, 0x00), Make(0x1F, 0x6F, 0x14), Make(0x06, 0x6E, 0x60) };
+	// The boxes of a white band are grey: orange and yellow must be darker there than on a white page.
+	private static readonly Brush[] OnWhiteBand = { Deep[0], Make(0x9C, 0x46, 0x04), Make(0x70, 0x58, 0x00), Deep[3], Deep[4] };
 	private static Brush[] _scale = Bright;
 
 	public static Brush Text { get; private set; } = LightText;
@@ -242,6 +244,17 @@ public static class Colors
 			: brush == Build.Res("Muted") ? DarkMuted
 			: brush == Build.Res("CardHover") ? DarkHover
 			: brush == Build.Res("Text") ? LightText : brush;
+	}
+
+	public static bool IsLight => _scale == Deep;
+
+	public static bool IsRed(Brush? brush) => brush == Bright[0] || brush == Build.Res("Danger");
+
+	/// <summary>The dark tone of a header colour, for the white band of a white club.</summary>
+	public static Brush? OnLight(Brush? brush)
+	{
+		int i = IsRed(brush) ? 0 : Array.IndexOf(Bright, brush);
+		return i >= 0 ? OnWhiteBand[i] : brush is SolidColorBrush { Color: var c } ? new SolidColorBrush(Color.FromArgb(c.A, 0x11, 0x18, 0x27)) : brush;
 	}
 
 	private static Brush Make(byte r, byte g, byte b) => Freeze(new SolidColorBrush(Color.FromRgb(r, g, b)));
