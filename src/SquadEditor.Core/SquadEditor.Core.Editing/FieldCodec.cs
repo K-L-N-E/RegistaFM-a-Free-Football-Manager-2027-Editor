@@ -236,7 +236,7 @@ public static class FieldCodec
 	{
 		if (value < field.Min || value > field.Max)
 		{
-			throw new FormatException(CoreText.Get("FieldRange", Describe(field.Min), Describe(field.Max)));
+			throw new FormatException(CoreText.Get("FieldRange", field.Name, Describe(field.Min), Describe(field.Max)));
 		}
 	}
 

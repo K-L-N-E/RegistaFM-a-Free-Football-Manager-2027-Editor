@@ -109,7 +109,7 @@ foreach (string entity in new[] { "Player", "Club" })
 			Do(g, () => g.Data.Session.WriteField(target, f, value, "essai"), () => Same(value, g.Data.Session.ReadField(target, f), f.Name));
 			if (f.Max is { } max && f.Options.Count == 0)
 			{
-				Refused(g, "", () => g.Data.Session.WriteField(target, f, (max + 1).ToString(CultureInfo.InvariantCulture)));
+				Refused(g, "must be within", () => g.Data.Session.WriteField(target, f, (max + 1).ToString(CultureInfo.InvariantCulture)));
 			}
 			count++;
 		}
