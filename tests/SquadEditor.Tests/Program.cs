@@ -562,6 +562,12 @@ Test("chaque rôle a sa propre abréviation dans chaque langue", _ =>
 		}
 		Loc.Instance.SetLanguage("fr");
 		Same("AtA APr AtP GB inconnu", string.Join(" ", new[] { "AF", "PF", "TF", "GK", "inconnu" }.Select(ScoutRating.Short)), "français");
+		foreach (var (code, expected) in new[] { ("es", "POR DFC DA"), ("it", "POR DC PAv"), ("pl", "BR OŚ WN"), ("ru", "ВР ЦЗ ВФ"), ("nl", "GK CD AF"), ("tr", "GK CD AF"), ("ja", "GK CD AF"), ("ko", "GK CD AF") })
+		{
+			// As the game does for positions: its own in the first four, English in the others.
+			Loc.Instance.SetLanguage(code);
+			Same(expected, string.Join(" ", new[] { "GK", "CD", "AF" }.Select(ScoutRating.Short)), code);
+		}
 	}
 	finally
 	{
