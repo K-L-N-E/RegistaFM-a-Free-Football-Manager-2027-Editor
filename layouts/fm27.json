@@ -3505,7 +3505,12 @@
       "Versatility": "Versatilidad",
       "Natural Fitness": "Recuperación física",
       "Composure": "Serenidad",
-      "Concentration": "Concentración"
+      "Concentration": "Concentración",
+      "B Team Regular": "Titular del equipo B",
+      "Continental Cup Goalkeeper": "Portero de copa continental",
+      "Domestic Cup Goalkeeper": "Portero de copa nacional",
+      "Playing Time Happiness": "Satisfacción con el tiempo de juego",
+      "Previous Squad Status": "Rol anterior en la plantilla"
     },
     "pt": {
       "Players": "Jogadores",
@@ -3789,7 +3794,12 @@
       "Versatility": "Versatilidade",
       "Natural Fitness": "Aptidão Física Natural",
       "Composure": "Compostura",
-      "Concentration": "Concentração"
+      "Concentration": "Concentração",
+      "B Team Regular": "Titular da Equipa B",
+      "Continental Cup Goalkeeper": "Guarda-Redes da Taça Continental",
+      "Domestic Cup Goalkeeper": "Guarda-Redes da Taça Nacional",
+      "Playing Time Happiness": "Satisfação com o Tempo de Jogo",
+      "Previous Squad Status": "Estatuto Anterior no Plantel"
     },
     "fr": {
       "Players": "Joueurs",
@@ -4362,7 +4372,12 @@
       "Versatility": "Vielseitigkeit",
       "Natural Fitness": "Grundfitness",
       "Composure": "Nervenstärke",
-      "Concentration": "Konzentration"
+      "Concentration": "Konzentration",
+      "B Team Regular": "Stammspieler der B-Mannschaft",
+      "Continental Cup Goalkeeper": "Torwart im kontinentalen Pokal",
+      "Domestic Cup Goalkeeper": "Torwart im nationalen Pokal",
+      "Playing Time Happiness": "Zufriedenheit mit der Spielzeit",
+      "Previous Squad Status": "Früherer Kaderstatus"
     },
     "it": {
       "Players": "Giocatori",
@@ -4646,7 +4661,12 @@
       "Versatility": "Versatilità",
       "Natural Fitness": "Integrità fisica",
       "Composure": "Freddezza",
-      "Concentration": "Concentrazione"
+      "Concentration": "Concentrazione",
+      "B Team Regular": "Titolare della squadra B",
+      "Continental Cup Goalkeeper": "Portiere di coppa continentale",
+      "Domestic Cup Goalkeeper": "Portiere di coppa nazionale",
+      "Playing Time Happiness": "Soddisfazione per il tempo di gioco",
+      "Previous Squad Status": "Stato precedente in rosa"
     },
     "nl": {
       "Players": "Spelers",
@@ -4930,7 +4950,12 @@
       "Versatility": "Veelzijdigheid",
       "Natural Fitness": "Natuurlijke fitheid",
       "Composure": "Kalmte",
-      "Concentration": "Concentratie"
+      "Concentration": "Concentratie",
+      "B Team Regular": "Basisspeler B-team",
+      "Continental Cup Goalkeeper": "Doelman continentale beker",
+      "Domestic Cup Goalkeeper": "Doelman nationale beker",
+      "Playing Time Happiness": "Tevredenheid over speeltijd",
+      "Previous Squad Status": "Vorige selectiestatus"
     },
     "pl": {
       "Players": "Zawodnicy",
@@ -5214,7 +5239,12 @@
       "Versatility": "Wszechstronność",
       "Natural Fitness": "Sprawność",
       "Composure": "Opanowanie",
-      "Concentration": "Koncentracja"
+      "Concentration": "Koncentracja",
+      "B Team Regular": "Podstawowy zawodnik drużyny B",
+      "Continental Cup Goalkeeper": "Bramkarz na puchar kontynentalny",
+      "Domestic Cup Goalkeeper": "Bramkarz na puchar krajowy",
+      "Playing Time Happiness": "Zadowolenie z czasu gry",
+      "Previous Squad Status": "Poprzedni status w zespole"
     },
     "ru": {
       "Players": "Игроки",
@@ -5498,7 +5528,12 @@
       "Versatility": "Универсализм",
       "Natural Fitness": "Природные данные",
       "Composure": "Самообладание",
-      "Concentration": "Концентрация"
+      "Concentration": "Концентрация",
+      "B Team Regular": "Игрок основы команды B",
+      "Continental Cup Goalkeeper": "Вратарь на континентальный кубок",
+      "Domestic Cup Goalkeeper": "Вратарь на национальный кубок",
+      "Playing Time Happiness": "Довольство игровым временем",
+      "Previous Squad Status": "Прежний статус в составе"
     },
     "ja": {
       "Players": "選手",
@@ -5782,7 +5817,12 @@
       "Versatility": "汎用性",
       "Natural Fitness": "基礎体力",
       "Composure": "冷静さ",
-      "Concentration": "集中力"
+      "Concentration": "集中力",
+      "B Team Regular": "Bチームのレギュラー",
+      "Continental Cup Goalkeeper": "大陸カップ用GK",
+      "Domestic Cup Goalkeeper": "国内カップ用GK",
+      "Playing Time Happiness": "出場時間への満足度",
+      "Previous Squad Status": "以前のチーム内序列"
     },
     "ko": {
       "Players": "선수",
@@ -6066,7 +6106,12 @@
       "Versatility": "다재다능",
       "Natural Fitness": "타고난 체력",
       "Composure": "침착성",
-      "Concentration": "집중력"
+      "Concentration": "집중력",
+      "B Team Regular": "B팀 주전",
+      "Continental Cup Goalkeeper": "대륙 컵 골키퍼",
+      "Domestic Cup Goalkeeper": "국내 컵 골키퍼",
+      "Playing Time Happiness": "출전 시간 만족도",
+      "Previous Squad Status": "이전 선수단 내 위치"
     }
   }
 }

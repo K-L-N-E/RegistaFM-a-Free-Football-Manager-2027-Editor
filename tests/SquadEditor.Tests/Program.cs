@@ -567,6 +567,26 @@ Test("chaque rôle a sa propre abréviation dans chaque langue", _ =>
 		Loc.Instance.SetLanguage(language);
 	}
 });
+Test("chaque langue a tous les textes, avec les mêmes emplacements", g =>
+{
+	Dictionary<string, string> Texts(string code)
+	{
+		using var stream = typeof(Loc).Assembly.GetManifestResourceStream($"SquadEditor.App.Lang.{code}.json")!;
+		return System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(stream)!;
+	}
+	string Places(string s) => string.Join(" ", System.Text.RegularExpressions.Regex.Matches(s, @"\{\d[^}]*\}").Select(m => m.Value).Order());
+	// Only in the French file: the code no longer shows them.
+	string[] unused = { "Per win", "Per draw", "Per loss", "By final position", "places" };
+	var french = Texts("fr").Keys.Except(unused).ToList();
+	foreach (var (code, _) in Loc.Languages.Where(l => l.Item1 is not ("fr" or "en" or "tr")))
+	{
+		var texts = Texts(code);
+		Same("", string.Join(" | ", french.Where(k => !texts.ContainsKey(k))), code + " : textes manquants");
+		Same("", string.Join(" | ", french.Where(k => k.Contains('{') && Places(k) != Places(texts[k]))), code + " : emplacements");
+		foreach (string field in new[] { "B Team Regular", "Continental Cup Goalkeeper", "Domestic Cup Goalkeeper", "Playing Time Happiness", "Previous Squad Status" })
+			Same(true, g.Data.Layout.Text(code, field) != field, code + " : " + field);
+	}
+});
 IReadOnlyList<ContractClause> Read(FakeGame g) => ContractClauses.Read(g.Memory, g.Players["Ada"]);
 Test("les clauses portent leur vrai nom", g =>
 {
