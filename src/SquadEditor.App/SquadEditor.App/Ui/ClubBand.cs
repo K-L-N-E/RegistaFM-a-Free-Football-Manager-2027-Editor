@@ -20,19 +20,29 @@ public sealed class ClubBand
 
 	/// <summary>The band of this club, or null (the usual header) when there is no club or no readable colour.</summary>
 	public static ClubBand? Of(IMemory memory, ulong club) =>
-		Read(memory, club) is { } main ? new ClubBand(main, Stored(memory, club)!.Value.Text) : null;
+		Read(memory, club) is { } main ? new ClubBand(main, Second(memory, club) ?? main) : null;
 
-	public void Paint(Border header, UIElement texts, UIElement pills, UIElement? arrows)
+	/// <summary>The club's other colour, as it is: its text colour, or its background when the band already took the text's.</summary>
+	public static Color? Second(IMemory memory, ulong club) =>
+		Stored(memory, club) is var (text, background) ? IsGrey(background) && !IsWhite(background) && Theme.Luminance(background) >= 0.2 ? background : text : null;
+
+	public void Paint(Border header, UIElement texts, StackPanel pills, UIElement? arrows)
 	{
 		bool white = IsWhite(_main);
 		// On the dark themes the white is softened: a pure one dazzles.
-		(double start, double middle, double end) = !white ? (1, 0.68, 0.4) : Colors.IsLight ? (1, 0.97, 0.9) : (0.94, 0.9, 0.82);
-		var brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 1) };
-		brush.GradientStops.Add(new GradientStop(Darker(_main, start), 0));
-		brush.GradientStops.Add(new GradientStop(Darker(_main, middle), 0.55));
-		brush.GradientStops.Add(new GradientStop(Darker(_main, end), 1));
-		brush.Freeze();
-		header.Background = brush;
+		Color Soft(Color c) => IsWhite(c) && !Colors.IsLight ? Darker(c, 0.94) : c;
+		header.Background = Frozen(Soft(_main));
+		// The second colour starts after the last figure, so that every text stays on the main one.
+		header.SizeChanged += (_, _) =>
+		{
+			var last = pills.Children.OfType<FrameworkElement>().LastOrDefault();
+			double used = last == null ? 0.5 : Math.Clamp((last.TranslatePoint(new Point(last.ActualWidth, 0), header).X + 12) / header.ActualWidth, 0, 1);
+			var brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
+			brush.GradientStops.Add(new GradientStop(Soft(_main), used));
+			brush.GradientStops.Add(new GradientStop(Soft(_second), used + (1 - used) * 0.75));
+			brush.Freeze();
+			header.Background = brush;
+		};
 		if (white)
 		{
 			Recolour(texts, Colors.OnLight);

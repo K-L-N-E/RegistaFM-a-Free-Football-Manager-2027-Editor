@@ -747,6 +747,15 @@ Test("la couleur du club pour la barre du haut", g =>
 	Same("bleu", Band(0xFFFAFAFA, 0x009E2530), "couleur illisible");
 	Same("oui oui non non non", string.Join(" ", new[] { 0xFF9E2530, 0xFF7427C2, 0xFF6B5A00, 0xFF001489, 0xFF1E2021 }.Select(c => ClubBand.HidesRed(System.Windows.Media.Color.FromRgb((byte)(c >> 16), (byte)(c >> 8), (byte)c)) ? "oui" : "non")), "chiffres rouges illisibles : Lille et Fiorentina oui, Dortmund, Chelsea et Juventus non");
 	Same("bleu", ClubBand.Read(g.Memory, 0)?.ToString() ?? "bleu", "sans club");
+	string Second(uint text, uint background)
+	{
+		g.Memory.Put(colours + 0xA0, text, 0u, background);
+		return ClubBand.Second(g.Memory, club)?.ToString() ?? "aucune";
+	}
+	Same("#FFFAFAFA", Second(0xFFFAFAFA, 0xFF9E2530), "Lille finit en blanc");
+	Same("#FF17285C", Second(0xFF17285C, 0xFFFFFFFF), "Tottenham finit en bleu marine");
+	Same("#FFB0B0B0", Second(0xFF17285C, 0xFFB0B0B0), "barre déjà à la couleur du texte : elle finit sur le fond");
+	Same("aucune", ClubBand.Second(g.Memory, 0)?.ToString() ?? "aucune", "sans club, pas de deuxième couleur");
 });
 Test("la couleur du club pour les onglets et les boutons se lit toujours", _ =>
 {
