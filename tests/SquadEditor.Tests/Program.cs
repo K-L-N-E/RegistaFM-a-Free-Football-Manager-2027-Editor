@@ -397,6 +397,29 @@ foreach (string player in new[] { "Fay", "Ian" })
 		});
 	});
 }
+foreach (var (state, stage) in new[] { (8, "at the contract stage"), (10, "waiting for a work permit"), (18, "to be confirmed") })
+{
+	Test($"avant la signature, étape {state} : affiché, prix et futur contrat modifiables", g =>
+	{
+		g.Memory.Put(g.Offers["Ian"] + 0x8D, (byte)state);
+		PendingDeal deal = Deal(g, "Ian");
+		Same((stage, false), (deal.Stage, deal.IsSigned), "étape");
+		Do(g, () => Apply(g, PendingDeals.PlanFee(g.Data, deal, 7)), () => Same(7L, PendingDeals.Reread(g.Data, deal)!.Fee, "prix"));
+		Same(g.Futures["Ian"].Contract, PendingDeals.Future(g.Data, g.Players["Ian"])!.Contract, "futur contrat");
+		Apply(g, PendingDeals.PlanFee(g.Data, deal, 7));
+		g.Memory.Put(g.Offers["Ian"] + 0x8D, (byte)19);
+		Refused(g, "changed this data", () => g.Data.Session.History.UndoLast(g.Memory));
+	});
+}
+Test("une offre refusée ou abandonnée n'est pas un transfert à venir", g =>
+{
+	foreach (byte state in new byte[] { 2, 3, 15, 16 })
+	{
+		g.Memory.Put(g.Offers["Ian"] + 0x8D, state);
+		Same(1, Deals(g, "Alpha").Count, $"étape {state}");
+		Same<FutureContract?>(null, PendingDeals.Future(g.Data, g.Players["Ian"]), $"futur contrat, étape {state}");
+	}
+});
 Test("prix à 0 accepté, prix impossible refusé", g =>
 {
 	Do(g, () => Apply(g, PendingDeals.PlanFee(g.Data, Deal(g, "Fay"), 0)), () => Same(0u, g.Memory.Read<uint>(g.Offers["Fay"] + 0x58), "prix"));
@@ -508,6 +531,46 @@ Test("ajout refusé : liste illisible, FM refuse la place, ou valeur invalide", 
 	Refused(g, "could be reserved", () => ContractClauses.Add(g.Data, g.Players["Ada"], 0x00, true, "5", "Ada"));
 	g.Memory.Put(g.Contract("Ada") + 0x70, g.Memory.ReadPointer(g.Contract("Ada") + 0x68) + 5);
 	Refused(g, "could not be read", () => ContractClauses.Add(g.Data, g.Players["Ada"], 0x00, true, "5", "Ada"));
+});
+FutureContract Future(FakeGame g, string player) => PendingDeals.Future(g.Data, g.Players[player]) ?? throw new Exception("pas de futur contrat");
+EditField Wage(FakeGame g, FutureContract future) => new(g.Data, future.Holder, g.Data.PlayerDef.Fields.Single(f => f.Name == "Wage"), "Wage")
+{
+	Check = () => { byte[] head = g.Memory.ReadBytes(PendingDeals.Still(g.Data, future).Contract, 0x18); return new PlannedWrite(future.Contract, head, head, "Contract", Watch: true); }
+};
+Test("le futur contrat : seulement pour un transfert encore prévu", g =>
+{
+	Same((g.Futures["Fay"].Contract, "Alpha", true), (Future(g, "Fay").Contract, Future(g, "Fay").Deal.To, Future(g, "Fay").Deal.IsSigned), "signé");
+	Same(false, Future(g, "Ian").Deal.IsSigned, "à confirmer");
+	foreach (string none in new[] { "Ada", "Dan", "Jon" }) Same<FutureContract?>(null, PendingDeals.Future(g.Data, g.Players[none]), none);
+	g.Memory.Put(g.Futures["Fay"].Contract + 0x10, g.Teams["Gamma"]);
+	Same<FutureContract?>(null, PendingDeals.Future(g.Data, g.Players["Fay"]), "contrat d'un autre club");
+	g.Memory.Put(g.Futures["Gus"].Contract + 8, g.Block("Fay"));
+	Same<FutureContract?>(null, PendingDeals.Future(g.Data, g.Players["Gus"]), "contrat d'un autre joueur");
+});
+Test("changer le salaire et les clauses du futur contrat, pas ceux d'aujourd'hui", g =>
+{
+	FutureContract future = Future(g, "Fay");
+	int today = g.Memory.Read<int>(g.Contract("Fay") + 0x20);
+	Do(g, () => Same(true, Wage(g, future).Commit("900", "Fay"), "accepté"), () => Same(900, g.Memory.Read<int>(future.Contract + 0x20), "futur salaire"));
+	Do(g, () => ContractClauses.Add(g.Data, future.Holder, 0x00, true, "5000000", "Fay"), () => Same(5000000, ContractClauses.Read(g.Memory, future.Holder).Single().AmountGbp, "clause"));
+	Wage(g, future).Commit("900", "Fay");
+	ContractClauses.Add(g.Data, future.Holder, 0x00, true, "5000000", "Fay");
+	Same(today, g.Memory.Read<int>(g.Contract("Fay") + 0x20), "salaire actuel");
+	Same(0, ContractClauses.Read(g.Memory, g.Players["Fay"]).Count, "clauses actuelles");
+});
+Test("le futur contrat une fois le joueur arrivé : ni écriture ni annulation", g =>
+{
+	FutureContract future = Future(g, "Fay");
+	EditField wage = Wage(g, future);
+	Same(true, wage.Commit("900", "Fay"), "accepté");
+	Same(false, wage.Commit("abc", "Fay"), "texte refusé");
+	Same(1, g.Data.Session.History.Batches.Count, "un seul changement noté");
+	g.Memory.Put(g.Offers["Fay"] + 0x8D, (byte)20);
+	Same(false, wage.Commit("901", "Fay"), "refusé");
+	Same(900, g.Memory.Read<int>(future.Contract + 0x20), "salaire inchangé");
+	Refused(g, "no longer pending", () => PendingDeals.Still(g.Data, future));
+	g.Memory.Put(future.Contract, 0UL);
+	Refused(g, "changed this data", () => g.Data.Session.History.UndoLast(g.Memory));
 });
 Test("la date d'expiration d'une clause libératoire", g =>
 {

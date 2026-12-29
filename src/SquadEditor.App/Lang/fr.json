@@ -1363,6 +1363,8 @@
   "{0}: transfer price {1} → {2}.": "{0} : prix du transfert {1} → {2}.",
   "arrives {0}": "arrive le {0}",
   "to be confirmed": "à finaliser",
+  "at the contract stage": "étape du contrat",
+  "waiting for a work permit": "permis de travail en attente",
   "Looking for the transfers…": "Recherche des transferts…",
   "The game's list of transfers was not found.": "La liste des transferts du jeu est introuvable.",
   "Pending transfers": "Transferts à venir",
@@ -1419,5 +1421,10 @@
   "✓ {0} · {1} added. Ctrl+Z undoes it.": "✓ {0} · {1} ajouté. Ctrl+Z annule.",
   "The clause list could not be read; nothing was written.": "La liste des clauses n'a pas pu être lue ; rien n'a été écrit.",
   "A contract can hold {0} clauses at most.": "Un contrat peut contenir {0} clauses au maximum.",
-  "No room could be reserved in the game; nothing was written.": "Impossible de réserver de la place dans FM ; rien n'a été écrit."
+  "No room could be reserved in the game; nothing was written.": "Impossible de réserver de la place dans FM ; rien n'a été écrit.",
+  "Current contract": "Contrat actuel",
+  "Future contract": "Futur contrat",
+  "Future contract ({0})": "Futur contrat ({0})",
+  "Arrival": "Arrivée",
+  "Looking for a future contract…": "Recherche d'un futur contrat…"
 }

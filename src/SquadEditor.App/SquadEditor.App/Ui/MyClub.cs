@@ -148,7 +148,7 @@ public sealed class MyClub : ContentControl
 		{
 			if (PendingDeals.Reread(_data, seen) is { } deal)
 			{
-				string when = !deal.IsSigned ? Build.T("onay bekliyor", "to be confirmed") : deal.Day is { } day ? Build.F("geliş {0}", "arrives {0}", Dates.Show(GameText(day))) : "?";
+				string when = !deal.IsSigned ? deal.Stage : deal.Day is { } day ? Build.F("geliş {0}", "arrives {0}", Dates.Show(GameText(day))) : "?";
 				entries.Add(new Entry(Kind.Deal, deal.Player, null, $"{deal.From} → {deal.To}  ·  {Money.Format(deal.Fee, false)}  ·  {when}", "", deal.IsSigned ? 0 : 1, deal.Day?.Ticks ?? 0, Deal: deal));
 			}
 		}

@@ -34,6 +34,9 @@ public sealed class EditField : INotifyPropertyChanged
 	/// <summary>Raised after a successful write, so pages can refresh derived values (header, lists).</summary>
 	public static event EventHandler<EditField>? Written;
 
+	/// <summary>For a record that can go away: refuses the write by throwing, or gives bytes that must be unchanged for Ctrl+Z too.</summary>
+	public Func<PlannedWrite>? Check { get; init; }
+
 	public ulong Entity { get; }
 	public FieldDef Def { get; }
 
@@ -171,7 +174,23 @@ public sealed class EditField : INotifyPropertyChanged
 		}
 		try
 		{
-			_data.Session.WriteField(Entity, Def, text, entityLabel);
+			if (Check?.Invoke() is { } check)
+			{
+				EditHistory history = _data.Session.History;
+				using (history.BeginBatch(entityLabel))
+				{
+					int before = history.Entries.Count;
+					_data.Session.WriteField(Entity, Def, text, entityLabel);
+					if (history.Entries.Count > before)
+					{
+						history.Watch(check.Address, check.Expected, new EditInfo(entityLabel, check.Field, "", ""));
+					}
+				}
+			}
+			else
+			{
+				_data.Session.WriteField(Entity, Def, text, entityLabel);
+			}
 			Error = null;
 			Refresh();
 			Written?.Invoke(this, this);

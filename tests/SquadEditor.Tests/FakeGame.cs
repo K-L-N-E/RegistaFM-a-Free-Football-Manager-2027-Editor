@@ -239,6 +239,9 @@ public sealed class FakeGame
 
 	public ulong Block(string player) => Players[player] + 0x288;
 
+	/// <summary>The contracts of the transfers to come, and where the game holds each.</summary>
+	public Dictionary<string, (ulong Agreement, ulong Contract)> Futures { get; } = new();
+
 	public ulong Contract(string player) => Memory.ReadPointer(Players[player] + 0x330);
 
 	public PlayerRow Row(string player) => Data.Players.Single(p => p.Address == Players[player]);
@@ -305,6 +308,16 @@ public sealed class FakeGame
 			Memory.Put(at + 0x7C, Today);
 			Memory.Put(at + 0x8D, state);
 			Memory.Put(list + number * 8, at);
+			// First an agreement for an offer that is over (number 0), then the one of this offer.
+			ulong contract = Memory.Alloc(0xC8), old = Memory.Alloc(0x40), agreed = Memory.Alloc(0x40), agreements = Memory.Alloc(16), holder = Memory.Alloc(24);
+			Memory.Put(contract, 0x1234UL, Block(player), Teams[to], Teams[to], 700);
+			Memory.Put(contract + 0x44, Today, ContractEnds.AddYears(3));
+			Memory.Put(agreed + 0x10, contract);
+			Memory.Put(agreed + 0x28, number);
+			Memory.Put(agreements, old, agreed);
+			Memory.Put(holder, agreements, agreements + 16, agreements + 16);
+			Memory.Put(Players[player] + 0x328, holder);
+			Futures[player] = (agreed, contract);
 			if (state == 19)
 			{
 				ulong move = Memory.Alloc(16);

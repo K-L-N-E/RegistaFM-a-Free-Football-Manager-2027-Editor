@@ -82,6 +82,7 @@ public sealed record CompetitionBonus(ulong Address, string Competition, int Com
 /// Reads, edits, and removes existing clauses/bonuses in FULL_CONTRACT +0x68 (std::vector of 8-byte entries:
 /// +0x00 i32 amount GBP (-1 if none), +0x04 i16 condition (-1 if none: percent, matches, or the days until a release clause ends),
 /// +0x06 u8 type, +0x07 u8 flags).
+/// The player is his address, or <see cref="FutureContract.Holder"/> for the contract he will get.
 /// </summary>
 public static class ContractClauses
 {

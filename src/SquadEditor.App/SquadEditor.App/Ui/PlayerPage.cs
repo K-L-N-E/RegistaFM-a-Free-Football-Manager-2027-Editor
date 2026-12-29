@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Windows;
@@ -98,7 +99,7 @@ public sealed class PlayerPage : UserControl, IPage
 		Grid body = Build.PageBody(out StackPanel menu, out ContentControl content);
 		_contentHost = content;
 		Build.NavItem(menu, Build.T("Genel Bakış", "Overview"), () => { _onOverview = true; content.Content = Overview(); }, isChecked: true);
-		Build.NavItem(menu, Build.T("Sözleşme", "Contract"), () => { _onOverview = false; content.Content = ContractTab(); });
+		Build.NavItem(menu, Build.T("Sözleşme", "Contract"), () => { _onOverview = false; _refreshFuture = null; content.Content = ContractTab(); });
 		Build.NavItem(menu, Build.T("Kişisel bilgiler", "Personal details"), () => { _onOverview = false; content.Content = Personal(); });
 		Build.NavItem(menu, Build.T("Mevkiler", "Positions"), () => { _onOverview = false; content.Content = Positions(); });
 		_root.Children.Add(body);
@@ -119,6 +120,7 @@ public sealed class PlayerPage : UserControl, IPage
 		{
 			f.Refresh();
 		}
+		_refreshFuture?.Invoke();
 		_refreshUnhappiness?.Invoke();
 		_refreshPromises?.Invoke();
 		_refreshClauses?.Invoke();
@@ -985,7 +987,94 @@ public sealed class PlayerPage : UserControl, IPage
 		return Build.Scroll(grid);
 	}
 
+	/// <summary>The contract, with a choice above it when the player has another one waiting for his transfer.</summary>
 	private UIElement ContractTab()
+	{
+		var root = new DockPanel();
+		var host = new ContentControl { Content = CurrentContract() };
+		root.Children.Add(host);
+		_ = OfferFutureContract(root, host);
+		return root;
+	}
+
+	private async Task OfferFutureContract(DockPanel root, ContentControl host)
+	{
+		Task<FutureContract?> search = Task.Run(() => PendingDeals.Future(_data, Address));
+		// Only the first search since the editor started is slow.
+		TextBlock wait = Build.Text(Build.T("Gelecek sözleşme aranıyor…", "Looking for a future contract…"), 12, Build.Res("Muted"));
+		wait.Margin = new Thickness(16, 12, 12, 0);
+		DockPanel.SetDock(wait, Dock.Top);
+		if (await Task.WhenAny(search, Task.Delay(400)) != search)
+		{
+			root.Children.Insert(0, wait);
+		}
+		FutureContract? found = await search;
+		root.Children.Remove(wait);
+		if (found is not { } future)
+		{
+			return;
+		}
+		var bar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 12, 12, 0) };
+		RadioButton Choice(string text, Func<UIElement> content, bool isChecked = false)
+		{
+			var b = new RadioButton { Content = text, Style = Build.StyleOf("Segment"), GroupName = "contract" + Address, IsChecked = isChecked };
+			b.Checked += (_, _) => { _refreshFuture = null; host.Content = content(); };
+			bar.Children.Add(b);
+			return b;
+		}
+		RadioButton current = Choice(Build.T("Şimdiki sözleşme", "Current contract"), CurrentContract, isChecked: true);
+		Choice(Build.F("Gelecek sözleşme ({0})", "Future contract ({0})", future.Deal.To), () => ContractToCome(future, () =>
+		{
+			root.Children.Remove(bar);
+			current.IsChecked = true;
+		}));
+		DockPanel.SetDock(bar, Dock.Top);
+		root.Children.Insert(0, bar);
+	}
+
+	private Action? _refreshFuture;
+
+	/// <summary>Where to write: the player, or his contract to come, checked again.</summary>
+	private ulong Checked(FutureContract? future) => future == null ? Address : PendingDeals.Still(_data, future).Holder;
+
+	private UIElement ContractToCome(FutureContract future, Action gone)
+	{
+		string lang = Loc.Instance.Language;
+		// The contract's type, player and club: Ctrl+Z is refused once the game has put something else there.
+		PlannedWrite Check()
+		{
+			byte[] head = _data.Memory.ReadBytes(PendingDeals.Still(_data, future).Contract, 0x18);
+			return new PlannedWrite(future.Contract, head, head, Build.T("Sözleşme", "Contract"), Watch: true);
+		}
+		var fields = new[] { "Contract Type", "Contract Expires", "Wage", "Loyalty Bonus", "Squad Status" }
+			.Select(n => new EditField(_data, future.Holder, _f[n].Original, _f[n].Label) { Check = Check }).ToList();
+		var grid = new Grid();
+		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 360 });
+		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.3, GridUnitType.Star), MinWidth = 460 });
+		var rows = new StackPanel();
+		rows.Children.Add(Build.InfoRows(
+			(_f["Club"].Label, future.Deal.To),
+			(Build.T("Geliş", "Arrival"), !future.Deal.IsSigned ? future.Deal.Stage : future.Deal.Day is { } day ? Dates.Show(day.ToString("dd.MM.yyyy", System.Globalization.CultureInfo.InvariantCulture)) : "?")));
+		rows.Children.Add(Build.Rows(fields));
+		AddColumn(grid, 0, Build.Card(Build.T("Gelecek sözleşme", "Future contract"), rows));
+		AddColumn(grid, 1,
+			Build.Card(Build.T("Sözleşme Maddeleri ve Bonuslar", "Contract Clauses & Bonuses"), ClausesPanel(future)),
+			Build.Card(Build.T("Turnuva bonusları", "Competition bonuses"), CompetitionBonusesPanel(future)));
+		_refreshFuture = () =>
+		{
+			if (PendingDeals.Future(_data, Address) is { } now && now.Contract == future.Contract)
+			{
+				fields.ForEach(f => f.Refresh());
+			}
+			else
+			{
+				gone();
+			}
+		};
+		return Build.Scroll(grid);
+	}
+
+	private UIElement CurrentContract()
 	{
 		var grid = new Grid();
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 360 });
@@ -1042,13 +1131,14 @@ public sealed class PlayerPage : UserControl, IPage
 
 	private Action? _refreshCompetitionBonuses;
 
-	private UIElement CompetitionBonusesPanel()
+	private UIElement CompetitionBonusesPanel(FutureContract? future = null)
 	{
+		ulong holder = future?.Holder ?? Address;
 		var host = new ContentControl();
 		IReadOnlyList<CompetitionBonus> shown = Array.Empty<CompetitionBonus>();
 		void Fill()
 		{
-			shown = ContractClauses.CompetitionBonuses(_data, Address);
+			shown = ContractClauses.CompetitionBonuses(_data, holder);
 			var stack = new StackPanel { Margin = new Thickness(12, 0, 12, 10) };
 			if (shown.Count == 0)
 			{
@@ -1057,7 +1147,7 @@ public sealed class PlayerPage : UserControl, IPage
 			foreach (CompetitionBonus bonus in shown)
 			{
 				var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
-				TextBox box = ValueBox(Money.Format(bonus.AmountGbp, false), bonus.Competition, AppSettings.Current.ReadOnlyMode, text => ContractClauses.UpdateCompetitionBonus(_data, Address, bonus, text, Name), Fill);
+				TextBox box = ValueBox(Money.Format(bonus.AmountGbp, false), bonus.Competition, AppSettings.Current.ReadOnlyMode, text => ContractClauses.UpdateCompetitionBonus(_data, Checked(future), bonus, text, Name), Fill);
 				DockPanel.SetDock(box, Dock.Right);
 				row.Children.Add(box);
 				TextBlock label = Build.Text(bonus.Competition, 12.5, Build.Res("Muted"));
@@ -1071,7 +1161,7 @@ public sealed class PlayerPage : UserControl, IPage
 		Fill();
 		_refreshCompetitionBonuses = () =>
 		{
-			if (shown.Count > 0 && !ContractClauses.CompetitionBonuses(_data, Address).SequenceEqual(shown))
+			if (shown.Count > 0 && !ContractClauses.CompetitionBonuses(_data, holder).SequenceEqual(shown))
 			{
 				Fill();
 			}
@@ -1363,16 +1453,20 @@ public sealed class PlayerPage : UserControl, IPage
 		return grid;
 	}
 
-	private UIElement ClausesPanel()
+	private UIElement ClausesPanel(FutureContract? future = null)
 	{
+		ulong holder = future?.Holder ?? Address;
 		var host = new ContentControl();
 		IReadOnlyList<ContractClause> shown = Array.Empty<ContractClause>();
 		DateTime? start = null;
+		// These two write by place: the clause must still be there.
+		ulong Unchanged(ContractClause clause) => ContractClauses.Read(_data.Memory, Checked(future)).Contains(clause) ? holder
+			: throw new InvalidOperationException(Build.T("Bu madde bu arada değişti; hiçbir şey yazılmadı.", "This clause has changed in the meantime; nothing was written."));
 		void Fill()
 		{
 			var stack = new StackPanel { Margin = new Thickness(12, 0, 12, 10) };
-			var clauses = shown = ContractClauses.Read(_data.Memory, Address);
-			start = ContractClauses.Start(_data.Memory, Address);
+			var clauses = shown = ContractClauses.Read(_data.Memory, holder);
+			start = ContractClauses.Start(_data.Memory, holder);
 			if (clauses.Count == 0)
 			{
 				stack.Children.Add(Build.Text(Build.T("Aktif sözleşme maddesi veya bonus yok.", "No active contract clauses or bonuses."), 12.5, Build.Res("Muted")));
@@ -1415,9 +1509,16 @@ public sealed class PlayerPage : UserControl, IPage
 				var del = new Button { Content = "✕", Style = Build.StyleOf("GhostButton"), Padding = new Thickness(6, 1, 6, 1), FontSize = 11, Margin = new Thickness(6, 0, 0, 0), IsEnabled = canWrite, ToolTip = Build.T("Maddeyi sil (Ctrl+Z geri alır)", "Remove clause (Ctrl+Z undoes)") };
 				del.Click += (_, _) =>
 				{
-					ContractClauses.Remove(_data, Address, current.Index, Name);
-					_nav.SetStatus(Build.F("✓ {0}: \"{1}\" silindi. Ctrl+Z geri alır.", "✓ {0}: removed \"{1}\". Ctrl+Z undoes it.", Name, current.Label));
-					Fill();
+					try
+					{
+						ContractClauses.Remove(_data, Unchanged(current), current.Index, Name);
+						_nav.SetStatus(Build.F("✓ {0}: \"{1}\" silindi. Ctrl+Z geri alır.", "✓ {0}: removed \"{1}\". Ctrl+Z undoes it.", Name, current.Label));
+						Fill();
+					}
+					catch (Exception ex)
+					{
+						_nav.SetStatus(ex.Message);
+					}
 				};
 				var replace = new Button { Content = Build.T("Yerine koy", "Replace"), Padding = new Thickness(8, 1, 8, 1), FontSize = 11, Margin = new Thickness(6, 0, 0, 0), IsEnabled = canWrite, ToolTip = Build.T("Bu maddenin yerine aşağıda seçileni koy (Ctrl+Z geri alır)", "Put the clause chosen below in the place of this one (Ctrl+Z undoes)") };
 				replace.Click += (_, _) =>
@@ -1425,7 +1526,7 @@ public sealed class PlayerPage : UserControl, IPage
 					var preset = ContractClauses.Presets.First(p => p.TypeId == (byte)typeBox.SelectedValue);
 					try
 					{
-						ContractClauses.Replace(_data, Address, current, preset.TypeId, preset.IsMoney, valBox.Text, Name);
+						ContractClauses.Replace(_data, Checked(future), current, preset.TypeId, preset.IsMoney, valBox.Text, Name);
 						_nav.SetStatus(Build.F("✓ {0}: \"{1}\" yerine \"{2}\" kondu. Ctrl+Z geri alır.", "✓ {0}: \"{1}\" replaced by \"{2}\". Ctrl+Z undoes it.", Name, current.Label, Build.T(preset.Tr, preset.En)));
 						Fill();
 					}
@@ -1434,7 +1535,7 @@ public sealed class PlayerPage : UserControl, IPage
 						_nav.SetStatus(ex.Message);
 					}
 				};
-				TextBox box = ValueBox(current.ValueDisplay, current.Label, !canWrite || !current.HasValue, text => ContractClauses.UpdateValue(_data, current, text, Name), Fill);
+				TextBox box = ValueBox(current.ValueDisplay, current.Label, !canWrite || !current.HasValue, text => { Unchanged(current); ContractClauses.UpdateValue(_data, current, text, Name); }, Fill);
 				DockPanel.SetDock(del, Dock.Right);
 				DockPanel.SetDock(replace, Dock.Right);
 				DockPanel.SetDock(box, Dock.Right);
@@ -1450,7 +1551,7 @@ public sealed class PlayerPage : UserControl, IPage
 				{
 					string expires = Build.T("Bitiş tarihi", "End date");
 					string shownDate = current.Expiry(start) is { } day ? Dates.Show(day.ToString("dd.MM.yyyy", System.Globalization.CultureInfo.InvariantCulture)) : "—";
-					void SetUntil(string text) => ContractClauses.UpdateExpiry(_data, Address, current, Dates.ToGame(text.Trim()) ?? text, Name);
+					void SetUntil(string text) => ContractClauses.UpdateExpiry(_data, Checked(future), current, Dates.ToGame(text.Trim()) ?? text, Name);
 					TextBox until = ValueBox(shownDate, expires, !canWrite, SetUntil, Fill, commitOnLeave: true);
 					until.Width = 104;
 					until.ToolTip = Build.T("GG.AA.YYYY; boş = süresiz", "DD.MM.YYYY; empty = never ends");
@@ -1468,7 +1569,7 @@ public sealed class PlayerPage : UserControl, IPage
 			}
 			if (canWrite)
 			{
-				bool hasRoom = ContractClauses.HasRoom(_data.Memory, Address);
+				bool hasRoom = ContractClauses.HasRoom(_data.Memory, holder);
 				var addRow = new DockPanel { Margin = new Thickness(0, 8, 0, 2) };
 				var addBtn = new Button
 				{
@@ -1484,7 +1585,7 @@ public sealed class PlayerPage : UserControl, IPage
 					var preset = ContractClauses.Presets.First(p => p.TypeId == tid);
 					try
 					{
-						bool moved = ContractClauses.Add(_data, Address, preset.TypeId, preset.IsMoney, valBox.Text, Name);
+						bool moved = ContractClauses.Add(_data, Checked(future), preset.TypeId, preset.IsMoney, valBox.Text, Name);
 						string added = Build.T(preset.Tr, preset.En);
 						_nav.SetStatus(moved
 							? Build.F("✓ {0} · {1} eklendi. Şimdi oyunu kaydet ve yeniden yükle.", "✓ {0} · {1} added. Now save your game and load it again.", Name, added)
@@ -1515,7 +1616,7 @@ public sealed class PlayerPage : UserControl, IPage
 		Fill();
 		_refreshClauses = () =>
 		{
-			if (!ContractClauses.Read(_data.Memory, Address).SequenceEqual(shown) || ContractClauses.Start(_data.Memory, Address) != start)
+			if (!ContractClauses.Read(_data.Memory, holder).SequenceEqual(shown) || ContractClauses.Start(_data.Memory, holder) != start)
 			{
 				Fill();
 			}
