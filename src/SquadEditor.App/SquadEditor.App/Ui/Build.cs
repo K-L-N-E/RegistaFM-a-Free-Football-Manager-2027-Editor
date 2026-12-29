@@ -421,6 +421,21 @@ public static class Build
 	}
 
 	/// <summary>Left menu + content area. Returns the menu so pages can add sections.</summary>
+	/// <summary>Puts every role in a list, by part of the pitch with a line between them; none adds a first choice for no role.</summary>
+	public static void FillRoles(ComboBox box, string role, string? none = null)
+	{
+		var items = ScoutRating.AllRoles().Select(r => new { Key = r.Code, Value = r.Label, r.Group }).ToList();
+		if (none != null) items.Insert(0, new { Key = "", Value = none, Group = "" });
+		box.GroupStyle.Add(new GroupStyle { HeaderTemplate = (DataTemplate)Application.Current.Resources["RoleGroup"] });
+		// The wheel would otherwise move by whole groups.
+		ScrollViewer.SetCanContentScroll(box, false);
+		box.IsSynchronizedWithCurrentItem = false;
+		box.DisplayMemberPath = "Value";
+		box.SelectedValuePath = "Key";
+		box.ItemsSource = new System.Windows.Data.ListCollectionView(items) { GroupDescriptions = { new System.Windows.Data.PropertyGroupDescription("Group") } };
+		box.SelectedValue = role;
+	}
+
 	public static Grid PageBody(out StackPanel nav, out ContentControl content)
 	{
 		var grid = new Grid();

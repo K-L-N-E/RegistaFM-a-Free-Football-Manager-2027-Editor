@@ -411,7 +411,7 @@ public static class ClubBestXi
 				p.Positions.Split(' ', '/', ',').Any(tok => codes.Contains(tok));
 
 			double RoleFitScore(PlayerRow p, Slot s) =>
-				p.CA + (p.BestRole == s.Role ? 8.0 : 0.0) + p.BestRating * 0.15;
+				p.CA + (p.BestRole == ScoutRating.Closest(s.Role) ? 8.0 : 0.0) + p.BestRating * 0.15;
 
 			// Pass 1: pick best starter for each slot (role-aware!)
 			var picks = new PlayerRow?[slots.Length];
@@ -660,7 +660,6 @@ public static class ClubBestXi
 		DockPanel.SetDock(nameRow, Dock.Top);
 		root.Children.Add(nameRow);
 
-		var roles = ScoutRating.AllRoles().Select(r => new KeyValuePair<string, string>(r.Code, r.Label)).ToList();
 		var posList = PosCoords.Keys.Select(p => new KeyValuePair<string, string>(p, Build.Position(p))).ToList();
 		var pickers = new List<(ComboBox Pos, ComboBox Role)>();
 		var listPanel = new StackPanel();
@@ -675,7 +674,8 @@ public static class ClubBestXi
 			var cbPos = new ComboBox { ItemsSource = posList, DisplayMemberPath = "Value", SelectedValuePath = "Key", SelectedValue = PosCoords.ContainsKey(s.Label) ? s.Label : "MC", Height = 26, Margin = new Thickness(0, 0, 8, 0) };
 			Grid.SetColumn(cbPos, 1);
 			g.Children.Add(cbPos);
-			var cbRole = new ComboBox { ItemsSource = roles, DisplayMemberPath = "Value", SelectedValuePath = "Key", SelectedValue = s.Role, Height = 26 };
+			var cbRole = new ComboBox { Height = 26 };
+			Build.FillRoles(cbRole, s.Role);
 			Grid.SetColumn(cbRole, 2);
 			g.Children.Add(cbRole);
 			pickers.Add((cbPos, cbRole));
@@ -775,7 +775,7 @@ public static class ClubBestXi
 					&& (!fitBudget || (p.AskingPrice > 0 ? p.AskingPrice <= maxCost : p.Value <= maxCost))
 					&& (!youngOnly || (p.Age > 0 && p.Age <= 23))
 					&& (!onlyUpgrade || p.CA >= currentStarter!.CA))
-				.OrderByDescending(p => p.BestRating * 0.50 + p.PotentialRating * 0.40 + (p.BestRole == slot.Role ? 6.0 : 0.0))
+				.OrderByDescending(p => p.BestRating * 0.50 + p.PotentialRating * 0.40 + (p.BestRole == ScoutRating.Closest(slot.Role) ? 6.0 : 0.0))
 				.Take(40)
 				.ToList();
 

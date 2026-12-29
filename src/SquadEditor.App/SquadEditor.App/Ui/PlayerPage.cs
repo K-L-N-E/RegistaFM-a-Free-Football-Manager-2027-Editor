@@ -61,6 +61,8 @@ public sealed class PlayerPage : UserControl, IPage
 	private bool _paPreview;
 	private ContentControl? _contentHost;
 	private bool _onOverview = true;
+	private UIElement? _similar;
+	private Action<string> _setSimilarRole = _ => { };
 
 	public PlayerPage(GameData data, ulong address, INavigator nav)
 	{
@@ -102,6 +104,7 @@ public sealed class PlayerPage : UserControl, IPage
 		Build.NavItem(menu, Build.T("Sözleşme", "Contract"), () => { _onOverview = false; _refreshFuture = null; content.Content = ContractTab(); });
 		Build.NavItem(menu, Build.T("Kişisel bilgiler", "Personal details"), () => { _onOverview = false; content.Content = Personal(); });
 		Build.NavItem(menu, Build.T("Mevkiler", "Positions"), () => { _onOverview = false; content.Content = Positions(); });
+		Build.NavItem(menu, Build.T("Benzer oyuncular", "Similar players"), () => { _onOverview = false; content.Content = _similar = SimilarPlayers.Tab(_data, Address, _highlightRole, _nav, out _setSimilarRole); });
 		_root.Children.Add(body);
 		Content = _root;
 		Background = Build.Res("Bg");
@@ -624,24 +627,20 @@ public sealed class PlayerPage : UserControl, IPage
 			}
 
 			// Role highlight picker (FM-style key/secondary attribute highlighting)
-			var roleItems = new List<KeyValuePair<string, string>> { new("", Build.T("Rol vurgusu: Kapalı", "Role highlight: Off")) };
-			roleItems.AddRange(ScoutRating.AllRoles().Select(r => new KeyValuePair<string, string>(r.Code, r.Label)));
 			var rolePicker = new ComboBox
 			{
 				MinWidth = 178,
 				Height = 26,
 				FontSize = 11.5,
 				Margin = new Thickness(4, 0, 6, 0),
-				ItemsSource = roleItems,
-				DisplayMemberPath = "Value",
-				SelectedValuePath = "Key",
-				SelectedValue = _highlightRole,
 				ToolTip = Build.T("Seçili rolün kritik (yeşil) ve ikincil (mavi) özelliklerini vurgular", "Highlights key (green) and secondary (blue) attributes for the chosen role")
 			};
+			Build.FillRoles(rolePicker, _highlightRole, Build.T("Rol vurgusu: Kapalı", "Role highlight: Off"));
 			rolePicker.SelectionChanged += (_, _) =>
 			{
 				_highlightRole = rolePicker.SelectedValue as string ?? "";
 				if (_onOverview && _contentHost != null) _contentHost.Content = Overview();
+				else if (_similar != null && _contentHost?.Content == _similar) _setSimilarRole(_highlightRole);
 			};
 			var compare = new Button
 			{

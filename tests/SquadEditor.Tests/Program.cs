@@ -556,12 +556,21 @@ Test("chaque rôle a sa propre abréviation dans chaque langue", _ =>
 		foreach (var (code, _) in Loc.Languages)
 		{
 			Loc.Instance.SetLanguage(code);
-			var all = ScoutRating.AllRoles().Select(r => ScoutRating.Short(r.Code)).ToList();
+			var all = ScoutRating.BestRoles().Select(r => ScoutRating.Short(r.Code)).ToList();
 			Same(all.Count, all.Distinct().Count(), code + " : " + string.Join(" ", all));
 			Same(true, all.All(s => s.Length is >= 1 and <= 4), code + " : " + string.Join(" ", all));
+			// The 67 roles of FM27 and three of the editor's, each once and named. In Dutch and in Russian two of them share a name.
+			var labels = ScoutRating.AllRoles();
+			Same("70 70 8", $"{labels.Count} {labels.Select(r => r.Code).Distinct().Count()} {labels.Select(r => r.Group).Distinct().Count()}", code + " : tous les rôles");
+			Same("", string.Join(" ", labels.Where(r => r.Label.Contains("Role.") || r.Label.Contains("RoleName") || r.Label.Contains("()")).Select(r => r.Code)), code + " : rôles sans nom");
 		}
 		Loc.Instance.SetLanguage("fr");
 		Same("AtA APr AtP GB inconnu", string.Join(" ", new[] { "AF", "PF", "TF", "GK", "inconnu" }.Select(ScoutRating.Short)), "français");
+		Same("MO F9", string.Join(" ", new[] { "AM", "F9" }.Select(ScoutRating.Short)), "milieu offensif et faux 9");
+		string mode = AppSettings.Current.RoleWeightMode;
+		string Codes(string m) { AppSettings.Current.RoleWeightMode = m; byte[] full = Enumerable.Repeat((byte)20, 15).Concat(Enumerable.Repeat((byte)50, 54)).ToArray(); return string.Join(" ", ScoutRating.AllRoles().Select(r => $"{r.Code} {ScoutRating.RateIn(full, r.Code)} {ScoutRating.BestSpots(full, r.Code).Count > 0}")); }
+		try { Same(Codes("classic"), Codes("meta"), "les mêmes rôles dans les deux modes de calcul"); }
+		finally { AppSettings.Current.RoleWeightMode = mode; }
 		foreach (var (code, expected) in new[] { ("es", "POR DFC DA"), ("it", "POR DC PAv"), ("pl", "BR OŚ WN"), ("ru", "ВР ЦЗ ВФ"), ("nl", "GK CD AF"), ("tr", "GK CD AF"), ("ja", "GK CD AF"), ("ko", "GK CD AF") })
 		{
 			// As the game does for positions: its own in the first four, English in the others.
@@ -788,6 +797,37 @@ Test("la couleur du club pour les onglets et les boutons se lit toujours", _ =>
 	Same("#FF9E2530", ClubBand.Accent(C(0xFAFAFA), C(0x9E2530), true).ToString(), "Lille : la couleur du club telle quelle");
 	var navy = ClubBand.Accent(C(0x17285C), C(0xFFFFFF), false);
 	Same(true, navy.B > navy.R && navy.B > navy.G, "Tottenham : le bleu, pas le blanc");
+});
+Test("les joueurs similaires : même sexe, même rôle, même côté, même niveau, prix et âge respectés", g =>
+{
+	PlayerRow Row(string name, int spot, int level, ulong club = 2, int age = 27, int growth = 0, long value = 10, long asking = 0, bool woman = false)
+	{
+		ulong at = g.Memory.Alloc(0x400);
+		g.Memory.Put(at + 0x150 + (ulong)spot, (byte)20);
+		g.Memory.Put(at + 0x15F, Enumerable.Repeat((byte)level, 54).ToArray());
+		g.Memory.Put(at + 0x2A1, (byte)(woman ? 0x1C : 0x0C));
+		return new PlayerRow { Address = at, Name = name, ClubAddress = club, Age = age, CA = 100, PA = 100 + growth, Value = value, AskingPrice = asking };
+	}
+	const int left = 2, right = 4, striker = 12;
+	PlayerRow self = Row("lui", left, 70, club: 1);
+	var all = new[]
+	{
+		self, Row("coéquipier", left, 90, club: 1), Row("à droite", right, 90), Row("attaquant", striker, 90), Row("trop faible", left, 66),
+		Row("juste assez", left, 67), Row("jeune", left, 74, age: 19, growth: 30), Row("fort", left, 76), Row("cher", left, 80, value: 10, asking: 500),
+		Row("sentinelle", 5, 60), Row("dépanne à gauche", right, 90),
+		Row("femme", left, 90, club: 3, woman: true), Row("autre femme", left, 72, woman: true)
+	};
+	byte[] raw = new byte[69];
+	g.Memory.TryRead(self.Address + 0x150, raw);
+	Same("WB", ScoutRating.Evaluate(raw).Role, "rôle");
+	g.Memory.Put(all.First(p => p.Name == "dépanne à gauche").Address + 0x150 + left, (byte)12);
+	PlayerRow her = all[^1];
+	Same("femme", string.Join(", ", SimilarPlayers.Find(all, g.Memory, her, raw, "WB", null, null).Select(f => f.Player.Name)), "pour une femme");
+	string Names(double? price, int? age) => string.Join(", ", SimilarPlayers.Find(all, g.Memory, self, raw, "WB", price, age).Select(f => f.Player.Name));
+	Same("cher, jeune, fort, juste assez", Names(null, null), "sans limite");
+	Same("jeune, fort, juste assez", Names(100, null), "prix demandé trop haut");
+	Same("jeune", Names(100, 21), "âge");
+	Same("sentinelle", string.Join(", ", SimilarPlayers.Find(all, g.Memory, self, raw, "DM", null, null).Select(f => f.Player.Name)), "autre rôle choisi, où il ne joue pas");
 });
 
 Console.WriteLine();

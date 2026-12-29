@@ -400,7 +400,7 @@
             <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
               <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1" CornerRadius="8"
                       MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="360" Margin="0,4,0,0" Padding="4">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}">
                   <ItemsPresenter/>
                 </ScrollViewer>
               </Border>
@@ -419,6 +419,16 @@
   <Style TargetType="ListBox">
     <Setter Property="Foreground" Value="{DynamicResource Text}"/>
   </Style>
+  <DataTemplate x:Key="RoleGroup">
+    <Border x:Name="line" BorderBrush="{DynamicResource Stroke}" BorderThickness="0,1,0,0" Margin="0,5,0,0" Padding="9,6,9,2">
+      <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Muted}" FontSize="11" FontWeight="SemiBold"/>
+    </Border>
+    <DataTemplate.Triggers>
+      <DataTrigger Binding="{Binding Name}" Value="">
+        <Setter TargetName="line" Property="Visibility" Value="Collapsed"/>
+      </DataTrigger>
+    </DataTemplate.Triggers>
+  </DataTemplate>
   <Style TargetType="ComboBoxItem">
     <Setter Property="Foreground" Value="{DynamicResource Text}"/>
     <Setter Property="Template">

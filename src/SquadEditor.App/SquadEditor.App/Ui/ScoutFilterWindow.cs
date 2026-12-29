@@ -94,7 +94,7 @@ public sealed class ScoutFilterWindow : Window
 			nationItems.AddRange(nations.Where(n => n.Length > 0).Distinct().OrderBy(n => n).Select(n => new KeyValuePair<string, string>(n, n)));
 		}
 		var roleItems = new List<KeyValuePair<string, string>> { new("", Build.T("Tüm Roller", "All Roles")) };
-		roleItems.AddRange(ScoutRating.AllRoles().Select(r => new KeyValuePair<string, string>(r.Code, r.Label)));
+		roleItems.AddRange(ScoutRating.BestRoles().Select(r => new KeyValuePair<string, string>(r.Code, r.Label)));
 
 		StackPanel LabeledCombo(string label, List<KeyValuePair<string, string>> items, string? current, bool editable, out ComboBox cb)
 		{
