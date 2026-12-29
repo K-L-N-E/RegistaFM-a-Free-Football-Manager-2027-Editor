@@ -147,7 +147,7 @@ public static class CompExtras
 			}
 		}
 		catch (MemoryAccessException) { }
-		catch (Exception) { }
+		catch (Exception ex) { ErrorLog.Write(ex); }
 		return map;
 	}
 
@@ -372,7 +372,7 @@ public static class CompExtras
 			}
 		}
 		catch (MemoryAccessException) { }
-		catch (Exception) { }
+		catch (Exception ex) { ErrorLog.Write(ex); }
 		return map;
 	}
 

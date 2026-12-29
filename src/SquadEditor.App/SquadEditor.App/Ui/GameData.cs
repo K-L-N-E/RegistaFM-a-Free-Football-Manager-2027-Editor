@@ -353,9 +353,10 @@ public sealed class GameData : IDisposable
 					var addrs = Session.GetCollectionItems(col);
 					foreach (ulong a in addrs) allPlayerAddresses.Add(a);
 				}
-				catch (Exception)
+				catch (Exception ex)
 				{
 					// Collection not found or error, continue
+					ErrorLog.Write(ex);
 				}
 			}
 			var playerAddresses = allPlayerAddresses.ToList();
@@ -451,8 +452,9 @@ public sealed class GameData : IDisposable
 			{
 				staffAddressesList.AddRange(Session.GetCollectionItems("Staff"));
 			}
-			catch (Exception)
+			catch (Exception ex)
 			{
+				ErrorLog.Write(ex);
 			}
 			try
 			{
@@ -465,8 +467,9 @@ public sealed class GameData : IDisposable
 					SaveKey = "save:" + humanUid;
 				}
 			}
-			catch (Exception)
+			catch (Exception ex)
 			{
+				ErrorLog.Write(ex);
 			}
 			IReadOnlyList<ulong> staffAddresses = staffAddressesList.Distinct().ToList();
 			var staff = new StaffRow[staffAddresses.Count];
@@ -485,7 +488,7 @@ public sealed class GameData : IDisposable
 				bool isMgrFlag = false;
 				if (!isHuman)
 				{
-					try { isMgrFlag = Memory.Read<byte>(a - 0xAC) == 12; } catch { }
+					try { isMgrFlag = Memory.Read<byte>(a - 0xAC) == 12; } catch (Exception ex) { ErrorLog.Write(ex); }
 				}
 				string clubName = clubMap.TryGetValue(club, out ClubRow? row) ? row.Name : "";
 				string nation = Read(a, def, "Nation");
@@ -600,7 +603,7 @@ public sealed class GameData : IDisposable
 						nationList.Add(nation);
 					}
 				}
-				catch (Exception) { }
+				catch (Exception ex) { ErrorLog.Write(ex); }
 			}
 			var compList = new List<CompRow>();
 			if (CompDef != null)
@@ -628,7 +631,7 @@ public sealed class GameData : IDisposable
 						});
 					}
 				}
-				catch (Exception) { }
+				catch (Exception ex) { ErrorLog.Write(ex); }
 			}
 			_reader = Session;
 			Nations = nationList;

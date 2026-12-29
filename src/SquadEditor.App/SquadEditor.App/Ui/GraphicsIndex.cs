@@ -112,9 +112,10 @@ public sealed class GraphicsIndex
 				}
 			}
 		}
-		catch (Exception)
+		catch (Exception ex)
 		{
 			// A broken config.xml in one pack should not stop the others.
+			ErrorLog.Write(ex);
 		}
 	}
 

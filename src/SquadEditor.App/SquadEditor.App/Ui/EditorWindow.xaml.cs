@@ -692,8 +692,9 @@ private void ShowWaiting()
 		{
 			_current.RefreshValues();
 		}
-		catch (Exception)
+		catch (Exception ex)
 		{
+			ErrorLog.Write(ex);
 		}
 	}
 

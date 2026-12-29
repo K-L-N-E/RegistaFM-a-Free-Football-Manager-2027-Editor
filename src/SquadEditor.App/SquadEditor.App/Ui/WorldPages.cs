@@ -239,7 +239,7 @@ public sealed class CompPage : UserControl, IPage
 						var fd = _data.ClubDef.Fields.FirstOrDefault(x => x.Name == fn);
 						if (fd != null)
 						{
-							try { _data.Session.WriteField(c.Address, fd, "20", c.Name); } catch { }
+							try { _data.Session.WriteField(c.Address, fd, "20", c.Name); } catch (Exception ex) { ErrorLog.Write(ex); }
 						}
 					}
 				}
@@ -258,7 +258,7 @@ public sealed class CompPage : UserControl, IPage
 			{
 				foreach (PlayerRow p in leaguePlayers)
 				{
-					try { if (Medical.Heal(_data, p.Address, p.Name)) healed++; } catch { }
+					try { if (Medical.Heal(_data, p.Address, p.Name)) healed++; } catch (Exception ex) { ErrorLog.Write(ex); }
 				}
 			}
 			_nav.SetStatus(healed == 0

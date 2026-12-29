@@ -148,6 +148,7 @@ public sealed class AppSettings
 		}
 		catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) ? true : false)
 		{
+			ErrorLog.Write(ex);
 		}
 	}
 
@@ -159,6 +160,7 @@ public sealed class AppSettings
 		}
 		catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException || ex is JsonException) ? true : false)
 		{
+			ErrorLog.Write(ex);
 			return new AppSettings();
 		}
 	}

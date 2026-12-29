@@ -1,3 +1,4 @@
+using System;
 using System.Windows;
 using System.Windows.Threading;
 
@@ -9,6 +10,7 @@ public partial class App : Application
 	{
 		Loc.Instance.SetLanguage(AppSettings.Current.EffectiveLanguage);
 		DispatcherUnhandledException += OnUnhandledException;
+		AppDomain.CurrentDomain.UnhandledException += (_, a) => { if (a.ExceptionObject is Exception ex) ErrorLog.Write(ex); };
 		base.OnStartup(e);
 		// The editor uses its own theme; the resources of the old window are not needed.
 		Resources = new Ui.Theme(AppSettings.Current.UiTheme);
@@ -17,7 +19,8 @@ public partial class App : Application
 
 	private void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
 	{
-		MessageBox.Show(e.Exception.ToString(), "Beklenmeyen hata", MessageBoxButton.OK, MessageBoxImage.Hand);
+		ErrorLog.Write(e.Exception);
+		MessageBox.Show(e.Exception + "\n\n" + ErrorLog.FilePath, Ui.Build.T("Beklenmeyen hata", "Unexpected error"), MessageBoxButton.OK, MessageBoxImage.Hand);
 		e.Handled = true;
 	}
 }

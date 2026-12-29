@@ -352,8 +352,9 @@ public static partial class Transfers
 				_tacticsCache = (m, foundVtable.Value, objects, DateTime.UtcNow);
 			}
 		}
-		catch
+		catch (Exception ex)
 		{
+			ErrorLog.Write(ex);
 		}
 	}
 

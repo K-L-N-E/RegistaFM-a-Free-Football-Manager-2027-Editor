@@ -39,8 +39,9 @@ public static class TeamCohesion
 					return val;
 			}
 		}
-		catch
+		catch (Exception ex)
 		{
+			ErrorLog.Write(ex);
 		}
 		return -1;
 	}
@@ -120,8 +121,9 @@ public static class TeamCohesion
 				}
 			}
 		}
-		catch
+		catch (Exception ex)
 		{
+			ErrorLog.Write(ex);
 		}
 		return updatedEntries;
 	}

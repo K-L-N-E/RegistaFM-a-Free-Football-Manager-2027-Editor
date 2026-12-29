@@ -482,7 +482,7 @@ public static class Build
 				{
 					if (byName.TryGetValue(fieldName, out var fd))
 					{
-						try { data.Session.WriteField(t.Address, fd, v.ToString(System.Globalization.CultureInfo.InvariantCulture), t.Label); } catch { }
+						try { data.Session.WriteField(t.Address, fd, v.ToString(System.Globalization.CultureInfo.InvariantCulture), t.Label); } catch (Exception ex) { ErrorLog.Write(ex); }
 					}
 				}
 

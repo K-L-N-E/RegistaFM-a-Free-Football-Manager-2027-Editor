@@ -17,7 +17,9 @@ namespace SquadEditor.App.Ui;
 /// </summary>
 public sealed class SettingsWindow : Window
 {
-	public const string RepositoryUrl = "https://github.com/yunusemreyilmaz93-pixel/SquadEditor";
+	public const string AppVersion = "1.6.2";
+	public const string RepositoryUrl = "https://github.com/Kelyane-ops/Fm-Editor-By-Kelyane";
+	private const string OriginalUrl = "https://github.com/yunusemreyilmaz93-pixel/SquadEditor";
 
 	private static readonly (string Hex, string Tr, string En)[] Accents =
 	{
@@ -270,7 +272,7 @@ public sealed class SettingsWindow : Window
 		// Brand & version header card
 		var head = new StackPanel { Margin = new Thickness(14, 6, 14, 12) };
 		var titleRow = new DockPanel();
-		var verText = Build.Text("v1.6.2 · MIT", 12, Build.Res("Muted"), FontWeights.SemiBold);
+		var verText = Build.Text($"v{AppVersion} · MIT", 12, Build.Res("Muted"), FontWeights.SemiBold);
 		verText.VerticalAlignment = VerticalAlignment.Center;
 		DockPanel.SetDock(verText, Dock.Right);
 		titleRow.Children.Add(verText);
@@ -304,11 +306,9 @@ public sealed class SettingsWindow : Window
 			b.Click += (_, _) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
 			links.Children.Add(b);
 		}
-		LinkBtn(Build.T("Web Sitesi", "Website"), "https://squadeditor.pages.dev", primary: true);
-		LinkBtn("GitHub", RepositoryUrl);
-		LinkBtn("X", "https://x.com/03Thekilleur");
-		LinkBtn("YouTube", "https://youtube.com/@basitbioyun");
+		LinkBtn("GitHub", RepositoryUrl, primary: true);
 		LinkBtn("Instagram", "https://www.instagram.com/kelyane_zgr/");
+		LinkBtn(Build.T("Özgün proje", "Original project"), OriginalUrl);
 		head.Children.Add(links);
 		stack.Children.Add(Build.Card(Build.T("Hakkında", "About"), head));
 

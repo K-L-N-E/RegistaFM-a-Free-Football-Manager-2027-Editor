@@ -343,7 +343,7 @@ public static class ClubBestXi
 			Directory.CreateDirectory(Path.GetDirectoryName(CustomTacticsPath)!);
 			File.WriteAllText(CustomTacticsPath, System.Text.Json.JsonSerializer.Serialize(list, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
 		}
-		catch { }
+		catch (Exception ex) { ErrorLog.Write(ex); }
 	}
 
 	internal static string PitchShortName(string full)
@@ -865,7 +865,7 @@ public static class PlayerCardExport
 
 		var rtb = new RenderTargetBitmap(760, 380, 96, 96, PixelFormats.Pbgra32);
 		rtb.Render(card);
-		try { Clipboard.SetImage(rtb); } catch { }
+		try { Clipboard.SetImage(rtb); } catch (Exception ex) { ErrorLog.Write(ex); }
 
 		var dlg = new Microsoft.Win32.SaveFileDialog
 		{

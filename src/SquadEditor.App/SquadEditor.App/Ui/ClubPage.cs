@@ -255,15 +255,16 @@ public sealed class ClubPage : UserControl, IPage
 								_data.Session.WriteField(t.Address, fd, fd.Max.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), t.Label);
 								boosted++;
 							}
-							catch (Exception)
+							catch (Exception ex)
 							{
+								ErrorLog.Write(ex);
 							}
 						}
 					}
 					var jaded = _data.PlayerDef.Fields.FirstOrDefault(f => f.Name == "Jadedness" && f.IsWritable);
 					if (jaded != null)
 					{
-						try { _data.Session.WriteField(t.Address, jaded, "-500", t.Label); } catch (Exception) { }
+						try { _data.Session.WriteField(t.Address, jaded, "-500", t.Label); } catch (Exception ex) { ErrorLog.Write(ex); }
 					}
 				}
 			}
@@ -339,8 +340,9 @@ public sealed class ClubPage : UserControl, IPage
 						r.ContractEnd = Dates.Show(txt);
 						done++;
 					}
-					catch (Exception)
+					catch (Exception ex)
 					{
+						ErrorLog.Write(ex);
 					}
 				}
 			}
@@ -398,7 +400,7 @@ public sealed class ClubPage : UserControl, IPage
 						var fd = _data.PlayerDef.Fields.FirstOrDefault(f => f.Name == fn && f.IsWritable && f.IsNumeric);
 						if (fd != null)
 						{
-							try { _data.Session.WriteField(r.Address, fd, val, r.Name); written++; } catch (Exception) { }
+							try { _data.Session.WriteField(r.Address, fd, val, r.Name); written++; } catch (Exception ex) { ErrorLog.Write(ex); }
 						}
 					}
 				}
@@ -678,13 +680,13 @@ public sealed class ClubPage : UserControl, IPage
 					{
 						if (ef.Def.Max is double mv)
 						{
-							try { _data.Session.WriteField(_club.Address, ef.Def, mv.ToString(System.Globalization.CultureInfo.InvariantCulture), _club.Name); } catch { }
+							try { _data.Session.WriteField(_club.Address, ef.Def, mv.ToString(System.Globalization.CultureInfo.InvariantCulture), _club.Name); } catch (Exception ex) { ErrorLog.Write(ex); }
 						}
 					}
 					var pitch = _fields.FirstOrDefault(f => f.Key == "Pitch Condition" && f.Def.IsWritable);
 					if (pitch?.Def.Max is double pm)
 					{
-						try { _data.Session.WriteField(_club.Address, pitch.Def, pm.ToString(System.Globalization.CultureInfo.InvariantCulture), _club.Name); } catch { }
+						try { _data.Session.WriteField(_club.Address, pitch.Def, pm.ToString(System.Globalization.CultureInfo.InvariantCulture), _club.Name); } catch (Exception ex) { ErrorLog.Write(ex); }
 					}
 				}
 				RefreshValues();
@@ -888,7 +890,7 @@ public sealed class ClubPage : UserControl, IPage
 			{
 				foreach (PlayerRow r in rows)
 				{
-					try { if (Medical.Heal(data, r.Address, r.Name)) healed++; } catch { }
+					try { if (Medical.Heal(data, r.Address, r.Name)) healed++; } catch (Exception ex) { ErrorLog.Write(ex); }
 				}
 			}
 			nav.SetStatus(Build.F("✓ {0} oyuncunun sakatlığı iyileştirildi. Ctrl+Z geri alır.", "✓ Healed injuries for {0} players. Ctrl+Z undoes it.", healed));
@@ -910,7 +912,7 @@ public sealed class ClubPage : UserControl, IPage
 						int tac = TeamCohesion.MaxPlayerTacticalFamiliarity(data, r.Address, r.Name);
 						if (ok || tac > 0) done++;
 					}
-					catch { }
+					catch (Exception ex) { ErrorLog.Write(ex); }
 				}
 			}
 			nav.SetStatus(Build.F("✓ {0} oyuncunun uyumu %100 yapıldı. Ctrl+Z geri alır.", "✓ Maxed cohesion for {0} players. Ctrl+Z undoes it.", done));
@@ -2405,7 +2407,7 @@ public sealed class HomePage : UserControl, IPage
 			{
 				foreach (PlayerRow p in list)
 				{
-					try { if (Medical.Heal(_data, p.Address, p.Name)) healed++; } catch { }
+					try { if (Medical.Heal(_data, p.Address, p.Name)) healed++; } catch (Exception ex) { ErrorLog.Write(ex); }
 				}
 			}
 			_nav.SetStatus(Build.F("✓ {0:N0} sakat oyuncu iyileştirildi. Ctrl+Z geri alır.", "✓ Healed {0:N0} injured players. Ctrl+Z undoes it.", healed));
@@ -2427,7 +2429,7 @@ public sealed class HomePage : UserControl, IPage
 					if (fd == null || !fd.Max.HasValue) continue;
 					foreach (BulkTarget t in targets)
 					{
-						try { _data.Session.WriteField(t.Address, fd, fd.Max.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), t.Label); } catch { }
+						try { _data.Session.WriteField(t.Address, fd, fd.Max.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), t.Label); } catch (Exception ex) { ErrorLog.Write(ex); }
 					}
 				}
 			}
@@ -2446,7 +2448,7 @@ public sealed class HomePage : UserControl, IPage
 						int tac = TeamCohesion.MaxPlayerTacticalFamiliarity(_data, p.Address, p.Name);
 						if (ok || tac > 0) done++;
 					}
-					catch { }
+					catch (Exception ex) { ErrorLog.Write(ex); }
 				}
 			}
 			_nav.SetStatus(Build.F("✓ {0:N0} oyuncunun takım uyumu %100 yapıldı. Ctrl+Z geri alır.", "✓ Maxed team cohesion for {0:N0} players. Ctrl+Z undoes it.", done));

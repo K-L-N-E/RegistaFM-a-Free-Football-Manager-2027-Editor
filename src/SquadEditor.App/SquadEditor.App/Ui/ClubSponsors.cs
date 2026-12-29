@@ -110,8 +110,9 @@ public static class ClubSponsors
 				});
 			}
 		}
-		catch
+		catch (Exception ex)
 		{
+			ErrorLog.Write(ex);
 		}
 		return result;
 	}

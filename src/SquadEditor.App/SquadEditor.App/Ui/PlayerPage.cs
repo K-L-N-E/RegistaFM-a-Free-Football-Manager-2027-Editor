@@ -525,12 +525,12 @@ public sealed class PlayerPage : UserControl, IPage
 					{
 						if (_f.TryGetValue(fn, out EditField? ef) && ef.Def.Max.HasValue)
 						{
-							try { _data.Session.WriteField(Address, ef.Def, ef.Def.Max.Value.ToString(CultureInfo.InvariantCulture), Name); } catch (Exception) { }
+							try { _data.Session.WriteField(Address, ef.Def, ef.Def.Max.Value.ToString(CultureInfo.InvariantCulture), Name); } catch (Exception ex) { ErrorLog.Write(ex); }
 						}
 					}
 					if (_f.TryGetValue("Jadedness", out EditField? jad))
 					{
-						try { _data.Session.WriteField(Address, jad.Def, "-500", Name); } catch (Exception) { }
+						try { _data.Session.WriteField(Address, jad.Def, "-500", Name); } catch (Exception ex) { ErrorLog.Write(ex); }
 					}
 				}
 				RefreshValues();

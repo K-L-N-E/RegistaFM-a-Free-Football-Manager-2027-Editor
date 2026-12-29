@@ -1207,5 +1207,6 @@
   "Reload save data": "セーブデータを再読み込み",
   "Search players, clubs, leagues or nations": "選手・クラブ・リーグ・国を検索",
   "Undo last change or batch edit": "直前の変更を元に戻す",
-  "Website": "Webサイト"
+  "Original project": "元のプロジェクト",
+  "Unexpected error": "予期しないエラー"
 }
