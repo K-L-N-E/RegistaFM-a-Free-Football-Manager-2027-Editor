@@ -149,7 +149,7 @@ public partial class EditorWindow : Window, INavigator
 			{
 				_failedPid = pid;
 				OverlayTitle.Text = Build.T("Oyun kaydına bağlanılamadı", "Could not connect to save");
-				OverlayText.Text = Build.T("Erreur lors de la connexion : ", "Connection error: ") + ex.Message;
+				OverlayText.Text = Build.T("Bağlantı hatası: ", "Connection error: ") + ex.Message;
 				ConnectButton.Content = Build.T("Tekrar dene", "Retry");
 				ConnectButton.Visibility = Visibility.Visible;
 				OverlayProgress.Visibility = Visibility.Collapsed;

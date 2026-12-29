@@ -98,7 +98,7 @@ public sealed class ClubPage : UserControl, IPage
 				Foreground = line1Color,
 				Margin = new Thickness(0, 6, 0, 0),
 				Cursor = Cursors.Hand,
-				ToolTip = Build.T("Cliquez pour ouvrir la page de la ligue", "Click to open league page")
+				ToolTip = Build.T("Lig sayfasını açmak için tıkla", "Click to open league page")
 			};
 			var hyperlink = new Hyperlink(new Run(_club.League))
 			{
@@ -149,7 +149,7 @@ public sealed class ClubPage : UserControl, IPage
 		}
 		else
 		{
-			_nav.SetStatus(Build.F("Ligue \"{0}\" non trouvée dans les compétitions.", "League \"{0}\" not found in competitions.", _club.League));
+			_nav.SetStatus(Build.F("\"{0}\" ligi turnuvalar arasında bulunamadı.", "League \"{0}\" not found in competitions.", _club.League));
 		}
 	}
 

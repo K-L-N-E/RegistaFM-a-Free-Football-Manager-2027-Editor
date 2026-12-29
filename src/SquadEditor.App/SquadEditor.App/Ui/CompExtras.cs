@@ -223,9 +223,9 @@ public static class CompExtras
 				if (cond != 0 && cond != tfrd) continue;
 				if (cond == tfrd && condComp != compUid) continue; // rule for another competition of the same set
 				string limit = cmp >= 0
-					? Build.F("au moins {0}", "at least {0}", value)
-					: Build.F("au plus {0}", "at most {0}", value);
-				string condText = cond == tfrd ? Build.F("équipes de compétition #{0}", "teams of competition #{0}", condComp) : "";
+					? Build.F("en az {0}", "at least {0}", value)
+					: Build.F("en fazla {0}", "at most {0}", value);
+				string condText = cond == tfrd ? Build.F("#{0} turnuvasının takımları", "teams of competition #{0}", condComp) : "";
 				result.Add(new SquadRuleInfo { Label = RuleLabel(kind, kinds), Limit = limit, Condition = condText });
 			}
 		}

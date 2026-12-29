@@ -123,7 +123,7 @@ public sealed class ClubPage : UserControl, IPage
 					BorderThickness = new Thickness(0),
 					Cursor = new Cursor(StandardCursorType.Hand)
 				};
-				ToolTip.SetTip(leagueBtn, Build.T("Cliquez pour ouvrir la page de la ligue", "Click to open league page"));
+				ToolTip.SetTip(leagueBtn, Build.T("Lig sayfasını açmak için tıkla", "Click to open league page"));
 				leagueBtn.Click += (_, _) => _nav.OpenComp(comp.Address);
 			}
 		}

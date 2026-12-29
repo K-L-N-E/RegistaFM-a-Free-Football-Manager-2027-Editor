@@ -1,3 +1,4 @@
+using System.IO;
 using System.Globalization;
 using SquadEditor.App;
 using SquadEditor.App.Ui;
@@ -586,6 +587,16 @@ Test("chaque langue a tous les textes, avec les mêmes emplacements", g =>
 		foreach (string field in new[] { "B Team Regular", "Continental Cup Goalkeeper", "Domestic Cup Goalkeeper", "Playing Time Happiness", "Previous Squad Status" })
 			Same(true, g.Data.Layout.Text(code, field) != field, code + " : " + field);
 	}
+});
+Test("aucun texte français à la place du turc", _ =>
+{
+	static string Here([System.Runtime.CompilerServices.CallerFilePath] string file = "") => file;
+	string ui = Path.Combine(Path.GetDirectoryName(Here())!, "..", "..", "src", "SquadEditor.App", "SquadEditor.App");
+	var french = new System.Text.RegularExpressions.Regex(@"\b[TF]\(\s*\$?""(?=[^""]*(\b(le|les|des|du|une|pour|dans|avec|moins|plus|invalide|impossible|erreur|aucune?|exporter|importer)\b|échec|équipe| à ))[^""]*""", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+	var files = Directory.GetFiles(ui, "*.cs", SearchOption.AllDirectories);
+	Same(true, files.Length > 40, "fichiers lus");
+	Same("", string.Join(" | ", files.SelectMany(f => french.Matches(File.ReadAllText(f)).Select(m => Path.GetFileName(f) + " " + m.Value))), "textes français");
+	Same(1, french.Matches("Build.F(\"au moins {0}\", \"at least {0}\", value)").Count, "le test reconnaît un texte français");
 });
 IReadOnlyList<ContractClause> Read(FakeGame g) => ContractClauses.Read(g.Memory, g.Players["Ada"]);
 Test("les clauses portent leur vrai nom", g =>

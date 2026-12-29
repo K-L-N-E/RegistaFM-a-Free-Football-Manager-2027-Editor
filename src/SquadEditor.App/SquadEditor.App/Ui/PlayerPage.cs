@@ -688,8 +688,8 @@ public sealed class PlayerPage : UserControl, IPage
 			// Export Profile button
 			var exportBtn = new Button
 			{
-				Content = Build.T("📤 Exporter", "📤 Export"),
-				ToolTip = Build.T("Exporter le profil complet du joueur (attributs, personnel, contrat, traits, positions...) en JSON", "Export full player profile (attributes, personal, contract, traits, positions...) to JSON"),
+				Content = Build.T("📤 Dışa aktar", "📤 Export"),
+				ToolTip = Build.T("Oyuncunun tüm profilini JSON olarak dışa aktar (özellikler, kişisel bilgiler, sözleşme, oyun tarzı, mevkiler...)", "Export full player profile (attributes, personal, contract, traits, positions...) to JSON"),
 				Padding = new Thickness(9, 4, 9, 4),
 				Margin = new Thickness(0, 0, 6, 0),
 				IsEnabled = canWrite
@@ -700,8 +700,8 @@ public sealed class PlayerPage : UserControl, IPage
 			// Import Profile button
 			var importBtn = new Button
 			{
-				Content = Build.T("📥 Importer", "📥 Import"),
-				ToolTip = Build.T("Importer un profil joueur depuis un fichier JSON (Ctrl+Z pour annuler)", "Import player profile from JSON file (Ctrl+Z to undo)"),
+				Content = Build.T("📥 İçe aktar", "📥 Import"),
+				ToolTip = Build.T("JSON dosyasından oyuncu profili içe aktar (Ctrl+Z geri alır)", "Import player profile from JSON file (Ctrl+Z to undo)"),
 				Padding = new Thickness(9, 4, 9, 4),
 				Margin = new Thickness(0, 0, 6, 0),
 				IsEnabled = canWrite
@@ -1703,7 +1703,7 @@ public sealed class PlayerPage : UserControl, IPage
 		{
 			if (AppSettings.Current.ReadOnlyMode)
 			{
-				_nav.SetStatus(Build.T("Mode lecture seule : export impossible.", "Read-only mode: export not available."));
+				_nav.SetStatus(Build.T("Salt okunur mod: dışa aktarılamaz.", "Read-only mode: export not available."));
 				return;
 			}
 
@@ -1733,8 +1733,8 @@ public sealed class PlayerPage : UserControl, IPage
 
 			var dialog = new SaveFileDialog
 			{
-				Title = Build.T("Exporter le profil du joueur", "Export Player Profile"),
-				Filter = Build.T("Fichiers JSON (*.json)|*.json|Tous les fichiers (*.*)|*.*", "JSON Files (*.json)|*.json|All Files (*.*)|*.*"),
+				Title = Build.T("Oyuncu Profilini Dışa Aktar", "Export Player Profile"),
+				Filter = Build.T("JSON Dosyaları (*.json)|*.json|Tüm Dosyalar (*.*)|*.*", "JSON Files (*.json)|*.json|All Files (*.*)|*.*"),
 				FileName = $"{Name.Replace(" ", "_")}_profile.json",
 				InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop)
 			};
@@ -1745,11 +1745,11 @@ public sealed class PlayerPage : UserControl, IPage
 				{
 					string json = JsonSerializer.Serialize(profile, options);
 					File.WriteAllText(dialog.FileName, json);
-					_nav.SetStatus(Build.F("✓ Profil de {0} exporté vers {1}", "✓ {0}'s profile exported to {1}", Name, dialog.FileName));
+					_nav.SetStatus(Build.F("✓ {0} profili dışa aktarıldı: {1}", "✓ {0}'s profile exported to {1}", Name, dialog.FileName));
 				}
 				catch (Exception ex)
 				{
-					_nav.SetStatus(Build.F("Erreur à l'export : {0}", "Export error: {0}", ex.Message));
+					_nav.SetStatus(Build.F("Dışa aktarma hatası: {0}", "Export error: {0}", ex.Message));
 				}
 			}
 		}
@@ -1759,14 +1759,14 @@ public sealed class PlayerPage : UserControl, IPage
 		{
 			if (AppSettings.Current.ReadOnlyMode)
 			{
-				_nav.SetStatus(Build.T("Mode lecture seule : import impossible.", "Read-only mode: import not available."));
+				_nav.SetStatus(Build.T("Salt okunur mod: içe aktarılamaz.", "Read-only mode: import not available."));
 				return;
 			}
 
 			var dialog = new OpenFileDialog
 			{
-				Title = Build.T("Importer le profil du joueur", "Import Player Profile"),
-				Filter = Build.T("Fichiers JSON (*.json)|*.json|Tous les fichiers (*.*)|*.*", "JSON Files (*.json)|*.json|All Files (*.*)|*.*"),
+				Title = Build.T("Oyuncu Profilini İçe Aktar", "Import Player Profile"),
+				Filter = Build.T("JSON Dosyaları (*.json)|*.json|Tüm Dosyalar (*.*)|*.*", "JSON Files (*.json)|*.json|All Files (*.*)|*.*"),
 				InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop)
 			};
 
@@ -1779,7 +1779,7 @@ public sealed class PlayerPage : UserControl, IPage
 
 					if (profile == null || profile.Fields == null || profile.Fields.Count == 0)
 					{
-						_nav.SetStatus(Build.T("Fichier de profil invalide ou vide.", "Invalid or empty profile file."));
+						_nav.SetStatus(Build.T("Profil dosyası geçersiz veya boş.", "Invalid or empty profile file."));
 						return;
 					}
 
@@ -1787,8 +1787,8 @@ public sealed class PlayerPage : UserControl, IPage
 					if (profile.UniqueId != 0 && profile.UniqueId != Uid)
 					{
 						var result = MessageBox.Show(
-							Build.F("Ce profil appartient à un autre joueur (UID: {0}). Voulez-vous quand même l'importer ?", "This profile belongs to another player (UID: {0}). Import anyway?", profile.UniqueId),
-							Build.T("UID différent", "Different UID"),
+							Build.F("Bu profil başka bir oyuncuya ait (UID: {0}). Yine de içe aktarılsın mı?", "This profile belongs to another player (UID: {0}). Import anyway?", profile.UniqueId),
+							Build.T("Farklı UID", "Different UID"),
 							MessageBoxButton.YesNo,
 							MessageBoxImage.Warning);
 						if (result != MessageBoxResult.Yes)
@@ -1800,7 +1800,7 @@ public sealed class PlayerPage : UserControl, IPage
 					int written = 0;
 					var errors = new List<string>();
 
-					using (_data.Session.History.BeginBatch(Build.F("{0}: Import profil", "{0}: Import profile", Name)))
+					using (_data.Session.History.BeginBatch(Build.F("{0}: Profil içe aktarma", "{0}: Import profile", Name)))
 					{
 						foreach (var kvp in profile.Fields)
 						{
@@ -1824,20 +1824,20 @@ public sealed class PlayerPage : UserControl, IPage
 
 					if (errors.Count > 0)
 					{
-						_nav.SetStatus(Build.F("✓ {0} champs importés, {1} erreurs. Voir détails dans l'historique.", "✓ {0} fields imported, {1} errors. See history for details.", written, errors.Count));
+						_nav.SetStatus(Build.F("✓ {0} alan içe aktarıldı, {1} hata. Ayrıntılar geçmişte.", "✓ {0} fields imported, {1} errors. See history for details.", written, errors.Count));
 					}
 					else
 					{
-						_nav.SetStatus(Build.F("✓ Profil importé : {0} champs mis à jour. Ctrl+Z pour annuler.", "✓ Profile imported: {0} fields updated. Ctrl+Z to undo.", written));
+						_nav.SetStatus(Build.F("✓ Profil içe aktarıldı: {0} alan güncellendi. Ctrl+Z geri alır.", "✓ Profile imported: {0} fields updated. Ctrl+Z to undo.", written));
 					}
 				}
 				catch (JsonException ex)
 				{
-					_nav.SetStatus(Build.F("Fichier JSON invalide : {0}", "Invalid JSON file: {0}", ex.Message));
+					_nav.SetStatus(Build.F("Geçersiz JSON dosyası: {0}", "Invalid JSON file: {0}", ex.Message));
 				}
 				catch (Exception ex)
 				{
-					_nav.SetStatus(Build.F("Erreur à l'import : {0}", "Import error: {0}", ex.Message));
+					_nav.SetStatus(Build.F("İçe aktarma hatası: {0}", "Import error: {0}", ex.Message));
 				}
 			}
 		}

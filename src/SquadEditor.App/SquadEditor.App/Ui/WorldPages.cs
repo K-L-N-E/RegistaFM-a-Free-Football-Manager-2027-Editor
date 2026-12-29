@@ -434,12 +434,12 @@ public sealed class CompPage : UserControl, IPage
 			try { p = CompExtras.RereadPrizes(_data.Memory, p); }
 			catch (Exception ex)
 			{
-				status.Text = Build.F("Échec : {0}", "Failed: {0}", ex.Message);
+				status.Text = Build.F("Başarısız: {0}", "Failed: {0}", ex.Message);
 				return;
 			}
 			if (!TryAmount(winBox, p.Win, out uint nw) || !TryAmount(drawBox, p.Draw, out uint nd) || !TryAmount(lossBox, p.Loss, out uint nl))
 			{
-				status.Text = Build.F("Montant invalide (0 à 200M, en {0}).", "Invalid amount (0 to 200M, in {0}).", code);
+				status.Text = Build.F("Geçersiz tutar (0 ile 200M arası, {0}).", "Invalid amount (0 to 200M, in {0}).", code);
 				return;
 			}
 			var changed = new List<(int Index, uint Value)>();
@@ -447,14 +447,14 @@ public sealed class CompPage : UserControl, IPage
 			{
 				if (!TryAmount(posBoxes[i], p.Positions[i], out uint v))
 				{
-					status.Text = Build.F("Montant invalide pour la place {0}. Utilise un nombre entre 0 et 200 000 000 ({1}).", "Invalid amount for place {0}. Use a number from 0 to 200,000,000 ({1}).", i + 1, code);
+					status.Text = Build.F("{0}. sıra için geçersiz tutar. 0 ile 200.000.000 arasında bir sayı gir ({1}).", "Invalid amount for place {0}. Use a number from 0 to 200,000,000 ({1}).", i + 1, code);
 					return;
 				}
 				if (v != p.Positions[i]) changed.Add((i, v));
 			}
 			if (nw == p.Win && nd == p.Draw && nl == p.Loss && changed.Count == 0)
 			{
-				status.Text = Build.T("Aucun changement.", "Nothing changes.");
+				status.Text = Build.T("Değişiklik yok.", "Nothing changes.");
 				return;
 			}
 			try
@@ -462,12 +462,12 @@ public sealed class CompPage : UserControl, IPage
 				var (fields, places, failed) = CompExtras.ApplyPrizes(_data.Memory, _data.Session.History, p, nw == p.Win ? null : nw, nd == p.Draw ? null : nd, nl == p.Loss ? null : nl, changed, _row.Name);
 				status.Text = failed > 0
 					? Build.F("⚠ {0}: {1} tutar yazılamadı ({2} alan, {3} sıra yazıldı). Yarışmayı yeniden aç ve kontrol et.", "⚠ {0}: {1} amount(s) could not be written ({2} field(s) and {3} place(s) were). Reopen the competition to check.", _row.Name, failed, fields, places)
-					: Build.F("✓ {0} : primes mises à jour ({1} champ(s), {2} place(s)). Ctrl+Z annule.", "✓ {0}: prize money updated ({1} field(s), {2} place(s)). Ctrl+Z undoes it.", _row.Name, fields, places);
+					: Build.F("✓ {0}: primler güncellendi ({1} alan, {2} sıra). Ctrl+Z geri alır.", "✓ {0}: prize money updated ({1} field(s), {2} place(s)). Ctrl+Z undoes it.", _row.Name, fields, places);
 				_nav.SetStatus(status.Text);
 			}
 			catch (Exception ex)
 			{
-				status.Text = Build.F("Échec : {0}", "Failed: {0}", ex.Message);
+				status.Text = Build.F("Başarısız: {0}", "Failed: {0}", ex.Message);
 			}
 		};
 		body.Children.Add(wrap);
@@ -543,12 +543,12 @@ public sealed class CompPage : UserControl, IPage
 				}
 				status.Text = failed > 0
 					? Build.F("⚠ {0}: #{1} kuralı tamamen uygulanamadı: {2} yazma başarısız ({3} ayar, {4} maç yazıldı). Yarışmayı yeniden aç ve kontrol et.", "⚠ {0}: rule #{1} was not fully applied: {2} write(s) failed ({3} setting(s) and {4} match(es) written). Reopen the competition to check.", _row.Name, rule, failed, s, m)
-					: Build.F("✓ {0} : règle #{1} appliquée ({2} réglage(s), {3} match(s)). Ctrl+Z annule.", "✓ {0}: rule #{1} applied ({2} setting(s), {3} match(es)). Ctrl+Z undoes it.", _row.Name, rule, s, m);
+					: Build.F("✓ {0}: #{1} kuralı uygulandı ({2} ayar, {3} maç). Ctrl+Z geri alır.", "✓ {0}: rule #{1} applied ({2} setting(s), {3} match(es)). Ctrl+Z undoes it.", _row.Name, rule, s, m);
 				_nav.SetStatus(status.Text);
 			}
 			catch (Exception ex)
 			{
-				status.Text = Build.F("Échec : {0}", "Failed: {0}", ex.Message);
+				status.Text = Build.F("Başarısız: {0}", "Failed: {0}", ex.Message);
 			}
 			finally
 			{
