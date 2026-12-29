@@ -373,6 +373,38 @@ Test("si le jeu a déplacé sa liste, ni écriture ni annulation", g =>
 	Refused(g, "changed this data", () => g.Data.Session.History.UndoLast(g.Memory));
 });
 
+Console.WriteLine("Contrôle après une mise à jour du jeu");
+Test("la référence couvre tous les champs contrôlés de la carte", g =>
+{
+	List<LayoutSample> reference = LayoutCheck.Reference();
+	Same(true, reference.All(r => LayoutSample.Parse(r.ToString()) == r), "relecture");
+	var known = reference.Select(r => r.Name).ToHashSet();
+	Same("", string.Join(", ", g.Data.Layout.Entities.SelectMany(e => e.Fields).Where(f => LayoutCheck.IsChecked(f) && !known.Contains(f.Name)).Select(f => f.Name)), "champs sans référence");
+	Same(0, LayoutCheck.Compare(reference, reference).Sum(r => r.Moved!.Count), "la référence face à elle-même");
+});
+Test("une valeur est signalée si elle devient illisible ou change d'ordre de grandeur", g =>
+{
+	var note = new LayoutSample("Players", "Pace", 1, 50, 58, false);
+	Same("False False True True True", string.Join(" ", new[] { note, note with { Low = 40, High = 45 }, note with { Low = 5, High = 6 }, note with { Low = 95, High = 99 }, note with { Valid = 0.7 } }.Select(note.HasMoved)), "note");
+	var wage = new LayoutSample("Contracts", "Wage", 1, 4000, 300, true);
+	Same("False True True", string.Join(" ", new[] { wage with { Low = 9000 }, wage with { Low = 90000 }, wage with { Low = 1, High = 1 } }.Select(wage.HasMoved)), "salaire");
+	var promises = new LayoutSample("Promises", "", 0.003, 0, 0, false);
+	Same("False True", string.Join(" ", new[] { promises with { Valid = 0.001 }, promises with { Valid = 0 } }.Select(promises.HasMoved)), "promesses");
+});
+Test("le contrôle voit les contrats cassés, et ne juge pas le reste sans joueurs", g =>
+{
+	List<LayoutSample> before = LayoutCheck.Measure(g.Data);
+	Same(0, LayoutCheck.Compare(before, LayoutCheck.Measure(g.Data)).Sum(r => r.Moved?.Count ?? 0), "sans changement");
+	foreach (ulong player in g.Players.Values)
+	{
+		g.Memory.Put(player + 0x330, 0ul);
+	}
+	Same(true, LayoutCheck.Compare(before, LayoutCheck.Measure(g.Data)).Single(r => r.Group == "Contracts").Moved!.Count > 0, "contrats");
+	var none = LayoutCheck.Compare(before, before.Where(s => s.Group == "Nations"));
+	Same((true, true), (none.Single(r => r.Group == "Contracts").Moved == null, none.Single(r => r.Group == "Players").Moved!.Count > 0), "sans joueurs");
+	Same(0, g.Data.Session.History.Entries.Count, "écritures");
+});
+
 Console.WriteLine("Transferts à venir");
 List<PendingDeal> Deals(FakeGame g, string club) => PendingDeals.Find(g.Data, new[] { g.Clubs[club] }) ?? throw new Exception("liste des transferts introuvable");
 PendingDeal Deal(FakeGame g, string player) => Deals(g, "Alpha").Single(d => d.Player.Address == g.Players[player]);

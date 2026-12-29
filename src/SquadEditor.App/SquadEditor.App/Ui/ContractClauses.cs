@@ -55,6 +55,8 @@ public sealed record ContractClause(int Index, ulong Address, int AmountGbp, sho
 
 	private static readonly HashSet<byte> Percents = new() { 0x03, 0x04, 0x05, 0x08, 0x0E, 0x0F, 0x14, 0x15 };
 
+	public bool IsKnown => Names.ContainsKey(TypeId);
+
 	public bool IsMoney => AmountGbp >= 0;
 
 	/// <summary>The amount is a new wage, kept a week as every wage.</summary>

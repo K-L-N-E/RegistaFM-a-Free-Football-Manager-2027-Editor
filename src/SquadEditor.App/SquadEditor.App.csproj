@@ -36,6 +36,7 @@
 
 <ItemGroup>
 <EmbeddedResource Include="..\..\layouts\*.json" LogicalName="SquadEditor.App.Layouts.%(Filename).json" />
+    <EmbeddedResource Include="..\..\layouts\checks\*.csv" LogicalName="SquadEditor.App.Checks.%(Filename).csv" />
 </ItemGroup>
 
 </Project>

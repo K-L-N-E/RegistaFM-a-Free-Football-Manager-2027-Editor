@@ -55,6 +55,8 @@ public partial class EditorWindow : Window, INavigator
 		UndoText.Text = Build.T("Geri al", "Undo");
 		ConnectButton.Content = Build.T("Bağlan", "Connect");
 		ReadOnlyBadge.ToolTip = Build.T("Salt okunur mod: oyuna hiçbir şey yazılmaz", "Read-only mode: nothing is written to the game");
+		CheckText.Text = Build.T("🔎 Kontrol et", "🔎 Check");
+		CheckButton.ToolTip = Build.T("Oyunun doğru okunup okunmadığını kontrol et (bir dakikaya kadar)", "Check that the game is read correctly (up to a minute)");
 		((TextBlock)ReadOnlyBadge.Child).Text = Build.T("🔒 Salt okunur", "🔒 Read-only");
 		UndoButton.ToolTip = Build.T("Son değişikliği geri al (Ctrl+Z)", "Undo the last change (Ctrl+Z)");
 		ReloadButton.ToolTip = Build.T("Kaydı yeniden oku (F5)", "Reload save from game (F5)");
@@ -161,11 +163,12 @@ public partial class EditorWindow : Window, INavigator
 		OverlayTitle.Text = Build.T("Kayıt okunuyor…", "Reading the save…");
 		OverlayText.Text = $"{layout.Game} {layout.GameVersion}  ·  PID {pid}";
 		OverlayProgress.Visibility = Visibility.Visible;
+		string? version = null;
 		try
 		{
 			GameData data = GameData.Open(layout);
 			// After a game update the offsets may be wrong: look only until the layout is checked again.
-			string? version = data.Process.ModuleVersion(layout.Module ?? "");
+			version = data.Process.ModuleVersion(layout.Module ?? "");
 			bool locked = version != layout.GameVersion;
 			data.Process.WritesBlocked = locked;
 			AppSettings.Current.GameVersionLocked = locked;
@@ -195,6 +198,7 @@ public partial class EditorWindow : Window, INavigator
 			StatusDot.Fill = Build.Res("Positive");
 			StatusText.Text = $"{layout.Game}  ·  {version ?? "?"}";
 			StatusPill.ToolTip = $"PID {pid}";
+			CheckButton.Visibility = Visibility.Visible;
 			ReloadButton.Visibility = Visibility.Visible;
 			Overlay.Visibility = Visibility.Collapsed;
 			_pages.Clear();
@@ -207,6 +211,7 @@ public partial class EditorWindow : Window, INavigator
 				string warning = Build.F("🔒 Salt okunur: oyun sürümü {0}, editör {1} ile doğrulandı. Kaydını korumak için hiçbir şey yazılmaz.", "🔒 Read-only: the game is version {0}, the editor was checked with {1}. Nothing is written, to protect your save.", version ?? "?", layout.GameVersion);
 				ReadOnlyBadge.ToolTip = warning;
 				SetStatus(warning);
+				_ = CheckLayout();
 			}
 			if (AppSettings.Current.LiveRefresh)
 			{
@@ -227,6 +232,10 @@ public partial class EditorWindow : Window, INavigator
 			OverlayText.Text = Build.T("Oyun açık görünüyor ama henüz bir kariyer kaydı yüklenmemiş olabilir. FM27'de kaydını yükleyip Tekrar dene'ye bas.",
 				"The game appears to be running, but a save may not be loaded yet. Load your save in FM27 and press Retry.")
 				+ $"\n\n({ex.Message})";
+			if (version != null && version != layout.GameVersion)
+			{
+				OverlayText.Text += "\n\n" + Build.F("Oyun {0} sürümüne geçmiş, editör {1} ile doğrulandı: kayıt yüklüyse güncelleme okumayı bozmuş olabilir.", "The game is now version {0} and the editor was checked with {1}: if your save is loaded, the update may have broken the reading.", version, layout.GameVersion);
+			}
 			ConnectButton.Content = Build.T("Tekrar dene", "Retry");
 			ConnectButton.Visibility = Visibility.Visible;
 			OverlayProgress.Visibility = Visibility.Collapsed;
@@ -234,6 +243,46 @@ public partial class EditorWindow : Window, INavigator
 		finally
 		{
 			_connecting = false;
+		}
+	}
+
+	private void Check_Click(object sender, RoutedEventArgs e) => _ = CheckLayout();
+
+	private bool _checkingLayout;
+
+	/// <summary>Shows which data is still where the editor expects it. Runs by itself when the game's version is not the checked one.</summary>
+	private async Task CheckLayout()
+	{
+		if (_data is not { } data || _checkingLayout)
+		{
+			return;
+		}
+		_checkingLayout = true;
+		CheckButton.IsEnabled = false;
+		SetStatus(Build.T("Oyunun okunması kontrol ediliyor…", "Checking how the game is read…"));
+		try
+		{
+			var groups = await Task.Run(() => LayoutCheck.Compare(LayoutCheck.Reference(), LayoutCheck.Measure(data)));
+			// Another save, or the game closed: what was read means nothing.
+			if (_data == data && !data.Process.HasExited && _saveMark?.Changed() != true)
+			{
+				SetStatus(Build.T("Kontrol bitti.", "Check finished."));
+				new LayoutCheckWindow(data.Process.ModuleVersion(data.Layout.Module ?? "") ?? "?", data.Layout.GameVersion, groups) { Owner = this }.ShowDialog();
+			}
+		}
+		catch (Exception) when (_data != data || !IsLoaded || data.Process.HasExited)
+		{
+			// The game, its save or the editor was closed meanwhile: nothing left to check.
+		}
+		catch (Exception ex)
+		{
+			ErrorLog.Write(ex);
+			SetStatus(Build.F("Kontrol yapılamadı: {0}", "The check could not be done: {0}", ex.Message));
+		}
+		finally
+		{
+			_checkingLayout = false;
+			CheckButton.IsEnabled = true;
 		}
 	}
 
@@ -298,6 +347,7 @@ public partial class EditorWindow : Window, INavigator
 		Host.Content = null;
 		TabStrip.Children.Clear();
 		ReloadButton.Visibility = Visibility.Collapsed;
+		CheckButton.Visibility = Visibility.Collapsed;
 		FrozenButton.Visibility = Visibility.Collapsed;
 		HistoryButton.Visibility = Visibility.Collapsed;
 		ShowWaiting();

@@ -16,6 +16,7 @@ publish_folder/*
 # Debug / test artifacts (local only)
 *.binlog
 *.csv
+!layouts/checks/*.csv
 *.xml
 *.patch
 *Test/

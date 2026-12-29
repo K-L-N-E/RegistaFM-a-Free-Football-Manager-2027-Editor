@@ -1,0 +1,217 @@
+Players;First Name;1;6.15;6.14;0
+Players;Last Name;1;7.45;7.2;0
+Players;Full Name;0.2917;23.94;24.47;0
+Players;Date of Birth;1;-25.57;-18.71;0
+Players;Nation;1;7.75;7.85;0
+Players;City of Birth;0.9983;9.46;9.92;0
+Contracts;Club;1;11.63;11.98;0
+Contracts;League;0.8942;14.78;18.19;0
+Contracts;Wage;0.9997;3987.18;243.91;1
+Contracts;Contract Expires;0.8087;1.4;2.06;0
+Players;Last Update;1;0;0;0
+Players;Value;1;8758774.47;384341.69;1
+Players;Asking Price;1;-1;-1;1
+Players;Condition;1;8877.58;9050.37;0
+Players;Match Sharpness;1;8464.2;7488.24;0
+Players;Jadedness;1;-17.78;18.62;0
+Players;Morale;0.9997;11.48;11.04;0
+Players;Home Reputation;0.9997;4358.95;2613.05;0
+Players;Current Reputation;0.9997;4451.92;2615.44;0
+Players;World Reputation;0.9997;2506.48;1352.97;0
+Players;Common Name;0.0699;10.58;8.92;0
+Players;International Caps;1;3.27;0.14;0
+Players;International Goals;1;0.3;0.01;0
+Players;U21 Caps;1;1.07;0.33;0
+Players;U21 Goals;1;0.14;0.03;0
+Contracts;Squad Number;0.9997;115.79;207.25;0
+Contracts;Squad Status;0.9997;4.81;9.2;0
+Contracts;Previous Squad Status;0.9997;3.28;6.88;0
+Contracts;Contract Type;0.9997;1.13;2.08;0
+Contracts;Loyalty Bonus;0.9997;449.44;9.63;1
+Contracts;Contract Signed;0.9997;-1.07;-0.8;0
+Contracts;Joined Club;0.9997;-2.5;-1.43;0
+Contracts;Contract Happiness;0.9997;40.2;36.12;0
+Contracts;Playing Time Happiness;0.9997;25.79;19.87;0
+Players;Height;1;178.81;178.06;0
+Players;CA;1;91.27;57.35;0
+Players;PA;1;107.88;88.08;0
+Players;Adaptability;1;12.81;11.26;0
+Players;Ambition;1;11.39;10.36;0
+Players;Loyalty;1;11.1;10.76;0
+Players;Pressure;1;11.03;9.72;0
+Players;Professionalism;1;11.62;11.64;0
+Players;Sportsmanship;1;10.98;11.03;0
+Players;Temperament;1;13.69;11.94;0
+Players;Controversy;0.9997;5.09;8.22;0
+Players;GK;1;2.97;3.16;0
+Players;SW;1;1;1;0
+Players;DL;1;3.66;3.3;0
+Players;DC;1;5.6;4.6;0
+Players;DR;1;3.64;3.49;0
+Players;DM;1;4.77;4.34;0
+Players;ML;1;4;2.75;0
+Players;MC;1;6.09;5.47;0
+Players;MR;1;4;3.07;0
+Players;AML;1;5.42;3.9;0
+Players;AMC;1;5.21;4.24;0
+Players;AMR;1;5.41;3.98;0
+Players;ST;1;5.66;4.77;0
+Players;WBL;1;2.98;2.24;0
+Players;WBR;1;2.78;2.22;0
+Players;Crossing;0.9717;39.23;30.16;0
+Players;Dribbling;0.9744;42.42;31.59;0
+Players;Finishing;0.9534;38.18;29.69;0
+Players;Heading;0.9012;43.42;32.99;0
+Players;Long Shots;0.9724;35.94;23.77;0
+Players;Marking;0.9734;40.16;30.51;0
+Players;Off the Ball;0.9917;44.89;32.04;0
+Players;Passing;0.9904;50.28;37.55;0
+Players;Penalty Taking;0.9701;34.2;26.83;0
+Players;Tackling;0.9611;41.85;33.37;0
+Players;Vision;0.984;45.52;32.65;0
+Players;Handling;1;15.29;15.35;0
+Players;Aerial Reach;1;15.41;15.33;0
+Players;Command of Area;1;14.73;13.72;0
+Players;Communication;1;14.52;13.23;0
+Players;Kicking;0.9997;14.89;13.63;0
+Players;Throwing;0.9997;14.41;13.13;0
+Players;Anticipation;0.9993;51.7;37.45;0
+Players;Decisions;1;55.5;46.82;0
+Players;One on Ones;0.9993;14.48;13.25;0
+Players;Positioning;0.9837;46.57;34.8;0
+Players;Reflexes;1;15.73;15.79;0
+Players;First Touch;0.9754;51.38;40.7;0
+Players;Technique;0.9767;50.36;46.37;0
+Players;Left Foot;1;57.58;61.65;0
+Players;Right Foot;1;87.01;88.88;0
+Players;Flair;1;42.84;38.6;0
+Players;Corners;0.9734;31.36;26.44;0
+Players;Teamwork;0.999;48.55;43.42;0
+Players;Work Rate;0.998;51.97;45.12;0
+Players;Long Throws;0.8816;28.02;19.09;0
+Players;Eccentricity;1;12.95;12.62;0
+Players;Rushing Out;1;14.51;14.61;0
+Players;Punching;1;14.48;14.77;0
+Players;Acceleration;0.9997;59.44;50.82;0
+Players;Free Kick Taking;0.9188;31.91;30.06;0
+Players;Strength;0.9797;44;29.72;0
+Players;Stamina;0.9884;51.77;42.28;0
+Players;Pace;0.9997;59.06;49.5;0
+Players;Jumping Reach;0.9993;50.13;49.05;0
+Players;Leadership;0.9734;43.91;39.2;0
+Players;Dirtiness;1;43.66;47.9;0
+Players;Balance;0.9997;48.16;43.18;0
+Players;Bravery;0.9967;48.43;42.76;0
+Players;Consistency;1;64.34;48.14;0
+Players;Aggression;1;52.56;51.19;0
+Players;Agility;1;58.28;49.24;0
+Players;Important Matches;0.9997;47.47;43.61;0
+Players;Injury Proneness;1;42.01;39.92;0
+Players;Versatility;1;62.59;48.8;0
+Players;Natural Fitness;1;60.65;58.79;0
+Players;Determination;1;56.25;54.49;0
+Players;Composure;0.9947;46.78;33.03;0
+Players;Concentration;0.996;47.5;34.55;0
+Staff;First Name;1;6.24;6.17;0
+Staff;Last Name;1;7.54;7.32;0
+Staff;Date of Birth;1;-48.16;-40.55;0
+Staff;Nation;1;7.54;7.55;0
+Staff;City of Birth;0.9991;9.26;8.86;0
+Staff;Club;1;11.03;11.65;0
+Staff;Job;1;24.75;28.84;0
+Staff;Wage;1;2103.35;783.33;1
+Staff;Contract Expires;0.7652;1.12;1.01;0
+Staff;CA;1;105.36;94.7;0
+Staff;PA;1;120.65;119.28;0
+Staff;Home Reputation;1;5158.33;4697.58;0
+Staff;Current Reputation;1;5120.38;4681.19;0
+Staff;World Reputation;1;2629.29;2236.97;0
+Staff;Working with Youngsters;1;12.25;11.8;0
+Staff;Authority;1;10.51;10.35;0
+Staff;Attacking;0.9859;36.86;29.97;0
+Staff;Defending;0.9865;36.75;30.27;0
+Staff;Fitness;0.9843;31.43;28.53;0
+Staff;Goalkeeping;0.9843;15.18;15.18;0
+Staff;Possession;0.9862;39.29;31.2;0
+Staff;Tactical;0.9865;40.16;32.91;0
+Staff;Technical;0.9846;37.35;30.6;0
+Staff;Set Pieces;0.9846;26.02;24.91;0
+Staff;Determination;1;61.01;57.6;0
+Staff;Motivating;0.9918;53.95;41.81;0
+Staff;Man Management;0.9903;50.47;39.36;0
+Staff;Judging Player Ability;0.9981;48.6;40.54;0
+Staff;Judging Player Potential;0.9978;48.52;39.3;0
+Staff;Judging Staff Ability;0.9959;41.11;35.03;0
+Staff;Negotiating;0.9827;43.64;44.07;0
+Staff;Tactical Knowledge;0.9928;42.61;36.27;0
+Staff;Data Analysis;0.9846;18.6;20.15;0
+Staff;Physiotherapy;0.9843;21.39;21.46;0
+Staff;Sports Science;0.9827;18.53;19.41;0
+Staff;Adaptability;1;12.53;12.41;0
+Staff;Ambition;1;11.59;10.95;0
+Staff;Loyalty;1;11.96;11.16;0
+Staff;Pressure;1;11.27;11.36;0
+Staff;Professionalism;1;12.23;11.27;0
+Staff;Sportsmanship;1;11.44;10.99;0
+Staff;Temperament;1;13.59;13.95;0
+Staff;Controversy;1;5.64;5.55;0
+Clubs;Name;1;11.48;12.11;0
+Clubs;Full Name;1;19.72;19.83;0
+Clubs;Short Name;0.9689;5.33;4.42;0
+Clubs;Nation;1;7.58;7.98;0
+Clubs;Reputation;1;4901.93;3877.76;0
+Clubs;Founded;0.9544;1934.61;1991.23;0
+Clubs;Season Tickets;0.9997;5938.78;1094.11;1
+Clubs;Social Media Followers;0.2796;1836409.75;111713.51;1
+Clubs;Training Facilities;1;10.86;7.92;0
+Clubs;Youth Facilities;0.999;9.98;7.38;0
+Clubs;Youth Coaching;0.9987;9.84;7.28;0
+Clubs;Youth Recruitment;0.9987;11.2;8.84;0
+Clubs;Corporate Facilities;0.0016;8;2;0
+Clubs;Stadium;0.9772;19.4;20.57;0
+Clubs;Capacity;0.9772;19022.22;9964.38;0
+Clubs;Seating;0.9772;16587.21;8624.71;0
+Clubs;Expansion Capacity;0.9772;24675.03;14744.53;0
+Clubs;Pitch Condition;0.9772;177.69;176.3;0
+Clubs;Pitch Length;0.9772;1044.84;1045.5;0
+Clubs;Pitch Width;0.9772;679.65;675.78;0
+Clubs;Ticket Price;0.9994;41.44;9.51;1
+Clubs;Supporter Loyalty;1;10.97;10.06;0
+Clubs;Supporter Passion;1;10.82;10.02;0
+Clubs;Supporter Patience;1;10.73;10.32;0
+Clubs;Supporter Affluence;1;10.1;9.89;0
+Clubs;Supporter Temperament;1;10.74;10.11;0
+Clubs;Supporter Expectations;1;10.47;10.04;0
+Clubs;Balance;1;9508064.43;1242025.32;1
+Clubs;Transfer Budget;0.9905;657931598.76;893470005.05;1
+Clubs;Wage Budget;0.9997;75785114;103615018.94;1
+Clubs;Spending Wage Budget;0.9997;175412.68;12547.76;1
+Clubs;Remaining Wage Budget;0.9997;75597433.79;103596216.22;1
+Clubs;Current Wage Spend;0.9997;147625;10889.83;1
+Clubs;Max Allowed Wage;0.2805;52661.09;5807.48;1
+Clubs;Transfer Revenue %;0.2805;82.24;64.62;0
+Nations;Name;1;9.27;10.1;0
+Nations;Short Name;1;8.09;9.1;0
+Nations;Code;1;3;2.95;0
+Nations;Nationality;1;9.13;9.98;0
+Nations;Youth Rating;0.8566;52.07;64.79;0
+Nations;State of Development;1;2.35;1.82;0
+Nations;Game Importance;0.506;4.84;4.73;0
+Nations;Economic Factor;0.8884;9;11.44;0
+Competitions;Name;1;25.29;28.63;0
+Competitions;Short Name;1;19.02;20.95;0
+Competitions;Code;0.9963;2.85;2.93;0
+Competitions;Reputation;0.8612;34.66;35.11;0
+Competitions;Reputation (10000);0.3976;1503.98;1598.43;0
+Contracts;;0.9997;0;0;0
+Clauses;;0.6484;0;0;0
+Loans;;0.0122;0;0;0
+Injuries;;0.0598;0;0;0
+Unhappiness;;0.0303;0;0;0
+Promises;;0.0031;0;0;0
+Player relations;;0.3713;0;0;0
+Languages;;0.5133;0;0;0
+Club relations;;0.8789;0;0;0
+Sponsors;;0.5731;0;0;0
+Transfers;;1;0;0;0
+Work permits;;1;0;0;0

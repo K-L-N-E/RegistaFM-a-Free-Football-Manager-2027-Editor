@@ -169,6 +169,8 @@ public static class WorkPermit
 		}
 	}
 
+	internal static bool IsListFound(GameData data) => TransferManager.Read(data.Memory, at => ReadPermits(data, at)) != null;
+
 	private static (ulong Header, byte[] Bytes, List<Permit> Permits) ReadPermits(GameData data)
 	{
 		return TransferManager.Read(data.Memory, at => ReadPermits(data, at))
