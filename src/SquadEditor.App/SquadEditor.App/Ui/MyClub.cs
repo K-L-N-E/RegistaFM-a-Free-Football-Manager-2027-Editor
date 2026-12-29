@@ -26,7 +26,8 @@ public sealed class MyClub : ContentControl
 		public ulong Address => Player?.Address ?? Staff!.Address;
 		public uint Uid => Player?.Uid ?? Staff!.Uid;
 		public string Name => Player?.Name ?? Staff!.Name;
-		public string Group => Deal != null ? "" : Player?.Team ?? Staff!.JobDisplay;
+		/// <summary>The first team goes without saying.</summary>
+		public string Group => Deal != null || Player?.Team == Build.T("A Takım", "First team") ? "" : Player?.Team ?? Staff!.JobDisplay;
 	}
 
 	/// <summary>Squad: what the lists of best players and prospects show, to see a change.</summary>
@@ -49,6 +50,8 @@ public sealed class MyClub : ContentControl
 	private readonly Dictionary<ClubRow, ulong> _tactics = new Dictionary<ClubRow, ulong>();
 	private Dictionary<uint, PlayerRow> _people = new Dictionary<uint, PlayerRow>();
 	private bool _withBall = true, _searching;
+	/// <summary>Null until chosen: players first, unless only staff contracts are ending.</summary>
+	private bool? _staffContracts;
 	private DateTime _nextSearch, _nextDeals;
 	/// <summary>Null until read, or when the game's list was not found.</summary>
 	private List<PendingDeal>? _deals;
@@ -256,54 +259,59 @@ public sealed class MyClub : ContentControl
 			stack.Children.Add(Header(club, _shown[i], squad));
 			stack.Children.Add(Teams(club, all));
 
+			// The right column holds a pending transfer on one line.
 			var top = new Grid();
-			top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
-			top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+			top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(4, GridUnitType.Star) });
+			top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
 			top.Children.Add(TacticCard(_shown[i].Tactic));
+			var right = new DockPanel();
 			Border finances = Finances(_shown[i], all);
-			Grid.SetColumn(finances, 1);
-			top.Children.Add(finances);
+			DockPanel.SetDock(finances, Dock.Top);
+			right.Children.Add(finances);
+			right.Children.Add(Card(Build.T("Bekleyen transferler", "Pending transfers"), entries, Kind.Deal, _shown[i].NoDeals));
+			Grid.SetColumn(right, 1);
+			top.Children.Add(right);
 			stack.Children.Add(top);
-			stack.Children.Add(Card(Build.T("Bekleyen transferler", "Pending transfers"), entries, Kind.Deal, _shown[i].NoDeals));
-			stack.Children.Add(Card(Build.T("Sözler", "Promises"), entries, Kind.Promise));
 
-			var registrations = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1 };
-			foreach (var list in _shown[i].Entries.Where(e => e.List != null).GroupBy(e => e.List!))
+			Border[] registrations = _shown[i].Entries.Where(e => e.List != null).GroupBy(e => e.List!).Select(list => RegistrationCard(list.Key, list.ToArray(), team)).ToArray();
+			Border promises = Card(Build.T("Sözler", "Promises"), entries, Kind.Promise);
+			if (registrations.Length % 2 == 0)
 			{
-				registrations.Children.Add(RegistrationCard(list.Key, list.ToArray(), team));
+				// Nothing to sit beside it.
+				Grid.SetColumnSpan(promises, 2);
 			}
-			stack.Children.Add(registrations);
-
-			var lists = new Grid();
-			for (int c = 0; c < 3; c++)
-			{
-				lists.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-			}
-			var left = new StackPanel();
-			left.Children.Add(Card(Build.T("Sakat oyuncular", "Injured players"), entries, Kind.Injured));
-			left.Children.Add(Card(Build.T("Cezalı oyuncular", "Suspended players"), entries, Kind.Suspended));
-			left.Children.Add(Card(Build.T("Mutsuz oyuncular", "Unhappy players"), entries, Kind.Unhappy));
-			lists.Children.Add(left);
-			Border players = Card(Build.T("Oyuncular: 1 yıl içinde biten sözleşmeler", "Players: contracts ending within 1 year"), entries, Kind.PlayerContract);
-			Grid.SetColumn(players, 1);
-			lists.Children.Add(players);
-			Border staff = Card(Build.T("Personel: 1 yıl içinde biten sözleşmeler", "Staff: contracts ending within 1 year"), entries, Kind.StaffContract);
-			Grid.SetColumn(staff, 2);
-			lists.Children.Add(staff);
-			stack.Children.Add(lists);
-
-			var talents = new Grid();
-			talents.ColumnDefinitions.Add(new ColumnDefinition());
-			talents.ColumnDefinitions.Add(new ColumnDefinition());
-			talents.Children.Add(PlayersCard(Build.T("En iyi oyuncular", "Best players"), squad.OrderByDescending(p => p.CA), p => $"CA {p.CA}  ·  PA {p.PA}"));
-			Border prospects = PlayersCard(Build.F("Genç yetenekler (en fazla {0} yaş)", "Prospects ({0} or younger)", ProspectAge),
-				squad.Where(p => p.Age > 0 && p.Age <= ProspectAge).OrderByDescending(p => p.PA).ThenByDescending(p => p.CA),
-				p => $"PA {p.PA}  ·  CA {p.CA}  ·  " + Build.F("{0} yaşında", "{0} years old", p.Age));
-			Grid.SetColumn(prospects, 1);
-			talents.Children.Add(prospects);
-			stack.Children.Add(talents);
+			stack.Children.Add(TwoColumns(
+			[
+				ToFixCard(entries), ContractsCard(entries), promises, .. registrations,
+				PlayersCard(Build.T("En iyi oyuncular", "Best players"), squad.OrderByDescending(p => p.CA), p => $"CA {p.CA}  ·  PA {p.PA}"),
+				PlayersCard(Build.F("Genç yetenekler (en fazla {0} yaş)", "Prospects ({0} or younger)", ProspectAge),
+					squad.Where(p => p.Age > 0 && p.Age <= ProspectAge).OrderByDescending(p => p.PA).ThenByDescending(p => p.CA),
+					p => $"PA {p.PA}  ·  CA {p.CA}  ·  " + Build.F("{0} yaşında", "{0} years old", p.Age)),
+			]));
 		}
 		_scroll.Content = stack;
+	}
+
+	/// <summary>Cards side by side; those of a row share its height.</summary>
+	private static Grid TwoColumns(IEnumerable<Border> cards)
+	{
+		var grid = new Grid();
+		grid.ColumnDefinitions.Add(new ColumnDefinition());
+		grid.ColumnDefinitions.Add(new ColumnDefinition());
+		int cell = 0;
+		foreach (Border card in cards)
+		{
+			if (cell % 2 == 0)
+			{
+				grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+			}
+			Grid.SetRow(card, cell / 2);
+			Grid.SetColumn(card, cell % 2);
+			card.VerticalAlignment = VerticalAlignment.Stretch;
+			grid.Children.Add(card);
+			cell += Grid.GetColumnSpan(card);
+		}
+		return grid;
 	}
 
 	private Border Header(ClubRow club, State state, List<PlayerRow> squad)
@@ -341,7 +349,7 @@ public sealed class MyClub : ContentControl
 		var bar = new WrapPanel { Margin = new Thickness(6, 10, 0, 6) };
 		void Add(string? team, string label)
 		{
-			var b = new RadioButton { Content = label, Style = Build.StyleOf("Segment"), GroupName = "myclub" + club.Address, IsChecked = _team.GetValueOrDefault(club) == team };
+			var b = new RadioButton { Content = label, Style = Build.StyleOf("Segment"), IsChecked = _team.GetValueOrDefault(club) == team };
 			b.Checked += (_, _) => { _team[club] = team; Draw(); };
 			bar.Children.Add(b);
 		}
@@ -403,9 +411,7 @@ public sealed class MyClub : ContentControl
 			Canvas.SetTop(wait, 20);
 			pitch.Children.Add(wait);
 		}
-		Border card = Build.Card(Build.T("Taktik", "Tactic"), new Viewbox { Child = pitch, Margin = new Thickness(10, 4, 10, 10) }, phases);
-		card.VerticalAlignment = VerticalAlignment.Top;
-		return card;
+		return Build.Card(Build.T("Taktik", "Tactic"), new Viewbox { Child = pitch, Margin = new Thickness(10, 4, 10, 10) }, phases);
 	}
 
 	private Border Finances(State state, List<PlayerRow> all)
@@ -457,7 +463,51 @@ public sealed class MyClub : ContentControl
 		return card;
 	}
 
-	private Border Card(string title, Entry[] all, Kind kind, string? nothing = null)
+	/// <summary>Injured, suspended and unhappy players in one card; a line says which of them there are none of.</summary>
+	private Border ToFixCard(Entry[] all)
+	{
+		var list = new StackPanel { Margin = new Thickness(6, 0, 6, 10) };
+		var none = new List<string>();
+		int count = 0;
+		foreach (var (kind, nobody) in new[] { (Kind.Injured, Build.T("Sakat yok", "Nobody injured")), (Kind.Suspended, Build.T("Cezalı yok", "Nobody suspended")), (Kind.Unhappy, Build.T("Mutsuz yok", "Nobody unhappy")) })
+		{
+			Entry[] entries = all.Where(e => e.Kind == kind).ToArray();
+			count += entries.Length;
+			if (entries.Length == 0)
+			{
+				none.Add(nobody);
+			}
+			foreach (Entry e in entries)
+			{
+				list.Children.Add(Row(e));
+			}
+		}
+		if (none.Count > 0)
+		{
+			TextBlock line = Build.Text(string.Join("  ·  ", none), 13, Build.Res("Positive"));
+			line.Margin = new Thickness(8, 4, 8, 0);
+			list.Children.Add(line);
+		}
+		return Build.Card(Build.T("Düzeltilecekler", "To fix") + $" ({count})", list);
+	}
+
+	private Border ContractsCard(Entry[] all)
+	{
+		int players = all.Count(e => e.Kind == Kind.PlayerContract), staff = all.Count(e => e.Kind == Kind.StaffContract);
+		bool showStaff = _staffContracts ?? (players == 0 && staff > 0);
+		var sides = new StackPanel { Orientation = Orientation.Horizontal };
+		void Side(string label, bool ofStaff)
+		{
+			var b = new RadioButton { Content = label, Style = Build.StyleOf("Segment"), IsChecked = showStaff == ofStaff };
+			b.Checked += (_, _) => { _staffContracts = ofStaff; Draw(); };
+			sides.Children.Add(b);
+		}
+		Side(Build.T("Oyuncular", "Players") + $" ({players})", false);
+		Side(Build.T("Personel", "Staff") + $" ({staff})", true);
+		return Card(Build.T("1 yıl içinde biten sözleşmeler", "Contracts ending within 1 year"), all, showStaff ? Kind.StaffContract : Kind.PlayerContract, extra: sides);
+	}
+
+	private Border Card(string title, Entry[] all, Kind kind, string? nothing = null, UIElement? extra = null)
 	{
 		Entry[] entries = all.Where(e => e.Kind == kind).ToArray();
 		var list = new StackPanel { Margin = new Thickness(6, 0, 6, 10) };
@@ -482,9 +532,8 @@ public sealed class MyClub : ContentControl
 				}
 			}));
 		}
-		Border card = Build.Card($"{title} ({entries.Length})", list);
-		card.VerticalAlignment = VerticalAlignment.Top;
-		return card;
+		// The buttons beside the title already hold the counts.
+		return Build.Card(extra == null ? $"{title} ({entries.Length})" : title, list, extra);
 	}
 
 	/// <summary>One list of registered players: the count is the club's, the rows follow the team chosen above.</summary>
@@ -600,6 +649,7 @@ public sealed class MyClub : ContentControl
 		var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
 		text.Children.Add(Build.Text(e.Name, 13, Build.Res("Text"), FontWeights.SemiBold));
 		var detail = Build.Text(e.Detail, 12, e.Urgency == 2 ? Build.Res("Danger") : e.Urgency == 1 ? Colors.Attribute(8) : Build.Res("Muted"));
+		detail.TextWrapping = TextWrapping.Wrap;
 		if (e.Group.Length > 0)
 		{
 			detail.Inlines.Add(new System.Windows.Documents.Run("  ·  " + e.Group) { Foreground = Build.Res("Muted") });
