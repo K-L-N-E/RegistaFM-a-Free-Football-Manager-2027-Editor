@@ -280,8 +280,8 @@ public sealed class SettingsWindow : Window
 		head.Children.Add(titleRow);
 
 		var desc = Build.Text(Build.T(
-			"Fm Editor By Kelyane — Éditeur temps réel gratuit et open-source pour Football Manager 27. Sans lien avec Sports Interactive ou SEGA.",
-			"Fm Editor By Kelyane — Free, open-source real-time editor for Football Manager 27. Not affiliated with Sports Interactive or SEGA."), 12.5, Build.Res("Muted"));
+			"Football Manager 27 için ücretsiz ve açık kaynaklı gerçek zamanlı editör. Sports Interactive veya SEGA ile bağlantılı değildir.",
+			"Free and open-source real-time editor for Football Manager 27. Not affiliated with Sports Interactive or SEGA."), 12.5, Build.Res("Muted"));
 		desc.TextWrapping = TextWrapping.Wrap;
 		desc.Margin = new Thickness(0, 6, 0, 10);
 		head.Children.Add(desc);
@@ -328,7 +328,7 @@ public sealed class SettingsWindow : Window
 		Shortcut("Ctrl + K", Build.T("Komut paletini aç", "Open Command Palette"));
 		Shortcut("Ctrl + Z", Build.T("Son değişikliği veya toplu işlemi geri al", "Undo last change or batch edit"));
 		Shortcut("↑ / ↓ (+ Shift)", Build.T("Sayısal alanı ±1 (Shift ile ±10) değiştir", "Increment/decrement number by ±1 (±10 with Shift)"));
-		Shortcut("Ctrl + W / Orta Tık", Build.T("Aktif sekmeyi kapat", "Close active tab"));
+		Shortcut("Ctrl + W / " + Build.T("orta tık", "middle click"), Build.T("Aktif sekmeyi kapat", "Close active tab"));
 		Shortcut("F5", Build.T("Kayıt verisini yeniden oku", "Reload save data"));
 		stack.Children.Add(Build.Card(Build.T("Klavye Kısayolları", "Keyboard Shortcuts"), scPanel));
 

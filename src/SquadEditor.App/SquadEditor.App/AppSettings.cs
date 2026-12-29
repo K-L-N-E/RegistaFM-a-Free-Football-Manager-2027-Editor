@@ -9,8 +9,6 @@ namespace SquadEditor.App;
 
 public sealed class AppSettings
 {
-	public string Theme { get; set; } = "light";
-
 	public string? Language { get; set; }
 
 	/// <summary>Graphics folder chosen by the user; empty means Documents\Sports Interactive\...\graphics.</summary>
