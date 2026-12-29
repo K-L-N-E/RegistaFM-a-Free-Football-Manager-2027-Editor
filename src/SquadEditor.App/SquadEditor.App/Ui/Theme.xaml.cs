@@ -126,7 +126,7 @@ public partial class Theme : ResourceDictionary
 	}
 
 	/// <summary>Relative luminance (WCAG), 0 black to 1 white.</summary>
-	internal static double Luminance(Color c)
+	public static double Luminance(Color c)
 	{
 		static double Linear(byte b) => b <= 10 ? b / 255.0 / 12.92 : Math.Pow((b / 255.0 + 0.055) / 1.055, 2.4);
 		return 0.2126 * Linear(c.R) + 0.7152 * Linear(c.G) + 0.0722 * Linear(c.B);

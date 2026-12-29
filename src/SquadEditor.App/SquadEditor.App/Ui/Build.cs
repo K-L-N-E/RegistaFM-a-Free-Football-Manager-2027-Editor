@@ -62,15 +62,16 @@ public static class Build
 			head.Children.Add(extra);
 		}
 		var titleRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 8, 12, 6) };
-		titleRow.Children.Add(new Border
+		var mark = new Border
 		{
 			Width = 3,
 			Height = 11,
 			CornerRadius = new CornerRadius(1.5),
-			Background = Res("Accent"),
 			Margin = new Thickness(0, 0, 7, 0),
 			VerticalAlignment = VerticalAlignment.Center
-		});
+		};
+		mark.SetResourceReference(Border.BackgroundProperty, "Accent"); // the club's colour on a club's pages
+		titleRow.Children.Add(mark);
 		var titleTxt = new TextBlock { Text = title.ToUpper(System.Globalization.CultureInfo.CurrentCulture), Style = StyleOf("CardTitle"), Margin = new Thickness(0) };
 		titleRow.Children.Add(titleTxt);
 		head.Children.Add(titleRow);

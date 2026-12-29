@@ -314,6 +314,7 @@ public sealed class PlayerPage : UserControl, IPage
 		{
 			pills.Add(Build.Pill(Dates.Show(_f["Contract Expires"].Value), Build.T("Sözleşme bitişi", "Contract ends")));
 		}
+		ClubBand.Tint(this, _data.Memory, clubAddress);
 		return Build.Header(Build.Avatar(Icon, Name, 74, round: true), Name, line1, line2, pills, avatarLeft: NavArrows(), band: ClubBand.Of(_data.Memory, clubAddress));
 	}
 

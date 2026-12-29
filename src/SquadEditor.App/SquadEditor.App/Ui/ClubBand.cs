@@ -92,6 +92,51 @@ public sealed class ClubBand
 		return c;
 	}
 
+	/// <summary>
+	/// Gives everything blue inside this element the club's colour: selected tab, buttons, title marks.
+	/// Without a club or a readable colour, the theme's own accent comes back.
+	/// </summary>
+	public static void Tint(FrameworkElement element, IMemory memory, ulong club)
+	{
+		foreach (string key in new[] { "Accent", "AccentSoft", "Selection" })
+		{
+			element.Resources.Remove(key);
+		}
+		if (Stored(memory, club) is not var (text, background))
+		{
+			return;
+		}
+		Color accent = Accent(text, background, Colors.IsLight);
+		Color soft = Colors.IsLight ? Mix(accent, System.Windows.Media.Colors.White, 0.78) : Mix(accent, System.Windows.Media.Colors.Black, 0.55);
+		element.Resources["Accent"] = Frozen(accent);
+		element.Resources["AccentSoft"] = element.Resources["Selection"] = Frozen(soft);
+	}
+
+	/// <summary>The first of the club's two colours that is not white, grey or black, made readable: white text on it, and it on the page.</summary>
+	public static Color Accent(Color text, Color background, bool light)
+	{
+		Color c = !IsGrey(background) ? background : !IsGrey(text) ? text : Theme.Luminance(background) < Theme.Luminance(text) ? background : text;
+		while (Theme.Luminance(c) > (light ? 0.155 : 0.18))
+		{
+			c = Darker(c, 0.97);
+		}
+		while (!light && Theme.Luminance(c) < 0.12)
+		{
+			c = Mix(c, System.Windows.Media.Colors.White, 0.04);
+		}
+		return c;
+	}
+
+	private static Color Mix(Color a, Color b, double part) =>
+		Color.FromRgb((byte)Math.Round(a.R + (b.R - a.R) * part), (byte)Math.Round(a.G + (b.G - a.G) * part), (byte)Math.Round(a.B + (b.B - a.B) * part));
+
+	private static SolidColorBrush Frozen(Color c)
+	{
+		var brush = new SolidColorBrush(c);
+		brush.Freeze();
+		return brush;
+	}
+
 	private static (Color Text, Color Background)? Stored(IMemory memory, ulong club)
 	{
 		Span<byte> pointer = stackalloc byte[8], b = stackalloc byte[12];

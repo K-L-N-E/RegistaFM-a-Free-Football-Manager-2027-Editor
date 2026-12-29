@@ -748,6 +748,22 @@ Test("la couleur du club pour la barre du haut", g =>
 	Same("oui oui non non non", string.Join(" ", new[] { 0xFF9E2530, 0xFF7427C2, 0xFF6B5A00, 0xFF001489, 0xFF1E2021 }.Select(c => ClubBand.HidesRed(System.Windows.Media.Color.FromRgb((byte)(c >> 16), (byte)(c >> 8), (byte)c)) ? "oui" : "non")), "chiffres rouges illisibles : Lille et Fiorentina oui, Dortmund, Chelsea et Juventus non");
 	Same("bleu", ClubBand.Read(g.Memory, 0)?.ToString() ?? "bleu", "sans club");
 });
+Test("la couleur du club pour les onglets et les boutons se lit toujours", _ =>
+{
+	System.Windows.Media.Color C(uint c) => System.Windows.Media.Color.FromRgb((byte)(c >> 16), (byte)(c >> 8), (byte)c);
+	uint[] colours = { 0xFAFAFA, 0x000000, 0x1E2021, 0x9E2530, 0xFFD900, 0x6CABDD, 0x001489, 0x17285C, 0x7427C2, 0x00843D, 0xB0B0B0 };
+	foreach (bool light in new[] { false, true })
+		foreach (uint text in colours)
+			foreach (uint background in colours)
+			{
+				double l = Theme.Luminance(ClubBand.Accent(C(text), C(background), light));
+				Same(true, 1.05 / (l + 0.05) >= 4.5, $"texte blanc sur {background:X6}/{text:X6}, clair : {light}");
+				if (!light) Same(true, (l + 0.05) / (Theme.Luminance(C(0x182030)) + 0.05) >= 2.5, $"{background:X6}/{text:X6} sur le fond sombre");
+			}
+	Same("#FF9E2530", ClubBand.Accent(C(0xFAFAFA), C(0x9E2530), true).ToString(), "Lille : la couleur du club telle quelle");
+	var navy = ClubBand.Accent(C(0x17285C), C(0xFFFFFF), false);
+	Same(true, navy.B > navy.R && navy.B > navy.G, "Tottenham : le bleu, pas le blanc");
+});
 
 Console.WriteLine();
 Console.WriteLine(failed == 0 ? $"Tout est bon : {passed} tests réussis." : $"ATTENTION : {failed} test(s) raté(s), {passed} réussi(s).");

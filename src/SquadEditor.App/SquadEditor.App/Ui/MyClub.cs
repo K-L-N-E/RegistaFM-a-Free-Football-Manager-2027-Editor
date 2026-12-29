@@ -256,8 +256,11 @@ public sealed class MyClub : ContentControl
 			List<PlayerRow> all = _data.Squads[club.Address].ToList();
 			List<PlayerRow> squad = team == null ? all : all.Where(p => p.Team == team).ToList();
 			Entry[] entries = _shown[i].Entries.Where(e => team == null || e.Player == null || e.Kind == Kind.Deal || e.Player.Team == team).ToArray();
-			stack.Children.Add(Header(club, _shown[i], squad));
-			stack.Children.Add(Teams(club, all));
+			var part = new StackPanel();
+			ClubBand.Tint(part, _data.Memory, club.Address);
+			stack.Children.Add(part);
+			part.Children.Add(Header(club, _shown[i], squad));
+			part.Children.Add(Teams(club, all));
 
 			// The right column holds a pending transfer on one line.
 			var top = new Grid();
@@ -271,7 +274,7 @@ public sealed class MyClub : ContentControl
 			right.Children.Add(Card(Build.T("Bekleyen transferler", "Pending transfers"), entries, Kind.Deal, _shown[i].NoDeals));
 			Grid.SetColumn(right, 1);
 			top.Children.Add(right);
-			stack.Children.Add(top);
+			part.Children.Add(top);
 
 			Border[] registrations = _shown[i].Entries.Where(e => e.List != null).GroupBy(e => e.List!).Select(list => RegistrationCard(list.Key, list.ToArray(), team)).ToArray();
 			Border promises = Card(Build.T("Sözler", "Promises"), entries, Kind.Promise);
@@ -280,7 +283,7 @@ public sealed class MyClub : ContentControl
 				// Nothing to sit beside it.
 				Grid.SetColumnSpan(promises, 2);
 			}
-			stack.Children.Add(TwoColumns(
+			part.Children.Add(TwoColumns(
 			[
 				ToFixCard(entries), ContractsCard(entries), promises, .. registrations,
 				PlayersCard(Build.T("En iyi oyuncular", "Best players"), squad.OrderByDescending(p => p.CA), p => $"CA {p.CA}  ·  PA {p.PA}"),
