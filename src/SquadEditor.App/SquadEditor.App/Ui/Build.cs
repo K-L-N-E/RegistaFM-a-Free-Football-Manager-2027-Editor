@@ -408,7 +408,7 @@ public static class Build
 		}
 		Grid.SetColumn(texts, avatarRight != null ? 3 : 2);
 		grid.Children.Add(texts);
-		var pillPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+		var pillPanel = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
 		foreach (UIElement p in pills)
 		{
 			pillPanel.Children.Add(p);

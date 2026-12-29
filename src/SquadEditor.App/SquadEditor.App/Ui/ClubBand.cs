@@ -26,27 +26,30 @@ public sealed class ClubBand
 	public static Color? Second(IMemory memory, ulong club) =>
 		Stored(memory, club) is var (text, background) ? IsGrey(background) && !IsWhite(background) && Theme.Luminance(background) >= 0.2 ? background : text : null;
 
-	public void Paint(Border header, UIElement texts, StackPanel pills, UIElement? arrows)
+	public void Paint(Border header, FrameworkElement texts, StackPanel pills, UIElement? arrows)
 	{
 		bool white = IsWhite(_main);
 		// On the dark themes the white is softened: a pure one dazzles.
 		Color Soft(Color c) => IsWhite(c) && !Colors.IsLight ? Darker(c, 0.94) : c;
 		header.Background = Frozen(Soft(_main));
-		// The second colour starts after the last figure, so that every text stays on the main one.
+		// The second colour starts after the texts, so that they stay on the main one.
 		header.SizeChanged += (_, _) =>
 		{
-			var last = pills.Children.OfType<FrameworkElement>().LastOrDefault();
-			double used = last == null ? 0.5 : Math.Clamp((last.TranslatePoint(new Point(last.ActualWidth, 0), header).X + 12) / header.ActualWidth, 0, 1);
+			double used = Math.Clamp((texts.TranslatePoint(new Point(texts.ActualWidth, 0), header).X + 12) / header.ActualWidth, 0, 1);
 			var brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
 			brush.GradientStops.Add(new GradientStop(Soft(_main), used));
 			brush.GradientStops.Add(new GradientStop(Soft(_second), used + (1 - used) * 0.75));
 			brush.Freeze();
 			header.Background = brush;
 		};
+		// The figures sit on the second colour, whatever it is: dark boxes keep them readable.
+		foreach (Border pill in pills.Children.OfType<Border>())
+		{
+			pill.Background = Frozen(Color.FromArgb(0xE0, 0x0B, 0x10, 0x1A));
+		}
 		if (white)
 		{
 			Recolour(texts, Colors.OnLight);
-			Recolour(pills, Colors.OnLight);
 			if (arrows != null)
 			{
 				Recolour(arrows, Colors.OnLight);
@@ -57,10 +60,6 @@ public sealed class ClubBand
 				header.BorderBrush = Theme.Luminance(_second) < 0.5 ? new SolidColorBrush(_second) : Build.Res("Muted");
 				header.BorderThickness = new Thickness(2);
 			}
-		}
-		else if (HidesRed(_main))
-		{
-			Recolour(pills, b => Colors.IsRed(b) ? Brushes.White : b);
 		}
 	}
 
@@ -163,7 +162,4 @@ public sealed class ClubBand
 	private static bool IsGrey(Color c) => Math.Max(c.R, Math.Max(c.G, c.B)) - Math.Min(c.R, Math.Min(c.G, c.B)) < 38;
 
 	private static bool IsWhite(Color c) => IsGrey(c) && Theme.Luminance(c) >= 0.7;
-
-	/// <summary>Red and purple bands, on which red figures cannot be read.</summary>
-	public static bool HidesRed(Color c) => c.R > 2 * c.G && 2 * c.R > c.B;
 }
