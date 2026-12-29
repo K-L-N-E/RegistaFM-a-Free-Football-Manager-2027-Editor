@@ -54,6 +54,9 @@ internal static class Native
 	public static extern SafeProcessHandle OpenProcess(uint desiredAccess, bool inheritHandle, int processId);
 
 	[DllImport("kernel32.dll", SetLastError = true)]
+	public static extern nint VirtualAllocEx(SafeProcessHandle process, nint address, nuint size, uint allocationType, uint protect);
+
+	[DllImport("kernel32.dll", SetLastError = true)]
 	public static extern bool ReadProcessMemory(SafeProcessHandle process, nint baseAddress, ref byte buffer, nuint size, out nuint bytesRead);
 
 	[DllImport("kernel32.dll", SetLastError = true)]

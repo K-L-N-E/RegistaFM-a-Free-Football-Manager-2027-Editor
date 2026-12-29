@@ -98,13 +98,24 @@ public sealed class ProcessMemory : IMemory, IDisposable
 		return false;
 	}
 
-	public bool TryWrite(ulong address, ReadOnlySpan<byte> data)
+	private bool MayWrite()
 	{
 		if (!WritesBlocked && WriteGuard?.Invoke() == false)
 		{
 			WritesBlocked = true;
 		}
-		if (WritesBlocked)
+		return !WritesBlocked;
+	}
+
+	public ulong Allocate(int size)
+	{
+		// commit and reserve, readable and writable
+		return MayWrite() ? (ulong)Native.VirtualAllocEx(_handle, 0, (nuint)size, 0x3000, 4) : 0;
+	}
+
+	public bool TryWrite(ulong address, ReadOnlySpan<byte> data)
+	{
+		if (!MayWrite())
 		{
 			return false;
 		}

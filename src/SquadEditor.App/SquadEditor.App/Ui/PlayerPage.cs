@@ -98,7 +98,8 @@ public sealed class PlayerPage : UserControl, IPage
 		Grid body = Build.PageBody(out StackPanel menu, out ContentControl content);
 		_contentHost = content;
 		Build.NavItem(menu, Build.T("Genel Bakış", "Overview"), () => { _onOverview = true; content.Content = Overview(); }, isChecked: true);
-		Build.NavItem(menu, Build.T("Kişisel ve Sözleşme", "Personal & Contract"), () => { _onOverview = false; content.Content = Personal(); });
+		Build.NavItem(menu, Build.T("Sözleşme", "Contract"), () => { _onOverview = false; content.Content = ContractTab(); });
+		Build.NavItem(menu, Build.T("Kişisel bilgiler", "Personal details"), () => { _onOverview = false; content.Content = Personal(); });
 		Build.NavItem(menu, Build.T("Mevkiler", "Positions"), () => { _onOverview = false; content.Content = Positions(); });
 		_root.Children.Add(body);
 		Content = _root;
@@ -120,7 +121,11 @@ public sealed class PlayerPage : UserControl, IPage
 		}
 		_refreshUnhappiness?.Invoke();
 		_refreshPromises?.Invoke();
+		_refreshClauses?.Invoke();
+		_refreshCompetitionBonuses?.Invoke();
 	}
+
+	private Action? _refreshClauses;
 
 	private Action? _refreshUnhappiness;
 
@@ -970,16 +975,108 @@ public sealed class PlayerPage : UserControl, IPage
 		AddColumn(grid, 0,
 			Build.Card(Build.T("Kişisel bilgiler", "Personal details"), personalRows),
 			Build.Card(Build.T("🌍 İkinci Uyruklar", "🌍 Second Nationalities"), SecondNationsPanel()),
-			Build.Card(Build.T("Konuştuğu Diller (1-10)", "Spoken Languages (1-10)"), LanguagesPanel()),
-			Build.Card(Build.T("Milli takım", "International"), Build.Rows(Group("International"))));
+			Build.Card(Build.T("Konuştuğu Diller (1-10)", "Spoken Languages (1-10)"), LanguagesPanel()));
 		AddColumn(grid, 1,
-			Build.Card(Build.T("Sözleşme", "Contract"), Build.Rows(Named("Club", "League", "Squad Number", "Squad Status", "Contract Type", "Wage", "Loyalty Bonus", "Contract Signed", "Joined Club", "Contract Expires", "Contract Happiness", "Value", "Asking Price"))),
-			Build.Card(Build.T("Sözleşme Maddeleri ve Bonuslar", "Contract Clauses & Bonuses"), ClausesPanel()),
+			Build.Card(Build.T("Milli takım", "International"), Build.Rows(Group("International"))),
 			Build.Card(Build.T("İtibar (0-10000)", "Reputation (0-10000)"), Build.Rows(Named("Current Reputation", "Home Reputation", "World Reputation"))));
 		AddColumn(grid, 2,
 			Build.Card(Build.T("Tercih Ettiği Hareketler", "Player Traits"), TraitsPanel()),
 			Build.Card(Build.T("⭐ Favori Kulüpler & Kişiler", "⭐ Favoured Clubs & Personnel"), PlayerRelationsPanel()));
 		return Build.Scroll(grid);
+	}
+
+	private UIElement ContractTab()
+	{
+		var grid = new Grid();
+		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 360 });
+		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.3, GridUnitType.Star), MinWidth = 460 });
+		AddColumn(grid, 0,
+			Build.Card(Build.T("Sözleşme", "Contract"), Build.Rows(Named("Club", "League", "Contract Type", "Contract Signed", "Contract Expires", "Joined Club", "Wage", "Loyalty Bonus", "Squad Number", "Value", "Asking Price"))),
+			Build.Card(Build.T("Oynama süresi ve memnuniyet", "Playing time & happiness"), Build.Rows(Named("Squad Status", "Previous Squad Status", "Playing Time Happiness", "Contract Happiness"))),
+			Build.Card(Build.T("Mutsuzluk", "Unhappiness"), UnhappinessPanel()));
+		AddColumn(grid, 1,
+			Build.Card(Build.T("Sözleşme Maddeleri ve Bonuslar", "Contract Clauses & Bonuses"), ClausesPanel()),
+			Build.Card(Build.T("Turnuva bonusları", "Competition bonuses"), CompetitionBonusesPanel()));
+		return Build.Scroll(grid);
+	}
+
+	/// <summary>Runs a write, says what happened, and shows the value the game now holds. A refusal turns the box red.</summary>
+	private void Write(string label, TextBox box, Action write, Action refill)
+	{
+		try
+		{
+			write();
+			_nav.SetStatus(Build.F("✓ {0} · {1} güncellendi. Ctrl+Z geri alır.", "✓ {0} · {1} updated. Ctrl+Z undoes it.", Name, label));
+			refill();
+		}
+		catch (Exception ex)
+		{
+			_nav.SetStatus(ex.Message);
+			box.BorderBrush = Build.Res("Danger");
+			box.ToolTip = ex.Message;
+		}
+	}
+
+	/// <summary>A value that is written when Enter is pressed, or also when the box is left.</summary>
+	private TextBox ValueBox(string text, string label, bool readOnly, Action<string> write, Action refill, bool commitOnLeave = false)
+	{
+		var box = new TextBox { Text = text, Width = 128, Height = 26, FontSize = 12, Padding = new Thickness(6, 1, 6, 1), VerticalContentAlignment = VerticalAlignment.Center, HorizontalContentAlignment = HorizontalAlignment.Right, IsReadOnly = readOnly };
+		System.Windows.Automation.AutomationProperties.SetName(box, label);
+		string last = text;
+		void Commit()
+		{
+			if (readOnly || box.Text == last) return;
+			last = box.Text; // a refused text is not tried again until it changes
+			Write(label, box, () => write(box.Text), refill);
+		}
+		box.KeyDown += (_, e) =>
+		{
+			if (e.Key == System.Windows.Input.Key.Enter) Commit();
+		};
+		if (commitOnLeave)
+		{
+			box.LostKeyboardFocus += (_, _) => Commit();
+		}
+		return box;
+	}
+
+	private Action? _refreshCompetitionBonuses;
+
+	private UIElement CompetitionBonusesPanel()
+	{
+		var host = new ContentControl();
+		IReadOnlyList<CompetitionBonus> shown = Array.Empty<CompetitionBonus>();
+		void Fill()
+		{
+			shown = ContractClauses.CompetitionBonuses(_data, Address);
+			var stack = new StackPanel { Margin = new Thickness(12, 0, 12, 10) };
+			if (shown.Count == 0)
+			{
+				stack.Children.Add(Build.Text(Build.T("Bu sözleşmede turnuva bonusu yok.", "No competition bonus in this contract."), 12.5, Build.Res("Muted")));
+			}
+			foreach (CompetitionBonus bonus in shown)
+			{
+				var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
+				TextBox box = ValueBox(Money.Format(bonus.AmountGbp, false), bonus.Competition, AppSettings.Current.ReadOnlyMode, text => ContractClauses.UpdateCompetitionBonus(_data, Address, bonus, text, Name), Fill);
+				DockPanel.SetDock(box, Dock.Right);
+				row.Children.Add(box);
+				TextBlock label = Build.Text(bonus.Competition, 12.5, Build.Res("Muted"));
+				label.TextWrapping = TextWrapping.Wrap;
+				label.VerticalAlignment = VerticalAlignment.Center;
+				row.Children.Add(label);
+				stack.Children.Add(row);
+			}
+			host.Content = stack;
+		}
+		Fill();
+		_refreshCompetitionBonuses = () =>
+		{
+			if (shown.Count > 0 && !ContractClauses.CompetitionBonuses(_data, Address).SequenceEqual(shown))
+			{
+				Fill();
+			}
+		};
+		return host;
 	}
 
 	private UIElement NationPickerRow()
@@ -1269,18 +1366,51 @@ public sealed class PlayerPage : UserControl, IPage
 	private UIElement ClausesPanel()
 	{
 		var host = new ContentControl();
+		IReadOnlyList<ContractClause> shown = Array.Empty<ContractClause>();
+		DateTime? start = null;
 		void Fill()
 		{
 			var stack = new StackPanel { Margin = new Thickness(12, 0, 12, 10) };
-			var clauses = ContractClauses.Read(_data.Memory, Address);
+			var clauses = shown = ContractClauses.Read(_data.Memory, Address);
+			start = ContractClauses.Start(_data.Memory, Address);
 			if (clauses.Count == 0)
 			{
 				stack.Children.Add(Build.Text(Build.T("Aktif sözleşme maddesi veya bonus yok.", "No active contract clauses or bonuses."), 12.5, Build.Res("Muted")));
 			}
 			bool canWrite = !AppSettings.Current.ReadOnlyMode;
-			foreach (ContractClause clause in clauses)
+			// What to add, chosen under the list: "Replace" puts it in the place of a clause.
+			var typeBox = new ComboBox
+			{
+				Height = 26,
+				FontSize = 11.5,
+				ItemsSource = ContractClauses.Presets.Select(p => new KeyValuePair<byte, string>(p.TypeId, Build.T(p.Tr, p.En))).ToList(),
+				DisplayMemberPath = "Value",
+				SelectedValuePath = "Key",
+				SelectedIndex = 0,
+				Margin = new Thickness(0, 0, 6, 0)
+			};
+			var valBox = new TextBox
+			{
+				Width = 92,
+				Height = 26,
+				FontSize = 12,
+				Padding = new Thickness(6, 1, 6, 1),
+				VerticalContentAlignment = VerticalAlignment.Center,
+				HorizontalContentAlignment = HorizontalAlignment.Right,
+				Margin = new Thickness(0, 0, 6, 0),
+				ToolTip = Build.F("Tutar ({0}) veya yüzde (örn. 15)", "Amount ({0}) or percent (e.g. 15)", Money.Current.Code)
+			};
+			bool? group = null;
+			foreach (ContractClause clause in clauses.OrderBy(c => c.IsBonus ? 0 : 1))
 			{
 				ContractClause current = clause;
+				if (group != current.IsBonus)
+				{
+					group = current.IsBonus;
+					TextBlock title = Build.Text(current.IsBonus ? Build.T("Bonuslar", "Bonuses") : Build.T("Maddeler", "Clauses"), 12.5, Build.Res("Accent"), FontWeights.SemiBold);
+					title.Margin = new Thickness(0, stack.Children.Count == 0 ? 0 : 10, 0, 2);
+					stack.Children.Add(title);
+				}
 				var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
 				var del = new Button { Content = "✕", Style = Build.StyleOf("GhostButton"), Padding = new Thickness(6, 1, 6, 1), FontSize = 11, Margin = new Thickness(6, 0, 0, 0), IsEnabled = canWrite, ToolTip = Build.T("Maddeyi sil (Ctrl+Z geri alır)", "Remove clause (Ctrl+Z undoes)") };
 				del.Click += (_, _) =>
@@ -1289,74 +1419,64 @@ public sealed class PlayerPage : UserControl, IPage
 					_nav.SetStatus(Build.F("✓ {0}: \"{1}\" silindi. Ctrl+Z geri alır.", "✓ {0}: removed \"{1}\". Ctrl+Z undoes it.", Name, current.Label));
 					Fill();
 				};
-				var box = new TextBox
+				var replace = new Button { Content = Build.T("Yerine koy", "Replace"), Padding = new Thickness(8, 1, 8, 1), FontSize = 11, Margin = new Thickness(6, 0, 0, 0), IsEnabled = canWrite, ToolTip = Build.T("Bu maddenin yerine aşağıda seçileni koy (Ctrl+Z geri alır)", "Put the clause chosen below in the place of this one (Ctrl+Z undoes)") };
+				replace.Click += (_, _) =>
 				{
-					Text = current.ValueDisplay,
-					Width = 128,
-					Height = 26,
-					FontSize = 12,
-					Padding = new Thickness(6, 1, 6, 1),
-					VerticalContentAlignment = VerticalAlignment.Center,
-					IsReadOnly = !canWrite,
-					HorizontalContentAlignment = HorizontalAlignment.Right
-				};
-				box.KeyDown += (_, e) =>
-				{
-					if (e.Key == System.Windows.Input.Key.Enter)
+					var preset = ContractClauses.Presets.First(p => p.TypeId == (byte)typeBox.SelectedValue);
+					try
 					{
-						try
-						{
-							ContractClauses.UpdateValue(_data, current, box.Text, Name);
-							_nav.SetStatus(Build.F("✓ {0} · {1} güncellendi. Ctrl+Z geri alır.", "✓ {0} · {1} updated. Ctrl+Z undoes it.", Name, current.Label));
-							Fill();
-						}
-						catch (Exception ex)
-						{
-							_nav.SetStatus(ex.Message);
-						}
+						ContractClauses.Replace(_data, Address, current, preset.TypeId, preset.IsMoney, valBox.Text, Name);
+						_nav.SetStatus(Build.F("✓ {0}: \"{1}\" yerine \"{2}\" kondu. Ctrl+Z geri alır.", "✓ {0}: \"{1}\" replaced by \"{2}\". Ctrl+Z undoes it.", Name, current.Label, Build.T(preset.Tr, preset.En)));
+						Fill();
+					}
+					catch (Exception ex)
+					{
+						_nav.SetStatus(ex.Message);
 					}
 				};
+				TextBox box = ValueBox(current.ValueDisplay, current.Label, !canWrite || !current.HasValue, text => ContractClauses.UpdateValue(_data, current, text, Name), Fill);
 				DockPanel.SetDock(del, Dock.Right);
+				DockPanel.SetDock(replace, Dock.Right);
 				DockPanel.SetDock(box, Dock.Right);
 				row.Children.Add(del);
+				row.Children.Add(replace);
 				row.Children.Add(box);
-				row.Children.Add(Build.Text(current.Label, 12.5, Build.Res("Muted")));
+				TextBlock label = Build.Text(current.Label, 12.5, Build.Res("Muted"));
+				label.TextWrapping = TextWrapping.Wrap;
+				label.VerticalAlignment = VerticalAlignment.Center;
+				row.Children.Add(label);
 				stack.Children.Add(row);
+				if (current.IsRelease)
+				{
+					string expires = Build.T("Bitiş tarihi", "End date");
+					string shownDate = current.Expiry(start) is { } day ? Dates.Show(day.ToString("dd.MM.yyyy", System.Globalization.CultureInfo.InvariantCulture)) : "—";
+					void SetUntil(string text) => ContractClauses.UpdateExpiry(_data, Address, current, Dates.ToGame(text.Trim()) ?? text, Name);
+					TextBox until = ValueBox(shownDate, expires, !canWrite, SetUntil, Fill, commitOnLeave: true);
+					until.Width = 104;
+					until.ToolTip = Build.T("GG.AA.YYYY; boş = süresiz", "DD.MM.YYYY; empty = never ends");
+					Button calendar = Build.CalendarButton(() => current.Expiry(start) ?? _data.GameDate, text => Write(expires, until, () => SetUntil(text), Fill), Build.T("Süresiz", "Never ends"));
+					calendar.IsEnabled = canWrite;
+					var untilRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(16, 0, 0, 5) };
+					TextBlock untilLabel = Build.Text(expires, 12, Build.Res("Faint"));
+					untilLabel.Margin = new Thickness(0, 0, 8, 0);
+					untilLabel.VerticalAlignment = VerticalAlignment.Center;
+					untilRow.Children.Add(untilLabel);
+					untilRow.Children.Add(until);
+					untilRow.Children.Add(calendar);
+					stack.Children.Add(untilRow);
+				}
 			}
 			if (canWrite)
 			{
-				bool hasRoom = ContractClauses.CanAdd(_data.Memory, Address);
+				bool hasRoom = ContractClauses.HasRoom(_data.Memory, Address);
 				var addRow = new DockPanel { Margin = new Thickness(0, 8, 0, 2) };
-				var typeBox = new ComboBox
-				{
-					Height = 26,
-					FontSize = 11.5,
-					ItemsSource = ContractClauses.Presets.Select(p => new KeyValuePair<byte, string>(p.TypeId, Build.T(p.Tr, p.En))).ToList(),
-					DisplayMemberPath = "Value",
-					SelectedValuePath = "Key",
-					SelectedIndex = 0,
-					Margin = new Thickness(0, 0, 6, 0)
-				};
-				var valBox = new TextBox
-				{
-					Width = 92,
-					Height = 26,
-					FontSize = 12,
-					Padding = new Thickness(6, 1, 6, 1),
-					VerticalContentAlignment = VerticalAlignment.Center,
-					HorizontalContentAlignment = HorizontalAlignment.Right,
-					Margin = new Thickness(0, 0, 6, 0),
-					ToolTip = Build.F("Tutar ({0}) veya yüzde (örn. 15)", "Amount ({0}) or percent (e.g. 15)", Money.Current.Code)
-				};
 				var addBtn = new Button
 				{
 					Content = Build.T("+ Ekle", "+ Add"),
 					Padding = new Thickness(10, 2, 10, 2),
 					Height = 26,
 					FontSize = 11.5,
-					ToolTip = hasRoom
-						? Build.T("Yeni sözleşme maddesi veya bonus ekle (Ctrl+Z geri alır)", "Add a new contract clause or bonus (Ctrl+Z undoes)")
-						: Build.T("Oyun belleğinde bu sözleşme için boş yer yok; önce mevcut bir maddeyi silersen yer açılır", "No spare capacity in this contract vector; removing a clause frees a slot")
+					ToolTip = Build.T("Yeni sözleşme maddesi veya bonus ekle (Ctrl+Z geri alır)", "Add a new contract clause or bonus (Ctrl+Z undoes)")
 				};
 				addBtn.Click += (_, _) =>
 				{
@@ -1364,8 +1484,11 @@ public sealed class PlayerPage : UserControl, IPage
 					var preset = ContractClauses.Presets.First(p => p.TypeId == tid);
 					try
 					{
-						ContractClauses.Add(_data, Address, preset.TypeId, preset.IsMoney, valBox.Text, Name);
-						_nav.SetStatus(Build.F("✓ {0} · {2} eklendi. Ctrl+Z geri alır.", "✓ {0} · added {1}. Ctrl+Z undoes it.", Name, preset.En, Build.T(preset.Tr, preset.En)));
+						bool moved = ContractClauses.Add(_data, Address, preset.TypeId, preset.IsMoney, valBox.Text, Name);
+						string added = Build.T(preset.Tr, preset.En);
+						_nav.SetStatus(moved
+							? Build.F("✓ {0} · {1} eklendi. Şimdi oyunu kaydet ve yeniden yükle.", "✓ {0} · {1} added. Now save your game and load it again.", Name, added)
+							: Build.F("✓ {0} · {1} eklendi. Ctrl+Z geri alır.", "✓ {0} · {1} added. Ctrl+Z undoes it.", Name, added));
 						Fill();
 					}
 					catch (Exception ex)
@@ -1378,11 +1501,25 @@ public sealed class PlayerPage : UserControl, IPage
 				addRow.Children.Add(addBtn);
 				addRow.Children.Add(valBox);
 				addRow.Children.Add(typeBox);
+				if (!hasRoom)
+				{
+					TextBlock hint = Build.Text(Build.T("Bu sözleşmede boş yer yok. \"Yerine koy\" risksizdir. \"+ Ekle\" oyunda yer ayırır: ekledikten hemen sonra oyunu kaydet ve yeniden yükle, yoksa oyun çökebilir.", "No free place in this contract. \"Replace\" carries no risk. \"+ Add\" reserves room in the game: right after adding, save your game and load it again, or the game could crash."), 12, Build.Res("Muted"));
+					hint.TextWrapping = TextWrapping.Wrap;
+					hint.Margin = new Thickness(0, 8, 0, 0);
+					stack.Children.Add(hint);
+				}
 				stack.Children.Add(addRow);
 			}
 			host.Content = stack;
 		}
 		Fill();
+		_refreshClauses = () =>
+		{
+			if (!ContractClauses.Read(_data.Memory, Address).SequenceEqual(shown) || ContractClauses.Start(_data.Memory, Address) != start)
+			{
+				Fill();
+			}
+		};
 		return host;
 	}
 

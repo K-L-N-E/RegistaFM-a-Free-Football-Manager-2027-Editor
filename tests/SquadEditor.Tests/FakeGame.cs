@@ -19,7 +19,7 @@ public sealed class FakeMemory : IMemory
 	};
 	private static readonly byte[] Guard = Enumerable.Repeat((byte)0xCD, 16).ToArray();
 	private readonly List<ulong> _guards = new();
-	private ulong _heap = HeapStart + 0x1000;
+	private ulong _heap = HeapStart + 0x1000, _reserved = HeapStart + 0xC0000;
 
 	private Span<byte> At(ulong address, int length)
 	{
@@ -57,6 +57,16 @@ public sealed class FakeMemory : IMemory
 	{
 		module = new MemoryRegion(ModuleStart, 0x20000, false);
 		return name == "game_plugin.dll";
+	}
+
+	/// <summary>Memory the editor reserves; null makes the reservation fail.</summary>
+	public bool CanAllocate { get; set; } = true;
+
+	public ulong Allocate(int size)
+	{
+		ulong at = _reserved;
+		_reserved += 0x1000;
+		return CanAllocate ? at : 0;
 	}
 
 	public ulong Alloc(int size)

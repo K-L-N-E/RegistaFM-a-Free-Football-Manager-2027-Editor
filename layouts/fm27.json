@@ -624,7 +624,6 @@
             "5": "Impact Sub",
             "6": "Reserve",
             "7": "Fringe Player",
-            "8": "Surplus to Requirements",
             "9": "Emergency Backup",
             "10": "Breakthrough Prospect",
             "11": "Future Prospect",
@@ -632,9 +631,46 @@
             "13": "Youngster",
             "15": "First-Choice Goalkeeper",
             "16": "Cup Goalkeeper",
-            "17": "Backup Goalkeeper",
-            "20": "Emergency Backup Goalkeeper",
-            "21": "Youth Goalkeeper"
+            "14": "B Team Regular",
+            "17": "Domestic Cup Goalkeeper",
+            "18": "Continental Cup Goalkeeper",
+            "20": "Backup Goalkeeper",
+            "21": "Emergency Backup Goalkeeper",
+            "22": "Surplus to Requirements"
+          }
+        },
+        {
+          "name": "Previous Squad Status",
+          "group": "Contract",
+          "path": [
+            "0x330",
+            "0x55"
+          ],
+          "type": "u8",
+          "min": 0,
+          "max": 25,
+          "options": {
+            "0": "Not Set",
+            "1": "Star Player",
+            "2": "Important Player",
+            "3": "Regular Starter",
+            "4": "Squad Player",
+            "5": "Impact Sub",
+            "6": "Reserve",
+            "7": "Fringe Player",
+            "9": "Emergency Backup",
+            "10": "Breakthrough Prospect",
+            "11": "Future Prospect",
+            "12": "Hot Prospect",
+            "13": "Youngster",
+            "15": "First-Choice Goalkeeper",
+            "16": "Cup Goalkeeper",
+            "14": "B Team Regular",
+            "17": "Domestic Cup Goalkeeper",
+            "18": "Continental Cup Goalkeeper",
+            "20": "Backup Goalkeeper",
+            "21": "Emergency Backup Goalkeeper",
+            "22": "Surplus to Requirements"
           }
         },
         {
@@ -692,6 +728,17 @@
           "path": [
             "0x330",
             "0x5A"
+          ],
+          "type": "i8",
+          "min": -100,
+          "max": 100
+        },
+        {
+          "name": "Playing Time Happiness",
+          "group": "Contract",
+          "path": [
+            "0x330",
+            "0x5C"
           ],
           "type": "i8",
           "min": -100,
@@ -3015,6 +3062,11 @@
       "U21 Caps": "U21 Maç",
       "U21 Goals": "U21 Gol",
       "Squad Number": "Forma Numarası",
+      "Previous Squad Status": "Önceki Kadro Statüsü",
+      "Playing Time Happiness": "Oynama Süresi Memnuniyeti",
+      "B Team Regular": "B Takımı Oyuncusu",
+      "Domestic Cup Goalkeeper": "Yerel Kupa Kalecisi",
+      "Continental Cup Goalkeeper": "Kıta Kupası Kalecisi",
       "Squad Status": "Kadro Statüsü",
       "Not Set": "Belirlenmedi",
       "Star Player": "Yıldız Oyuncu",
@@ -3867,13 +3919,18 @@
       "U21 Caps": "Sélections Espoirs",
       "U21 Goals": "Buts Espoirs",
       "Squad Number": "Numéro de maillot",
+      "Previous Squad Status": "Statut précédent",
+      "Playing Time Happiness": "Satisfaction temps de jeu",
+      "B Team Regular": "Titulaire de l'équipe B",
+      "Domestic Cup Goalkeeper": "Gardien de coupe nationale",
+      "Continental Cup Goalkeeper": "Gardien de coupe continentale",
       "Squad Status": "Statut dans l'effectif",
       "Not Set": "Non défini",
       "Star Player": "Joueur vedette",
       "Important Player": "Joueur important",
       "Regular Starter": "Titulaire indiscutable",
       "Squad Player": "Joueur de rotation",
-      "Impact Sub": "Remplaçant décisif",
+      "Impact Sub": "Super-sub",
       "Reserve": "Réserviste",
       "Fringe Player": "Joueur secondaire",
       "Surplus to Requirements": "Indésirable",

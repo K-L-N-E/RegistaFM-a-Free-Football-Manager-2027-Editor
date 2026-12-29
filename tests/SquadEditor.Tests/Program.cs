@@ -422,6 +422,123 @@ Test("une fois le transfert fait, ni écriture ni annulation du prix", g =>
 	Refused(g, "changed this data", () => g.Data.Session.History.UndoLast(g.Memory));
 });
 
+Console.WriteLine("Clauses du contrat");
+AppSettings.Current.Currency = "GBP"; // amounts below are the game's own; for this run only
+AppSettings.Current.WagePeriod = "week";
+void Clauses(FakeGame g, int places, params (int Amount, int Condition, byte Kind)[] clauses)
+{
+	ulong list = g.Memory.Alloc(places * 8);
+	g.Memory.Put(list, clauses.SelectMany(c => new object[] { c.Amount, (ushort)c.Condition, c.Kind, (byte)0 }).ToArray());
+	g.Memory.Put(g.Contract("Ada") + 0x68, list, list + (ulong)clauses.Length * 8, list + (ulong)places * 8);
+}
+string ClauseList(FakeGame g)
+{
+	ulong begin = g.Memory.ReadPointer(g.Contract("Ada") + 0x68), end = g.Memory.ReadPointer(g.Contract("Ada") + 0x70);
+	return string.Join(" ", Enumerable.Range(0, (int)(end - begin) / 8).Select(i => begin + (ulong)i * 8).Select(a => $"{g.Memory.Read<int>(a)}/{g.Memory.Read<short>(a + 4)}/{g.Memory.Read<ushort>(a + 6)}"));
+}
+IReadOnlyList<ContractClause> Read(FakeGame g) => ContractClauses.Read(g.Memory, g.Players["Ada"]);
+Test("les clauses portent leur vrai nom", g =>
+{
+	Clauses(g, 8, (16751, -1, 0x26), (25771, 25, 0x0D), (-1, 25, 0x04), (-1, 40, 0x05), (-1, 1, 0x16), (-1, -1, 0x1E), (500, -1, 0x01), (900, -1, 0x12));
+	Same("Unused Sub Fee | New Wage After 25 League Games | Promotion Wage Rise (%) | Relegation Wage Drop (%) | Optional Extension by the Club (years) | Injury Release Clause | Relegation Release Clause | Minimum Fee Release Clause (Domestic)",
+		string.Join(" | ", Read(g).Select(c => c.Label)), "noms");
+	Same("£16.8k £25.8k/week %25 %40 1 — £500 £900", string.Join(" ", Read(g).Select(c => c.ValueDisplay)), "valeurs");
+	Refused(g, "no value", () => ContractClauses.UpdateValue(g.Data, Read(g)[5], "5", "Ada"));
+	Do(g, () => ContractClauses.UpdateValue(g.Data, Read(g)[1], "30000", "Ada"), () => Same(30000, Read(g)[1].AmountGbp, "nouveau salaire"));
+});
+Test("une clause libératoire ajoutée n'expire pas", g =>
+{
+	Clauses(g, 2, (100, -1, 0x20));
+	Do(g, () => ContractClauses.Add(g.Data, g.Players["Ada"], 0x00, true, "5000000", "Ada"), () => Same("100/-1/32 5000000/-1/0", ClauseList(g), "clauses"));
+});
+Test("remplacer une clause quand le contrat est plein", g =>
+{
+	Clauses(g, 3, (100, -1, 0x20), (200, -1, 0x26), (-1, 10, 0x03));
+	Do(g, () => ContractClauses.Replace(g.Data, g.Players["Ada"], Read(g)[1], 0x00, true, "5000000", "Ada"), () => Same("100/-1/32 5000000/-1/0 -1/10/3", ClauseList(g), "clauses"));
+	Do(g, () => ContractClauses.Replace(g.Data, g.Players["Ada"], Read(g)[0], 0x05, false, "25", "Ada"), () => Same("-1/25/5 200/-1/38 -1/10/3", ClauseList(g), "clauses"));
+	Refused(g, "valid number", () => ContractClauses.Replace(g.Data, g.Players["Ada"], Read(g)[1], 0x00, true, "", "Ada"));
+});
+Test("refus : la clause a changé, ou le joueur a un nouveau contrat", g =>
+{
+	Clauses(g, 2, (100, -1, 0x20), (200, -1, 0x26));
+	ContractClause old = Read(g)[1];
+	ContractClauses.Replace(g.Data, g.Players["Ada"], old, 0x00, true, "5000000", "Ada");
+	Refused(g, "changed in the meantime", () => ContractClauses.Replace(g.Data, g.Players["Ada"], old, 0x21, true, "1", "Ada"));
+	Clauses(g, 1, (300, -1, 0x20));
+	Refused(g, "changed this data", () => g.Data.Session.History.UndoLast(g.Memory));
+});
+Test("ajouter sans place libre : la liste est déplacée, puis Ctrl+Z la remet", g =>
+{
+	Clauses(g, 2, (100, -1, 0x20), (-1, 10, 0x03));
+	ulong list = g.Contract("Ada") + 0x68, before = g.Memory.ReadPointer(list);
+	Do(g, () => Same(true, ContractClauses.Add(g.Data, g.Players["Ada"], 0x00, true, "5000000", "Ada"), "déplacée"), () => Same("100/-1/32 -1/10/3 5000000/-1/0", ClauseList(g), "clauses"));
+	Same(before, g.Memory.ReadPointer(list), "ancienne liste après Ctrl+Z");
+	ContractClauses.Add(g.Data, g.Players["Ada"], 0x00, true, "5000000", "Ada");
+	ulong moved = g.Memory.ReadPointer(list);
+	Same(false, ContractClauses.Add(g.Data, g.Players["Ada"], 0x21, true, "7", "Ada"), "déplacée une 2e fois");
+	Same(moved, g.Memory.ReadPointer(list), "même liste");
+	Same("100/-1/32 -1/10/3 5000000/-1/0 7/-1/33", ClauseList(g), "clauses");
+	for (int i = 4; i < ContractClauses.MaxClauses; i++) ContractClauses.Add(g.Data, g.Players["Ada"], 0x21, true, "7", "Ada");
+	Same(ContractClauses.MaxClauses, Read(g).Count, "nombre de clauses");
+	Refused(g, "at most", () => ContractClauses.Add(g.Data, g.Players["Ada"], 0x21, true, "7", "Ada"));
+	while (g.Data.Session.History.Entries.Count > 0) g.Data.Session.History.UndoLast(g.Memory);
+	Same("100/-1/32 -1/10/3", ClauseList(g), "après avoir tout annulé");
+});
+Test("la vraie réservation de mémoire, dans le programme de test lui-même", g =>
+{
+	using ProcessMemory own = ProcessMemory.AttachToCurrentProcess();
+	ulong place = own.Allocate(256);
+	Same(true, place != 0, "place réservée");
+	Same(true, own.ReadBytes(place, 256).All(b => b == 0), "place vide");
+	own.WriteBytes(place + 248, new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
+	Same(8, own.Read<byte>(place + 255), "relecture");
+	own.WritesBlocked = true;
+	Same(0UL, own.Allocate(256), "place refusée en lecture seule");
+});
+Test("ajouter à un joueur sans aucune clause", g =>
+{
+	g.Memory.Put(g.Contract("Ada") + 0x68, 0UL, 0UL, 0UL);
+	Do(g, () => ContractClauses.Add(g.Data, g.Players["Ada"], 0x00, true, "5000000", "Ada"), () => Same("5000000/-1/0", ClauseList(g), "clauses"));
+});
+Test("ajout refusé : liste illisible, FM refuse la place, ou valeur invalide", g =>
+{
+	Clauses(g, 1, (100, -1, 0x20));
+	Refused(g, "valid number", () => ContractClauses.Add(g.Data, g.Players["Ada"], 0x00, true, "", "Ada"));
+	g.Memory.CanAllocate = false;
+	Refused(g, "could be reserved", () => ContractClauses.Add(g.Data, g.Players["Ada"], 0x00, true, "5", "Ada"));
+	g.Memory.Put(g.Contract("Ada") + 0x70, g.Memory.ReadPointer(g.Contract("Ada") + 0x68) + 5);
+	Refused(g, "could not be read", () => ContractClauses.Add(g.Data, g.Players["Ada"], 0x00, true, "5", "Ada"));
+});
+Test("la date d'expiration d'une clause libératoire", g =>
+{
+	Clauses(g, 3, (500, -1, 0x00), (600, unchecked((short)65505), 0x00), (100, -1, 0x20));
+	DateTime start = g.Data.GameDate.AddDays(-30), end = g.Data.GameDate.AddDays(400);
+	g.Memory.Put(g.Contract("Ada") + 0x44, (ushort)start.DayOfYear, (ushort)start.Year);
+	void Set(int i, string text) => ContractClauses.UpdateExpiry(g.Data, g.Players["Ada"], Read(g)[i], text, "Ada");
+	Same<DateTime?>(null, Read(g)[1].Expiry(start), "marque du jeu, sans fin");
+	Do(g, () => Set(0, end.ToString("dd.MM.yyyy")), () => Same("500/430/0 600/-31/0 100/-1/32", ClauseList(g), "clauses"));
+	Do(g, () => Set(1, ""), () => Same("500/-1/0 600/-1/0 100/-1/32", ClauseList(g), "clauses"));
+	Set(0, end.ToString("dd.MM.yyyy"));
+	Same<DateTime?>(end, Read(g)[0].Expiry(ContractClauses.Start(g.Memory, g.Players["Ada"])), "date relue");
+	Refused(g, "after today", () => Set(0, g.Data.GameDate.ToString("dd.MM.yyyy")));
+	Refused(g, "within 20 years", () => Set(0, start.AddDays(7306).ToString("dd.MM.yyyy")));
+	Refused(g, "DD.MM.YYYY", () => Set(0, "bientôt"));
+	Refused(g, "changed in the meantime", () => Set(2, ""));
+});
+Test("le montant d'une prime de compétition", g =>
+{
+	ulong list = g.Memory.Alloc(64);
+	g.Memory.Put(list + 0x14, 637, 1000);
+	g.Memory.Put(list + 0x34, 639, 2000);
+	g.Memory.Put(g.Contract("Ada") + 0x80, list, list + 64, list + 64);
+	IReadOnlyList<CompetitionBonus> Bonuses() => ContractClauses.CompetitionBonuses(g.Data, g.Players["Ada"]);
+	CompetitionBonus old = Bonuses()[1];
+	Do(g, () => ContractClauses.UpdateCompetitionBonus(g.Data, g.Players["Ada"], old, "5000", "Ada"), () => Same("637:1000 639:5000", string.Join(" ", Bonuses().Select(b => $"{b.CompetitionId}:{b.AmountGbp}")), "primes"));
+	ContractClauses.UpdateCompetitionBonus(g.Data, g.Players["Ada"], old, "5000", "Ada");
+	Refused(g, "changed in the meantime", () => ContractClauses.UpdateCompetitionBonus(g.Data, g.Players["Ada"], old, "1", "Ada"));
+	Refused(g, "valid number", () => ContractClauses.UpdateCompetitionBonus(g.Data, g.Players["Ada"], Bonuses()[0], "", "Ada"));
+});
+
 Console.WriteLine();
 Console.WriteLine(failed == 0 ? $"Tout est bon : {passed} tests réussis." : $"ATTENTION : {failed} test(s) raté(s), {passed} réussi(s).");
 return failed == 0 ? 0 : 1;
