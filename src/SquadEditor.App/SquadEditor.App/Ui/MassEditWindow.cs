@@ -178,8 +178,8 @@ public sealed class MassEditWindow : Window
 						}
 					}
 				}
-				nav.SetStatus(Build.T($"✓ {fieldLabel}: {written} kayıt güncellendi" + (failed > 0 ? $", {failed} hata" : "") + ". Ctrl+Z geri alır.",
-					$"✓ {fieldLabel}: {written} records updated" + (failed > 0 ? $", {failed} failed" : "") + ". Ctrl+Z undoes it."));
+				nav.SetStatus(Build.F("✓ {0}: {1} kayıt güncellendi{2}. Ctrl+Z geri alır.", "✓ {0}: {1} records updated{2}. Ctrl+Z undoes it.", fieldLabel, written,
+					failed > 0 ? Build.F(", {0} hata", ", {0} failed", failed) : ""));
 				after?.Invoke();
 				DialogResult = true;
 				return;

@@ -72,6 +72,15 @@ public static class ScoutRating
 	private static RoleDef[] ActiveRoles =>
 		string.Equals(AppSettings.Current.RoleWeightMode, "meta", StringComparison.OrdinalIgnoreCase) ? MetaRoles : Roles;
 
+	/// <summary>A role's abbreviation in the user's language: the brackets that end its name, "Attaquant avancé (AtA)".</summary>
+	public static string Short(string code)
+	{
+		RoleDef? role = Array.Find(Roles, r => r.Code == code);
+		if (role == null) return code;
+		string label = Build.T(role.Tr, role.En);
+		return label[(label.LastIndexOf('(') + 1)..].TrimEnd(')');
+	}
+
 	public static IReadOnlyList<(string Code, string Label)> AllRoles() =>
 		ActiveRoles.Select(r => (r.Code, Build.T(r.Tr, r.En))).ToList();
 

@@ -547,6 +547,26 @@ Test("l'équilibre du joueur n'est pas le solde du club", g =>
 		Loc.Instance.SetLanguage(language);
 	}
 });
+Test("chaque rôle a sa propre abréviation dans chaque langue", _ =>
+{
+	string language = Loc.Instance.Language;
+	try
+	{
+		foreach (var (code, _) in Loc.Languages)
+		{
+			Loc.Instance.SetLanguage(code);
+			var all = ScoutRating.AllRoles().Select(r => ScoutRating.Short(r.Code)).ToList();
+			Same(all.Count, all.Distinct().Count(), code + " : " + string.Join(" ", all));
+			Same(true, all.All(s => s.Length is >= 1 and <= 4), code + " : " + string.Join(" ", all));
+		}
+		Loc.Instance.SetLanguage("fr");
+		Same("AtA APr AtP GB inconnu", string.Join(" ", new[] { "AF", "PF", "TF", "GK", "inconnu" }.Select(ScoutRating.Short)), "français");
+	}
+	finally
+	{
+		Loc.Instance.SetLanguage(language);
+	}
+});
 IReadOnlyList<ContractClause> Read(FakeGame g) => ContractClauses.Read(g.Memory, g.Players["Ada"]);
 Test("les clauses portent leur vrai nom", g =>
 {

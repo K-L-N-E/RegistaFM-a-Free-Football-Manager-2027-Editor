@@ -482,8 +482,8 @@ public static class Build
 				}
 				var result = SquadEditor.Core.Editing.BulkEdit.ApplyPreset(data.Session, data.Layout.GetEntity(entity), preset, list, data.Layout.Text(lang, preset.Name));
 				nav.SetStatus(result.Failed == 0
-					? T($"✓ {data.Layout.Text(lang, preset.Name)}: {list.Count} kayda uygulandı ({result.Written} değer). Ctrl+Z geri alır.", $"✓ {preset.Name}: applied to {list.Count} records ({result.Written} values). Ctrl+Z undoes it.")
-					: T($"{result.Written} değer yazıldı, {result.Failed} hata: {result.FirstError}", $"{result.Written} values written, {result.Failed} failed: {result.FirstError}"));
+					? F("✓ {0}: {1} kayda uygulandı ({2} değer). Ctrl+Z geri alır.", "✓ {0}: applied to {1} records ({2} values). Ctrl+Z undoes it.", data.Layout.Text(lang, preset.Name), list.Count, result.Written)
+					: F("{0} değer yazıldı, {1} hata: {2}", "{0} values written, {1} failed: {2}", result.Written, result.Failed, result.FirstError));
 				after();
 			};
 			panel.Children.Add(button);
@@ -542,10 +542,10 @@ public static class Build
 			}
 		}
 		nav.SetStatus(targets.Count == 1
-			? T($"✓ {targets[0].Label} → Wonderkid (CA {lastCa} / PA {lastPa}) · Beğenmezsen tekrar bas · Ctrl+Z geri alır.",
-				$"✓ {targets[0].Label} → Wonderkid (CA {lastCa} / PA {lastPa}) · Click again to reroll · Ctrl+Z undoes.")
-			: T($"✓ {targets.Count} oyuncu için rastgele Wonderkid profili oluşturuldu. Ctrl+Z geri alır.",
-				$"✓ Rolled random Wonderkid builds for {targets.Count} players. Ctrl+Z undoes."));
+			? F("✓ {0} → Wonderkid (CA {1} / PA {2}) · Beğenmezsen tekrar bas · Ctrl+Z geri alır.",
+				"✓ {0} → Wonderkid (CA {1} / PA {2}) · Click again to reroll · Ctrl+Z undoes.", targets[0].Label, lastCa, lastPa)
+			: F("✓ {0} oyuncu için rastgele Wonderkid profili oluşturuldu. Ctrl+Z geri alır.",
+				"✓ Rolled random Wonderkid builds for {0} players. Ctrl+Z undoes.", targets.Count));
 	}
 
 	public static ScrollViewer Scroll(UIElement content)

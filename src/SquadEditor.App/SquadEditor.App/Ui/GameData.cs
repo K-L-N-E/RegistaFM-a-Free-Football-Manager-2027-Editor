@@ -29,7 +29,7 @@ public sealed class PlayerRow
 	public string BestRole { get; init; } = "";
 	public double BestRating { get; init; }
 	public double PotentialRating { get; init; }
-	public string RoleDisplay => BestRole.Length > 0 ? $"{BestRole} {BestRating:0.0}%" : "";
+	public string RoleDisplay => BestRole.Length > 0 ? $"{ScoutRating.Short(BestRole)} {BestRating:0.0}%" : "";
 	public string PotentialDisplay => PotentialRating > 0 ? $"{PotentialRating:0.0}%" : "";
 	public int LeftFoot { get; init; }
 	public int RightFoot { get; init; }
@@ -100,7 +100,7 @@ public sealed class StaffRow
 	public string BestRole { get; init; } = "";
 	public double BestRating { get; init; }
 	public double PotentialRating { get; init; }
-	public string RoleDisplay => BestRole.Length > 0 ? $"{BestRole} {BestRating:0.0}%" : "";
+	public string RoleDisplay => BestRole.Length > 0 ? $"{ScoutRating.Short(BestRole)} {BestRating:0.0}%" : "";
 	public string PotentialDisplay => PotentialRating > 0 ? $"{PotentialRating:0.0}%" : "";
 	public int LeftFoot { get; init; }
 	public int RightFoot { get; init; }

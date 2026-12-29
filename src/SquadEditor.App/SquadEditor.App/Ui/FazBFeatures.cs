@@ -456,7 +456,7 @@ public static class ClubBestXi
 				};
 				var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
 				var topLine = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
-				topLine.Children.Add(Build.Text($"{Build.Position(slot.Label)}·{slot.Role}", 9.5, Colors.OnDark(Build.Res("Muted")), FontWeights.SemiBold));
+				topLine.Children.Add(Build.Text($"{Build.Position(slot.Label)}·{ScoutRating.Short(slot.Role)}", 9.5, Colors.OnDark(Build.Res("Muted")), FontWeights.SemiBold));
 				if (p != null)
 				{
 					var caTxt = Build.Text(" " + p.CA, 10.5, Colors.OnDark(Colors.Attribute((int)Math.Round(p.CA / 10.0))), FontWeights.Bold);
@@ -506,7 +506,7 @@ public static class ClubBestXi
 					Padding = new Thickness(6, 2, 6, 2),
 					HorizontalAlignment = HorizontalAlignment.Left,
 					VerticalAlignment = VerticalAlignment.Center,
-					Child = Build.Text($"{Build.Position(slot.Label)} · {slot.Role}", 10.5, weak ? Build.Res("Danger") : Build.Res("Accent"), FontWeights.Bold)
+					Child = Build.Text($"{Build.Position(slot.Label)} · {ScoutRating.Short(slot.Role)}", 10.5, weak ? Build.Res("Danger") : Build.Res("Accent"), FontWeights.Bold)
 				};
 				g.Children.Add(posPill);
 
@@ -541,7 +541,7 @@ public static class ClubBestXi
 				var findBtn = new Button
 				{
 					Content = Icons.Glyph(IconKind.Search, 13),
-					ToolTip = Build.F("{0} ({1}) için akıllı transfer hedeflerini öner", "Suggest smart transfer targets for {0} ({1})", Build.Position(curSlot.Label), curSlot.Role),
+					ToolTip = Build.F("{0} ({1}) için akıllı transfer hedeflerini öner", "Suggest smart transfer targets for {0} ({1})", Build.Position(curSlot.Label), ScoutRating.Short(curSlot.Role)),
 					Style = weak ? Build.StyleOf("AccentButton") : Build.StyleOf("GhostButton"),
 					Padding = new Thickness(7, 4, 7, 4),
 					Margin = new Thickness(6, 0, 0, 0),
@@ -718,7 +718,7 @@ public static class ClubBestXi
 	{
 		var dlg = new Window
 		{
-			Title = Build.F("{0} ({1}) Transfer Önerileri — {2}", "{0} ({1}) Transfer Targets — {2}", Build.Position(slot.Label), slot.Role, club.Name),
+			Title = Build.F("{0} ({1}) Transfer Önerileri — {2}", "{0} ({1}) Transfer Targets — {2}", Build.Position(slot.Label), ScoutRating.Short(slot.Role), club.Name),
 			Width = 940,
 			Height = 560,
 			WindowStartupLocation = WindowStartupLocation.CenterOwner,

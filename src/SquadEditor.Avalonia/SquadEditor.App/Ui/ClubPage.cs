@@ -2072,7 +2072,7 @@ public sealed class HomePage : UserControl, IPage
 			var top3 = ScoutRating.EvaluateTop3(raw69);
 			if (top3.Count > 0)
 			{
-				var roles = Build.Text(string.Join("  ·  ", top3.Select(r => $"{r.Role} {r.Rating:0.0}%")), 11.5, Build.Res("Muted"), FontWeight.SemiBold);
+				var roles = Build.Text(string.Join("  ·  ", top3.Select(r => $"{ScoutRating.Short(r.Role)} {r.Rating:0.0}%")), 11.5, Build.Res("Muted"), FontWeight.SemiBold);
 				roles.HorizontalAlignment = HorizontalAlignment.Center;
 				roles.Margin = new Thickness(0, 4, 0, 8);
 				stack.Children.Add(roles);

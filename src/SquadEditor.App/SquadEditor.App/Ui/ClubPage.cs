@@ -834,7 +834,7 @@ public sealed class ClubPage : UserControl, IPage
 					}
 				}
 				grid.Items.Refresh();
-				nav.SetStatus(Build.F("{2}: {1} oyuncu.", "{0}: {1} players.", en, done, tr));
+				nav.SetStatus(Build.F("{0}: {1} oyuncu.", "{0}: {1} players.", Build.T(tr, en), done));
 			};
 			grid.ContextMenu.Items.Add(item);
 		}
@@ -1123,14 +1123,14 @@ public sealed class ClubPage : UserControl, IPage
 					return;
 				}
 				if (list.Count > 1 && AppSettings.Current.ConfirmBulkEdits && MessageBox.Show(
-					Build.F("\"{2}\" {1} oyuncuya uygulansın mı? Ctrl+Z ile geri alabilirsin.", "Apply \"{0}\" to {1} players? Ctrl+Z undoes it.", preset.Name, list.Count, data.Layout.Text(lang, preset.Name)),
+					Build.F("\"{0}\" {1} oyuncuya uygulansın mı? Ctrl+Z ile geri alabilirsin.", "Apply \"{0}\" to {1} players? Ctrl+Z undoes it.", data.Layout.Text(lang, preset.Name), list.Count),
 					"SquadEditor", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
 				{
 					return;
 				}
 				BulkResult result = BulkEdit.ApplyPreset(data.Session, data.Layout.GetEntity(entity), preset, list, data.Layout.Text(lang, preset.Name));
-				nav.SetStatus(Build.T($"{data.Layout.Text(lang, preset.Name)}: {list.Count} kayıt, {result.Written} değer yazıldı" + (result.Failed > 0 ? $", {result.Failed} hata" : "") + ".",
-					$"{preset.Name}: {list.Count} records, {result.Written} values written" + (result.Failed > 0 ? $", {result.Failed} failed" : "") + "."));
+				nav.SetStatus(Build.F("{0}: {1} kayıt, {2} değer yazıldı{3}.", "{0}: {1} records, {2} values written{3}.", data.Layout.Text(lang, preset.Name), list.Count, result.Written,
+					result.Failed > 0 ? Build.F(", {0} hata", ", {0} failed", result.Failed) : ""));
 			};
 			menu.Items.Add(item);
 		}
@@ -2170,7 +2170,7 @@ public sealed class HomePage : UserControl, IPage
 			var top3 = ScoutRating.EvaluateTop3(raw69);
 			if (top3.Count > 0)
 			{
-				var roles = Build.Text(string.Join("  ·  ", top3.Select(r => $"{r.Role} {r.Rating:0.0}%")), 11.5, Build.Res("Muted"), FontWeights.SemiBold);
+				var roles = Build.Text(string.Join("  ·  ", top3.Select(r => $"{ScoutRating.Short(r.Role)} {r.Rating:0.0}%")), 11.5, Build.Res("Muted"), FontWeights.SemiBold);
 				roles.HorizontalAlignment = HorizontalAlignment.Center;
 				roles.Margin = new Thickness(0, 4, 0, 8);
 				stack.Children.Add(roles);
@@ -2411,11 +2411,11 @@ public sealed class HomePage : UserControl, IPage
 		var m = new ContextMenu();
 		void Item(string tr, string en, Action act)
 		{
-			var mi = new MenuItem { Header = Build.T(tr, en) };
+			var mi = new MenuItem { Header = Build.F(tr, en, list.Count) };
 			mi.Click += (_, _) => act();
 			m.Items.Add(mi);
 		}
-		Item($"Tüm sakatlıkları iyileştir ({list.Count:N0} oyuncu)", $"Heal all injuries ({list.Count:N0} players)", () =>
+		Item("Tüm sakatlıkları iyileştir ({0:N0} oyuncu)", "Heal all injuries ({0:N0} players)", () =>
 		{
 			int healed = 0;
 			using (_data.Session.History.BeginBatch(Build.T("Filtreli sakatlıkları iyileştir", "Heal filtered injuries")))
@@ -2427,7 +2427,7 @@ public sealed class HomePage : UserControl, IPage
 			}
 			_nav.SetStatus(Build.F("✓ {0:N0} sakat oyuncu iyileştirildi. Ctrl+Z geri alır.", "✓ Healed {0:N0} injured players. Ctrl+Z undoes it.", healed));
 		});
-		Item($"Kondisyon, moral ve mutluluk %100 ({list.Count:N0} oyuncu)", $"Max fitness, morale & happiness ({list.Count:N0} players)", () =>
+		Item("Kondisyon, moral ve mutluluk %100 ({0:N0} oyuncu)", "Max fitness, morale & happiness ({0:N0} players)", () =>
 		{
 			if (AppSettings.Current.ConfirmBulkEdits && list.Count > 50 && MessageBox.Show(
 				Build.F("{0:N0} oyuncunun kondisyon, moral ve mutluluğu %100 yapılsın mı? Ctrl+Z geri alır.", "Max fitness, morale & happiness for {0:N0} players? Ctrl+Z undoes it.", list.Count),
@@ -2450,7 +2450,7 @@ public sealed class HomePage : UserControl, IPage
 			}
 			_nav.SetStatus(Build.F("✓ {0:N0} oyuncunun kondisyon, moral ve mutluluğu %100 yapıldı. Ctrl+Z geri alır.", "✓ Maxed fitness, morale & happiness for {0:N0} players. Ctrl+Z undoes it.", list.Count));
 		});
-		Item($"Takım uyumunu %100 yap ({list.Count:N0} oyuncu)", $"Max team cohesion ({list.Count:N0} players)", () =>
+		Item("Takım uyumunu %100 yap ({0:N0} oyuncu)", "Max team cohesion ({0:N0} players)", () =>
 		{
 			int done = 0;
 			using (_data.Session.History.BeginBatch(Build.T("Filtreli takım uyumu %100", "Filtered max cohesion")))
@@ -2469,12 +2469,12 @@ public sealed class HomePage : UserControl, IPage
 			_nav.SetStatus(Build.F("✓ {0:N0} oyuncunun takım uyumu %100 yapıldı. Ctrl+Z geri alır.", "✓ Maxed team cohesion for {0:N0} players. Ctrl+Z undoes it.", done));
 		});
 		m.Items.Add(new Separator());
-		Item($"Özel alanı toplu düzenle… ({list.Count:N0} oyuncu)", $"Mass edit custom field… ({list.Count:N0} players)", () =>
+		Item("Özel alanı toplu düzenle… ({0:N0} oyuncu)", "Mass edit custom field… ({0:N0} players)", () =>
 		{
 			var targets = list.Select(p => new BulkTarget(p.Address, p.Name)).ToList();
 			new MassEditWindow(_data, _data.PlayerDef, targets, _nav) { Owner = Window.GetWindow(this) }.ShowDialog();
 		});
-		Item($"Tümünü kısa listeye ekle ({list.Count:N0} oyuncu)", $"Add all to shortlist ({list.Count:N0} players)", () =>
+		Item("Tümünü kısa listeye ekle ({0:N0} oyuncu)", "Add all to shortlist ({0:N0} players)", () =>
 		{
 			var set = new HashSet<uint>(AppSettings.Current.GetShortlist(_data.SaveKey));
 			int added = 0;
