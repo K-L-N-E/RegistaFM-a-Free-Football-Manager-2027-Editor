@@ -155,7 +155,7 @@ public static class SquadSnapshot
 				{
 					Address = p.Address,
 					Name = p.Name,
-					Positions = p.Positions,
+					Positions = p.PositionsText,
 					Age = p.Age,
 					OldCA = old.CA,
 					NewCA = p.CA,

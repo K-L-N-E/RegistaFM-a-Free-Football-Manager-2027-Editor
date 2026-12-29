@@ -487,7 +487,7 @@ public sealed class ClubPage : UserControl, IPage
 			kpiGrid.Children.Add(KpiCard(IconKind.Coins, Build.T("Transfer Bütçesi", "Transfer Budget"), Money.Format(transferVal, false),
 				Build.F("Transfer geliri: %{0}", "Transfer revenue: {0}%", F("Transfer Revenue %").Number),
 				Build.Res("Accent")));
-			kpiGrid.Children.Add(KpiCard(IconKind.Users, Build.T("Maaş Kullanımı", "Wage Usage"), wageBudget > 0 ? $"%{usage:0.0}" : "—",
+			kpiGrid.Children.Add(KpiCard(IconKind.Users, Build.T("Maaş Kullanımı", "Wage Usage"), wageBudget > 0 ? Build.Percent(usage, "0.0") : "—",
 				$"{Money.Format(totalWages, true)} / {Money.Format(wageBudget, true)}",
 				usage > 100 ? Build.Res("Danger") : Build.Res("Positive"), usage));
 			kpiGrid.Children.Add(KpiCard(IconKind.Briefcase, Build.T("Yıllık Sponsor", "Annual Sponsors"), Money.Format(sponsorAnnual, false),
@@ -519,7 +519,7 @@ public sealed class ClubPage : UserControl, IPage
 			}
 			StatLine(Build.T("Toplam Kadro Değeri", "Total Squad Value"), Money.Format(totalValue, false));
 			StatLine(Build.T("Mevcut Kadro Maaş Yükü", "Current Squad Wage Bill"), Money.Format(totalWages, true));
-			StatLine(Build.T("Maaş Bütçesi Kullanımı", "Wage Budget Usage"), wageBudget > 0 ? $"%{usage:0.0}" : "—", usage > 100 ? Build.Res("Danger") : Build.Res("Positive"));
+			StatLine(Build.T("Maaş Bütçesi Kullanımı", "Wage Budget Usage"), wageBudget > 0 ? Build.Percent(usage, "0.0") : "—", usage > 100 ? Build.Res("Danger") : Build.Res("Positive"));
 			StatLine(Build.T("Sözleşmesi 1 Yıl İçinde Biten", "Expiring Within 1 Year"), squad.Count(p => p.ContractDate is { } cd && cd <= _data.GameDate.AddYears(1)).ToString());
 			left.Children.Add(Build.Card(Build.T("Kadro Finans Özeti", "Squad Financial Summary"), summary));
 
@@ -752,7 +752,7 @@ public sealed class ClubPage : UserControl, IPage
 		grid.Columns.Add(starCol);
 
 		grid.Columns.Add(Build.TemplateColumn(Build.T("Oyuncu", "Player"), "PlayerNameCell", "Name", 240));
-		var posCol = Build.TextColumn(Build.T("Mevki", "Position"), "Positions", 105);
+		var posCol = Build.TextColumn(Build.T("Mevki", "Position"), "PositionsText", 105);
 		posCol.SortMemberPath = "PositionOrder";
 		grid.Columns.Add(posCol);
 		grid.Columns.Add(Build.TextColumn(Build.T("Yaş", "Age"), "Age", 50));
@@ -1531,7 +1531,7 @@ public sealed class HomePage : UserControl, IPage
 			{
 				cbRow.Children.Add(new Image { Source = logo, Width = 16, Height = 16, Margin = new Thickness(0, 0, 6, 0) });
 			}
-			cbRow.Children.Add(Build.Text(lastClub.Name, 12, Build.Res("Text"), FontWeights.SemiBold));
+			cbRow.Children.Add(Build.Text(Build.F("Son kulüp: {0}", "Last club: {0}", lastClub.Name), 12, Build.Res("Text"), FontWeights.SemiBold));
 			clubBtn.Content = cbRow;
 			clubBtn.Click += (_, _) => _nav.OpenClub(lastClub.Address);
 			right.Children.Add(clubBtn);
@@ -1552,7 +1552,7 @@ public sealed class HomePage : UserControl, IPage
 
 		// Player scout filter bar (2 spacious rows with editable 0-200 presets)
 		_pos = new ComboBox { Width = 84, Height = 28, FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center };
-		_pos.ItemsSource = Positions.Select(p => new KeyValuePair<string, string>(p, p.Length == 0 ? Build.T("Tümü", "All") : p)).ToList();
+		_pos.ItemsSource = Positions.Select(p => new KeyValuePair<string, string>(p, p.Length == 0 ? Build.T("Tümü", "All") : Build.Position(p))).ToList();
 		_pos.DisplayMemberPath = "Value";
 		_pos.SelectedValuePath = "Key";
 		_pos.SelectedValue = "";
@@ -2113,7 +2113,7 @@ public sealed class HomePage : UserControl, IPage
 			btn.Click += (_, _) => { remove(); Apply(); };
 			_activeChips.Children.Add(btn);
 		}
-		if (pos.Length > 0) Chip(Build.F("Mevki: {0}", "Pos: {0}", pos), () => _pos.SelectedValue = "");
+		if (pos.Length > 0) Chip(Build.F("Mevki: {0}", "Pos: {0}", Build.Position(pos)), () => _pos.SelectedValue = "");
 		if (region.Length > 0) Chip(Build.F("Bölge: {0}", "Region: {0}", region), () => _region.SelectedValue = "");
 		if (nation.Length > 0) Chip(Build.F("Uyruk: {0}", "Nation: {0}", nation), () => { _nation.SelectedIndex = -1; _nation.Text = ""; });
 		if (ageMin.HasValue) Chip(Build.F("Yaş ≥ {0}", "Age ≥ {0}", ageMin), () => { _ageMin.SelectedIndex = -1; _ageMin.Text = ""; });
@@ -2141,7 +2141,7 @@ public sealed class HomePage : UserControl, IPage
 		head.Children.Add(av);
 		var hText = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
 		hText.Children.Add(Build.Text(p.Name, 14.5, Build.Res("Text"), FontWeights.Bold));
-		hText.Children.Add(Build.Text($"{p.Positions} · {p.Age} {Build.T("yaş", "yo")}", 12, Build.Res("Muted")));
+		hText.Children.Add(Build.Text($"{p.PositionsText} · {p.Age} {Build.T("yaş", "yo")}", 12, Build.Res("Muted")));
 		if (p.Club.Length > 0) hText.Children.Add(Build.Text(p.Club, 11.5, Build.Res("Accent"), FontWeights.SemiBold));
 		head.Children.Add(hText);
 		stack.Children.Add(head);
@@ -2221,7 +2221,7 @@ public sealed class HomePage : UserControl, IPage
 					.Where(x => x.Address != p.Address && (q2.Length == 0 || x.Search.Contains(q2)))
 					.OrderByDescending(x => x.CA)
 					.Take(80)
-					.Select(x => new KeyValuePair<PlayerRow, string>(x, $"{x.Name}  ·  {x.Positions}  ·  CA {x.CA}  ({x.Club})"))
+					.Select(x => new KeyValuePair<PlayerRow, string>(x, $"{x.Name}  ·  {x.PositionsText}  ·  CA {x.CA}  ({x.Club})"))
 					.ToList();
 				lBox.DisplayMemberPath = "Value";
 			}

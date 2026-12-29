@@ -1085,5 +1085,10 @@
   "Search players, clubs, leagues or nations": "Поиск игроков, клубов, лиг и стран",
   "Undo last change or batch edit": "Отменить последнее изменение",
   "Original project": "Исходный проект",
-  "Unexpected error": "Непредвиденная ошибка"
+  "Unexpected error": "Непредвиденная ошибка",
+  "Changes": "Изменения",
+  "Frozen": "Заморожено",
+  "Logos": "Логотипы",
+  "Faces": "Лица",
+  "Last club: {0}": "Последний клуб: {0}"
 }

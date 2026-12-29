@@ -491,13 +491,49 @@ string ClauseList(FakeGame g)
 	ulong begin = g.Memory.ReadPointer(g.Contract("Ada") + 0x68), end = g.Memory.ReadPointer(g.Contract("Ada") + 0x70);
 	return string.Join(" ", Enumerable.Range(0, (int)(end - begin) / 8).Select(i => begin + (ulong)i * 8).Select(a => $"{g.Memory.Read<int>(a)}/{g.Memory.Read<short>(a + 4)}/{g.Memory.Read<ushort>(a + 6)}"));
 }
+Test("montants négatifs et présentation française", g =>
+{
+	Same("-£22.08m", Money.Format(-22_080_000, false), "anglais");
+	try
+	{
+		Loc.Instance.SetLanguage("fr");
+		AppSettings.Current.Currency = "EUR";
+		string Euros(double shown) => Money.Format(Money.FromDisplay(shown, false), false);
+		Same("-22,08 M€ | 1,15 Md€ | 68,7 k€ | 500 € | 0 €", string.Join(" | ", new[] { -22_080_000, 1_150_000_000, 68_700, 500, 0 }.Select(v => Euros(v))), "montants");
+		Same("25 %", Build.Percent(25), "pourcentage");
+		Clauses(g, 2, (500, -1, 0x01), (-1, 25, 0x04));
+		Do(g, () => ContractClauses.UpdateValue(g.Data, Read(g)[0], "600 €", "Ada"), () => Same("600 €", Read(g)[0].ValueDisplay, "montant retapé"));
+		Do(g, () => ContractClauses.UpdateValue(g.Data, Read(g)[1], "30 %", "Ada"), () => Same("30 %", Read(g)[1].ValueDisplay, "pourcentage retapé"));
+	}
+	finally
+	{
+		Loc.Instance.SetLanguage("en");
+		AppSettings.Current.Currency = "GBP";
+	}
+});
+Test("les postes sont courts dans chaque langue", g =>
+{
+	Func<string, string> before = Build.Translator;
+	try
+	{
+		foreach (var (language, expected) in new[] { ("en", "AMC, ST"), ("tr", "AMC, ST"), ("nl", "AMC, ST"), ("fr", "MOC, BT"), ("es", "MPC, DLC"), ("de", "OMZ, ST") })
+		{
+			Build.Translator = s => g.Data.Layout.Text(language, s);
+			Same(expected, Build.Positions("AMC, ST"), language);
+		}
+	}
+	finally
+	{
+		Build.Translator = before;
+	}
+});
 IReadOnlyList<ContractClause> Read(FakeGame g) => ContractClauses.Read(g.Memory, g.Players["Ada"]);
 Test("les clauses portent leur vrai nom", g =>
 {
 	Clauses(g, 8, (16751, -1, 0x26), (25771, 25, 0x0D), (-1, 25, 0x04), (-1, 40, 0x05), (-1, 1, 0x16), (-1, -1, 0x1E), (500, -1, 0x01), (900, -1, 0x12));
 	Same("Unused Sub Fee | New Wage After 25 League Games | Promotion Wage Rise (%) | Relegation Wage Drop (%) | Optional Extension by the Club (years) | Injury Release Clause | Relegation Release Clause | Minimum Fee Release Clause (Domestic)",
 		string.Join(" | ", Read(g).Select(c => c.Label)), "noms");
-	Same("£16.8k £25.8k/week %25 %40 1 — £500 £900", string.Join(" ", Read(g).Select(c => c.ValueDisplay)), "valeurs");
+	Same("£16.8k £25.8k/week 25% 40% 1 — £500 £900", string.Join(" ", Read(g).Select(c => c.ValueDisplay)), "valeurs");
 	Refused(g, "no value", () => ContractClauses.UpdateValue(g.Data, Read(g)[5], "5", "Ada"));
 	Do(g, () => ContractClauses.UpdateValue(g.Data, Read(g)[1], "30000", "Ada"), () => Same(30000, Read(g)[1].AmountGbp, "nouveau salaire"));
 });

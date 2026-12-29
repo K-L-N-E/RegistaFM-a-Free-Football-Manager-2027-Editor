@@ -266,7 +266,7 @@ public sealed class PlayerPage : UserControl, IPage
 
 	private Border BuildHeader()
 	{
-		string positions = _data.ReadPositions(Address);
+		string positions = Build.Positions(_data.ReadPositions(Address));
 		string nation = _f["Nation"].Value;
 		string dob = _f["Date of Birth"].Value;
 		int age = _data.AgeOn(GameData.ParseDate(dob));
@@ -803,7 +803,7 @@ public sealed class PlayerPage : UserControl, IPage
 				.Where(p => p.Address != Address && (q.Length == 0 || p.Search.Contains(q)))
 				.OrderByDescending(p => p.CA)
 				.Take(80)
-				.Select(p => new KeyValuePair<PlayerRow, string>(p, $"{p.Name}  ·  {p.Positions}  ·  CA {p.CA}  ({p.Club})"))
+				.Select(p => new KeyValuePair<PlayerRow, string>(p, $"{p.Name}  ·  {p.PositionsText}  ·  CA {p.CA}  ({p.Club})"))
 				.ToList();
 			list.DisplayMemberPath = "Value";
 		}
@@ -1652,7 +1652,7 @@ public sealed class PlayerPage : UserControl, IPage
 		{
 			EditField f = _f[code];
 			var cell = new DockPanel { LastChildFill = true };
-			var label = Build.Text(code, large ? 11.5 : 10, Brushes.White, FontWeights.SemiBold);
+			var label = Build.Text(Build.Position(code), large ? 11.5 : 10, Brushes.White, FontWeights.SemiBold);
 			label.Margin = new Thickness(6, 0, 2, 0);
 			label.TextTrimming = TextTrimming.None;
 			var box = new TextBox

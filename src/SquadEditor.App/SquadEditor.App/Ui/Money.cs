@@ -60,14 +60,22 @@ public static class Money
 		double v = ToDisplay(gbp, wage);
 		CultureInfo culture = SquadEditor.Core.CoreText.Culture;
 		double a = Math.Abs(v);
-		string number = a >= 1e9 ? (v / 1e9).ToString("0.##", culture) + Build.T(" mr", "bn")
-			: a >= 1e6 ? (v / 1e6).ToString("0.##", culture) + Build.T(" mn", "m")
-			: a >= 1e4 ? (v / 1e3).ToString("0.#", culture) + Build.T(" bin", "k")
-			: v.ToString("#,0", culture);
+		string number = a >= 1e9 ? (a / 1e9).ToString("0.##", culture) + Unit(" mr", "bn")
+			: a >= 1e6 ? (a / 1e6).ToString("0.##", culture) + Unit(" mn", "m")
+			: a >= 1e4 ? (a / 1e3).ToString("0.#", culture) + Unit(" bin", "k")
+			: a.ToString("#,0", culture);
 		CurrencyInfo c = Current;
-		string text = c.SymbolAfter ? number + " " + c.Symbol : c.Symbol + number;
+		string text = Loc.Instance.Language == "fr" ? number + (a >= 1e4 ? "" : " ") + c.Symbol
+			: c.SymbolAfter ? number + " " + c.Symbol : c.Symbol + number;
+		if (v < 0 && number != "0")
+		{
+			text = "-" + text;
+		}
 		return wage ? text + WageSuffix : text;
 	}
+
+	/// <summary>French writes "22,08 M€": a space before the unit.</summary>
+	private static string Unit(string tr, string en) => (Loc.Instance.Language == "fr" ? " " : "") + Build.T(tr, en);
 
 	private static CurrencyInfo? FirstOrDefaultCode(this IReadOnlyList<CurrencyInfo> list, string? code)
 	{

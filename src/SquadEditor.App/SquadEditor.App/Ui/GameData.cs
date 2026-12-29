@@ -19,6 +19,7 @@ public sealed class PlayerRow
 	public string Club { get; set; } = "";
 	public string Nation { get; init; } = "";
 	public string Positions { get; init; } = "";
+	public string PositionsText => Build.Positions(Positions);
 	public int PositionOrder { get; init; }
 	public string DateOfBirth { get; init; } = "";
 	public int BirthYear { get; init; }

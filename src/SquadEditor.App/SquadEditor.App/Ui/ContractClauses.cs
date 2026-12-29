@@ -75,7 +75,7 @@ public sealed record ContractClause(int Index, ulong Address, int AmountGbp, sho
 
 	public string Label => Names.TryGetValue(TypeId, out var name) ? Build.F(name.Tr, name.En, Param) : Build.F("Sözleşme Maddesi #{0}", "Contract Clause #{0}", TypeId);
 
-	public string ValueDisplay => IsMoney ? Money.Format(AmountGbp, IsWage) : !HasValue ? "—" : Percents.Contains(TypeId) ? $"%{Param}" : Param.ToString();
+	public string ValueDisplay => IsMoney ? Money.Format(AmountGbp, IsWage) : !HasValue ? "—" : Percents.Contains(TypeId) ? Build.Percent(Param) : Param.ToString();
 }
 
 public sealed record CompetitionBonus(ulong Address, string Competition, int CompetitionId, int AmountGbp);
@@ -211,7 +211,7 @@ public static class ContractClauses
 			BitConverter.GetBytes(-1).CopyTo(entry, 0);
 			short p = (short)Math.Clamp(Math.Round(val), 0, 100);
 			BitConverter.GetBytes(p).CopyTo(entry, 4);
-			display = $"%{p}";
+			display = Build.Percent(p);
 		}
 		entry[6] = typeId;
 		entry[7] = 0;

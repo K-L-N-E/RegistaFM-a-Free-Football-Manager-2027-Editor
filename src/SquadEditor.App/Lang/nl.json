@@ -1085,5 +1085,10 @@
   "Search players, clubs, leagues or nations": "Zoek spelers, clubs, competities of landen",
   "Undo last change or batch edit": "Laatste wijziging ongedaan maken",
   "Original project": "Oorspronkelijk project",
-  "Unexpected error": "Onverwachte fout"
+  "Unexpected error": "Onverwachte fout",
+  "Changes": "Wijzigingen",
+  "Frozen": "Bevroren",
+  "Logos": "Logo's",
+  "Faces": "Gezichten",
+  "Last club: {0}": "Laatste club: {0}"
 }

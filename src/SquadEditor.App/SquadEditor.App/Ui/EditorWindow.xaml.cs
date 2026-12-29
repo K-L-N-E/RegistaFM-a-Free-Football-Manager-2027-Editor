@@ -846,7 +846,7 @@ private void ShowWaiting()
 			hits.Add(new SearchHit
 			{
 				Title = p.Name,
-				Subtitle = string.Join("  ·  ", new[] { p.Positions, p.Club, p.Nation }.Where(s => s.Length > 0)),
+				Subtitle = string.Join("  ·  ", new[] { p.PositionsText, p.Club, p.Nation }.Where(s => s.Length > 0)),
 				Image = ImageLookup.Graphics.Person(p.Uid),
 				Badge = p.CA.ToString(),
 				BadgeBrush = Colors.Attribute((int)Math.Round(p.CA / 10.0)),
@@ -961,7 +961,7 @@ private void ShowWaiting()
 		HistoryText.Text = $"📋 {batches}";
 		HistoryButton.Visibility = batches > 0 ? Visibility.Visible : Visibility.Collapsed;
 		Counts.Text = Build.T($"Oyuncu {_data.Players.Count:N0}  ·  Kulüp {_data.Clubs.Count:N0}  ·  Değişiklik {changes}" + (frozen > 0 ? $"  ·  Dondurulan {frozen}" : "") + $"  ·  Logo {ImageLookup.Graphics.ClubLogos:N0}  ·  Yüz {ImageLookup.Graphics.Faces:N0}",
-			$"Players {_data.Players.Count:N0}  ·  Clubs {_data.Clubs.Count:N0}  ·  Changes {changes}" + (frozen > 0 ? $"  ·  Frozen {frozen}" : "") + $"  ·  Logos {ImageLookup.Graphics.ClubLogos:N0}  ·  Faces {ImageLookup.Graphics.Faces:N0}");
+			$"{Loc.Instance.UiText("Players")} {_data.Players.Count:N0}  ·  {Loc.Instance.UiText("Clubs")} {_data.Clubs.Count:N0}  ·  {Loc.Instance.UiText("Changes")} {changes}" + (frozen > 0 ? $"  ·  {Loc.Instance.UiText("Frozen")} {frozen}" : "") + $"  ·  {Loc.Instance.UiText("Logos")} {ImageLookup.Graphics.ClubLogos:N0}  ·  {Loc.Instance.UiText("Faces")} {ImageLookup.Graphics.Faces:N0}");
 		UndoButton.IsEnabled = changes > 0;
 		UndoText.Text = changes > 0 ? Build.F("Geri al ({0})", "Undo ({0})", changes) : Build.T("Geri al", "Undo");
 	}

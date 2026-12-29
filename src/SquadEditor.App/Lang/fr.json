@@ -1451,5 +1451,11 @@
   "Future contract": "Futur contrat",
   "Future contract ({0})": "Futur contrat ({0})",
   "Arrival": "Arrivée",
-  "Looking for a future contract…": "Recherche d'un futur contrat…"
+  "Looking for a future contract…": "Recherche d'un futur contrat…",
+  "Changes": "Modifications",
+  "Frozen": "Figés",
+  "Logos": "Logos",
+  "Faces": "Visages",
+  "Last club: {0}": "Dernier club : {0}",
+  "{0}%": "{0} %"
 }

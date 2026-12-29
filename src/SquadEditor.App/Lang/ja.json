@@ -1085,5 +1085,10 @@
   "Search players, clubs, leagues or nations": "選手・クラブ・リーグ・国を検索",
   "Undo last change or batch edit": "直前の変更を元に戻す",
   "Original project": "元のプロジェクト",
-  "Unexpected error": "予期しないエラー"
+  "Unexpected error": "予期しないエラー",
+  "Changes": "変更",
+  "Frozen": "凍結",
+  "Logos": "ロゴ",
+  "Faces": "顔写真",
+  "Last club: {0}": "前回のクラブ: {0}"
 }

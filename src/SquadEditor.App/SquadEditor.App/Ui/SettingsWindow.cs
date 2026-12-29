@@ -78,7 +78,7 @@ public sealed class SettingsWindow : Window
 				Theme.ApplyLive(origTheme, origAccent);
 			}
 		};
-		Fill(_scale, new[] { 0.9, 1.0, 1.1, 1.2, 1.3 }.Select(v => (v.ToString(CultureInfo.InvariantCulture), $"%{v * 100:0}")).ToArray(), _s.UiScale.ToString(CultureInfo.InvariantCulture));
+		Fill(_scale, new[] { 0.9, 1.0, 1.1, 1.2, 1.3 }.Select(v => (v.ToString(CultureInfo.InvariantCulture), Build.Percent(v * 100))).ToArray(), _s.UiScale.ToString(CultureInfo.InvariantCulture));
 		Fill(_currency, Money.Currencies.Select(c => (c.Code, $"{c.Symbol}  {c.Code}")).ToArray(), _s.Currency);
 		Fill(_period, new[] { ("week", Build.T("Haftalık", "Weekly")), ("month", Build.T("Aylık", "Monthly")), ("year", Build.T("Yıllık", "Yearly")) }, _s.WagePeriod);
 		Fill(_height, new[] { ("cm", "cm"), ("ftin", Build.T("feet / inç", "feet / inches")) }, _s.HeightUnit);

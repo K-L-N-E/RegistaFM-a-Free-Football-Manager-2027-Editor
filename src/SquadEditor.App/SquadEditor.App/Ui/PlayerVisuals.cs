@@ -263,7 +263,7 @@ public sealed class PlayerCompareWindow : Window
 			var nameBtn = new Button { Content = p.Name, Style = Build.StyleOf("LinkButton"), FontSize = 16, FontWeight = FontWeights.Bold, Foreground = color, HorizontalAlignment = HorizontalAlignment.Left };
 			nameBtn.Click += (_, _) => { nav.OpenPlayer(p.Address); Close(); };
 			info.Children.Add(nameBtn);
-			info.Children.Add(Build.Text($"{p.Positions} · {p.Age} · {p.Club}", 12, Build.Res("Muted")));
+			info.Children.Add(Build.Text($"{p.PositionsText} · {p.Age} · {p.Club}", 12, Build.Res("Muted")));
 			info.Children.Add(Build.Text($"CA {p.CA} / PA {p.PA} · {p.RoleDisplay} · {Money.Format(p.Value, false)}", 12, Build.Res("Text"), FontWeights.SemiBold));
 			sp.Children.Add(info);
 			return new Border

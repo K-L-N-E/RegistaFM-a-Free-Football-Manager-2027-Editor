@@ -1085,5 +1085,10 @@
   "Search players, clubs, leagues or nations": "선수, 구단, 리그, 국가 검색",
   "Undo last change or batch edit": "마지막 변경 실행 취소",
   "Original project": "원본 프로젝트",
-  "Unexpected error": "예기치 않은 오류"
+  "Unexpected error": "예기치 않은 오류",
+  "Changes": "변경",
+  "Frozen": "고정됨",
+  "Logos": "로고",
+  "Faces": "페이스",
+  "Last club: {0}": "최근 클럽: {0}"
 }

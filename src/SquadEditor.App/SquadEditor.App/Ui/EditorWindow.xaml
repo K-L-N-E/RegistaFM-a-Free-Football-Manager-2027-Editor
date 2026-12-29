@@ -96,7 +96,7 @@
         </Grid>
         <Button x:Name="CommandButton" Grid.Column="1" Style="{StaticResource GhostButton}" Margin="6,0,0,0" Padding="8,4" Height="32" Click="CommandButton_Click" ToolTip="Komut paleti (Ctrl+K)">
           <Border Padding="5,1" CornerRadius="4" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1">
-            <TextBlock Text="⌘ Ctrl+K" FontSize="11" Foreground="{DynamicResource Muted}" FontFamily="Consolas"/>
+            <TextBlock Text="Ctrl+K" FontSize="11" Foreground="{DynamicResource Muted}" FontFamily="Consolas"/>
           </Border>
         </Button>
         </Grid>

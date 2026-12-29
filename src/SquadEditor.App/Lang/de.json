@@ -1085,5 +1085,10 @@
   "Search players, clubs, leagues or nations": "Spieler, Vereine, Ligen oder Länder suchen",
   "Undo last change or batch edit": "Letzte Änderung rückgängig machen",
   "Original project": "Originalprojekt",
-  "Unexpected error": "Unerwarteter Fehler"
+  "Unexpected error": "Unerwarteter Fehler",
+  "Changes": "Änderungen",
+  "Frozen": "Eingefroren",
+  "Logos": "Wappen",
+  "Faces": "Gesichter",
+  "Last club: {0}": "Letzter Verein: {0}"
 }

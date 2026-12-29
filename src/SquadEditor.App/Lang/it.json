@@ -1085,5 +1085,10 @@
   "Search players, clubs, leagues or nations": "Cerca giocatori, club, campionati o nazioni",
   "Undo last change or batch edit": "Annulla ultima modifica o lotto",
   "Original project": "Progetto originale",
-  "Unexpected error": "Errore imprevisto"
+  "Unexpected error": "Errore imprevisto",
+  "Changes": "Modifiche",
+  "Frozen": "Bloccati",
+  "Logos": "Loghi",
+  "Faces": "Volti",
+  "Last club: {0}": "Ultimo club: {0}"
 }

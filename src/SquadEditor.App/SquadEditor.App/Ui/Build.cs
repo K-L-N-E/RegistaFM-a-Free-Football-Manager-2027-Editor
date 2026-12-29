@@ -288,6 +288,14 @@ public static class Build
 
 	private static string Translate(EditField field, string text) => Translator(text);
 
+	/// <summary>A position code in the user's language; Turkish and Dutch only have full names, too long here, so they keep the code.</summary>
+	public static string Position(string code) => Translator(code) is { Length: <= 3 } text ? text : code;
+
+	/// <summary>Position codes ("AMC, ST") in the user's language.</summary>
+	public static string Positions(string codes) => string.Join(", ", codes.Split(", ").Select(Position));
+
+	public static string Percent(double value, string format = "0") => F("%{0}", "{0}%", value.ToString(format, SquadEditor.Core.CoreText.Culture));
+
 	public static StackPanel Rows(IEnumerable<EditField> fields, Func<string, int>? highlight = null)
 	{
 		var panel = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
@@ -412,7 +420,7 @@ public static class Build
 	public static Grid PageBody(out StackPanel nav, out ContentControl content)
 	{
 		var grid = new Grid();
-		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(176) });
+		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(196) });
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 		nav = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
 		var navBorder = new Border { Background = Res("Chrome"), BorderBrush = Res("StrokeSoft"), BorderThickness = new Thickness(0, 0, 1, 0), Child = nav };
