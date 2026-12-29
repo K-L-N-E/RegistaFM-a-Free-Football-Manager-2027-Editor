@@ -628,7 +628,7 @@ public sealed class PlayerPage : UserControl, IPage
 			roleItems.AddRange(ScoutRating.AllRoles().Select(r => new KeyValuePair<string, string>(r.Code, r.Label)));
 			var rolePicker = new ComboBox
 			{
-				Width = 178,
+				MinWidth = 178,
 				Height = 26,
 				FontSize = 11.5,
 				Margin = new Thickness(4, 0, 6, 0),
