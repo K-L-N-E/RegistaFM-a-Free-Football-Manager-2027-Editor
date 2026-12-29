@@ -288,6 +288,9 @@ public static class Build
 
 	private static string Translate(EditField field, string text) => Translator(text);
 
+	/// <summary>A field's name in the user's language: "Balance" is money for a club and an attribute for a player.</summary>
+	public static string FieldName(string name, bool club) => club && name == "Balance" ? T("Bakiye", "Balance") : Translator(name);
+
 	/// <summary>A position code in the user's language; Turkish and Dutch only have full names, too long here, so they keep the code.</summary>
 	public static string Position(string code) => Translator(code) is { Length: <= 3 } text ? text : code;
 

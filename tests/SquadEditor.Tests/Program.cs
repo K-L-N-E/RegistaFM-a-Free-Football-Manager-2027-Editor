@@ -527,6 +527,26 @@ Test("les postes sont courts dans chaque langue", g =>
 		Build.Translator = before;
 	}
 });
+Test("l'équilibre du joueur n'est pas le solde du club", g =>
+{
+	Func<string, string> before = Build.Translator;
+	string language = Loc.Instance.Language;
+	try
+	{
+		foreach (var (code, attribute, money) in new[] { ("fr", "Équilibre", "Solde"), ("de", "Balance", "Kontostand"), ("es", "Equilibrio", "Balance"), ("tr", "Denge", "Bakiye"), ("en", "Balance", "Balance") })
+		{
+			Loc.Instance.SetLanguage(code);
+			Build.Translator = s => g.Data.Layout.Text(code, s);
+			Same(attribute, Build.FieldName("Balance", club: false), code + " joueur");
+			Same(money, Build.FieldName("Balance", club: true), code + " club");
+		}
+	}
+	finally
+	{
+		Build.Translator = before;
+		Loc.Instance.SetLanguage(language);
+	}
+});
 IReadOnlyList<ContractClause> Read(FakeGame g) => ContractClauses.Read(g.Memory, g.Players["Ada"]);
 Test("les clauses portent leur vrai nom", g =>
 {

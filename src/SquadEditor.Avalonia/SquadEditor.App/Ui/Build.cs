@@ -269,6 +269,9 @@ public static class Build
 
 	private static string Translate(EditField field, string text) => Translator(text);
 
+	/// <summary>A field's name in the user's language: "Balance" is money for a club and an attribute for a player.</summary>
+	public static string FieldName(string name, bool club) => club && name == "Balance" ? T("Bakiye", "Balance") : Translator(name);
+
 	public static StackPanel Rows(IEnumerable<EditField> fields, Func<string, int>? highlight = null)
 	{
 		var panel = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };

@@ -29,7 +29,7 @@ public sealed class MassEditWindow : Window
 		string lang = Loc.Instance.Language;
 		var fields = entity.Fields
 			.Where(f => f.IsWritable && (f.IsNumeric || f.Type == FieldType.DayYear) && f.GroupKey != "Internal")
-			.Select(f => new KeyValuePair<FieldDef, string>(f, $"{data.Layout.Text(lang, f.Name)}  ({data.Layout.Text(lang, f.GroupKey)})"))
+			.Select(f => new KeyValuePair<FieldDef, string>(f, $"{Build.FieldName(f.Name, entity == data.ClubDef)}  ({data.Layout.Text(lang, f.GroupKey)})"))
 			.OrderBy(kv => kv.Value, StringComparer.CurrentCultureIgnoreCase)
 			.ToList();
 
@@ -121,7 +121,7 @@ public sealed class MassEditWindow : Window
 			if (fieldBox.SelectedItem is not KeyValuePair<FieldDef, string> kv) return;
 			FieldDef f = kv.Key;
 			string op = opBox.SelectedValue as string ?? "set";
-			string fieldLabel = data.Layout.Text(lang, f.Name);
+			string fieldLabel = Build.FieldName(f.Name, entity == data.ClubDef);
 
 			if (targets.Count > 1 && AppSettings.Current.ConfirmBulkEdits && MessageBox.Show(this,
 				Build.F("\"{0}\" alanı {1} kayıt için topluca değiştirilsin mi? Ctrl+Z geri alır.", "Mass edit \"{0}\" across {1} records? Ctrl+Z undoes it.", fieldLabel, targets.Count),

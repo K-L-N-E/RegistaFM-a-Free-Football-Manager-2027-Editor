@@ -110,9 +110,10 @@ public sealed class HistoryWindow : Window
 		Fill();
 	}
 
+	private string FieldName(EditInfo info) => Build.FieldName(info.Field, club: info.Field == "Balance" && _data.Clubs.Any(c => c.Name == info.Entity));
+
 	private void Fill()
 	{
-		string lang = Loc.Instance.Language;
 		var batches = _data.Session.History.Batches.Reverse().ToList();
 		var rows = new List<Row>(batches.Count);
 		foreach (EditBatch b in batches)
@@ -120,10 +121,10 @@ public sealed class HistoryWindow : Window
 			EditRecord first = b.Entries[0];
 			bool guarded = b.Entries.Any(e => e.Guarded);
 			string entity = b.Label ?? first.Info.Entity;
-			string field = b.Entries.Count == 1 ? _data.Layout.Text(lang, first.Info.Field) : Build.F("{0} yazma", "{0} writes", b.Entries.Count);
+			string field = b.Entries.Count == 1 ? FieldName(first.Info) : Build.F("{0} yazma", "{0} writes", b.Entries.Count);
 			string change = b.Entries.Count == 1
 				? $"{first.Info.OldValue} → {first.Info.NewValue}"
-				: string.Join(", ", b.Entries.Take(3).Select(e => $"{_data.Layout.Text(lang, e.Info.Field)}: {e.Info.OldValue}→{e.Info.NewValue}")) + (b.Entries.Count > 3 ? "…" : "");
+				: string.Join(", ", b.Entries.Take(3).Select(e => $"{FieldName(e.Info)}: {e.Info.OldValue}→{e.Info.NewValue}")) + (b.Entries.Count > 3 ? "…" : "");
 			rows.Add(new Row(b.Id, b.Time.ToString("HH:mm:ss"), entity, field, change, guarded ? Build.T("Korumalı", "Guarded") : Build.T("Standart", "Standard")));
 		}
 		_grid.ItemsSource = rows;

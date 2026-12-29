@@ -226,7 +226,7 @@ public sealed class LayoutCheckWindow : Window
 				root.Children.Add(Wrapped($"?  {LayoutCheck.GroupName(group)} : {Build.T("oyuncular okunmadan söylenemez", "cannot be told until the players are read")}", "Muted", new Thickness(0, 3, 0, 3)));
 				continue;
 			}
-			List<string> shown = names.Where(n => n.Length > 0).Select(Build.Translator).ToList();
+			List<string> shown = names.Where(n => n.Length > 0).Select(n => Build.FieldName(n, club: group == "Clubs")).ToList();
 			string detail = names.Count == 0 ? Build.T("yerinde", "in place")
 				: shown.Count == 0 ? Build.T("düzeltilmeli", "to be fixed")
 				: string.Join(", ", shown.Take(NamesShown)) + (shown.Count > NamesShown ? Build.F(" ve {0} tane daha", " and {0} more", shown.Count - NamesShown) : "");

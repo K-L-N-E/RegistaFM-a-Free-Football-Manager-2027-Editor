@@ -32,9 +32,8 @@ public sealed class ClubPage : UserControl, IPage
 		_data = data;
 		_nav = nav;
 		_club = club;
-		string lang = Loc.Instance.Language;
 		_fields = data.ClubDef.Fields.Where(f => f.GroupKey != "Internal")
-			.Select(f => new EditField(data, club.Address, f, f.Name == "Balance" ? Build.T("Bakiye", "Balance") : data.Layout.Text(lang, f.Name))).ToList();
+			.Select(f => new EditField(data, club.Address, f, Build.FieldName(f.Name, club: true))).ToList();
 		Loaded += (_, _) => FieldBox.EntityLabel = club.Name;
 		EditField.Written += OnWritten;
 		Unloaded += (_, _) => EditField.Written -= OnWritten;
