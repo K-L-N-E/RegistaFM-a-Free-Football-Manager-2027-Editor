@@ -707,10 +707,16 @@ public sealed class ClubPage : UserControl, IPage
 	/// <summary>Sortable player table shared by squads and the player browser. Multi-select + right-click applies presets.</summary>
 	public static DataGrid PlayerGrid(GameData data, IEnumerable<PlayerRow> players, INavigator nav, bool showClub, bool showTeam = false)
 	{
-		var shortlist = new HashSet<uint>(AppSettings.Current.GetShortlist(data.SaveKey));
 		var list = players.ToList();
-		foreach (PlayerRow p in list) p.IsShortlisted = shortlist.Contains(p.Uid);
+		void SyncStars()
+		{
+			var shortlist = new HashSet<uint>(AppSettings.Current.GetShortlist(data.SaveKey));
+			foreach (PlayerRow p in list) p.IsShortlisted = shortlist.Contains(p.Uid);
+		}
+		SyncStars();
 		var grid = new DataGrid { ItemsSource = list, RowHeight = AppSettings.Current.Compact ? 27 : 34 };
+		// Back on this tab: the shortlist may have changed on another one.
+		grid.Loaded += (_, _) => { SyncStars(); grid.Items.Refresh(); };
 
 		// One-click ☆/★ shortlist star column
 		var starCol = new DataGridTemplateColumn { Header = "★", Width = 32, SortMemberPath = "IsShortlisted" };
@@ -967,6 +973,8 @@ public sealed class ClubPage : UserControl, IPage
 			}
 			AppSettings.Current.SetShortlist(data.SaveKey, set.ToList());
 			AppSettings.Current.Save();
+			SyncStars();
+			grid.Items.Refresh();
 			nav.SetStatus(allIn
 				? Build.F("★ {0} oyuncu kısa listeden çıkarıldı.", "★ Removed {0} players from shortlist.", rows.Count)
 				: Build.F("★ {0} oyuncu kısa listeye eklendi (toplam {1}).", "★ Added {0} players to shortlist ({1} total).", rows.Count, set.Count));
@@ -1619,7 +1627,7 @@ public sealed class HomePage : UserControl, IPage
 		_injuredOnly = new CheckBox { Content = Build.T("Sakat/Cezalı", "Inj/Ban"), Style = Build.StyleOf("FilterChip"), Margin = new Thickness(0, 0, 6, 0) };
 		_wonderkid = new CheckBox { Content = Build.T("Wonderkid", "Wonderkid"), Style = Build.StyleOf("FilterChip"), Margin = new Thickness(0, 0, 6, 0), ToolTip = Build.T("Yaş ≤ 21 ve PA ≥ 150", "Age ≤ 21 and PA ≥ 150") };
 		_regenOnly = new CheckBox { Content = Build.T("🧬 Regen", "🧬 Newgen"), Style = Build.StyleOf("FilterChip"), Margin = new Thickness(0, 0, 6, 0), ToolTip = Build.T("Sadece oyunun ürettiği gerçek Regen / Newgen oyuncular (FM27 UID ≥ 2.002.000.000)", "Only genuine FM27 engine-generated Newgens / Regens (UID ≥ 2,002,000,000)") };
-		_shortlistOnly = new CheckBox { Content = Build.T("★ Kısa Liste", "★ Shortlist"), Style = Build.StyleOf("FilterChip"), Margin = new Thickness(0, 0, 6, 0), ToolTip = Build.T("Oyuncu profilinde ☆ Kısa Listeye Ekle veya listede sağ tıkla yıldızladığın oyuncular", "Players starred from their profile or via right-click") };
+		_shortlistOnly = new CheckBox { Content = Build.T("★ Kısa Liste", "★ Shortlist"), Style = Build.StyleOf("FilterChip"), Margin = new Thickness(0, 0, 6, 0), ToolTip = Build.T("Listelerde yıldızladığın oyuncular", "Players you starred in the lists") };
 		_previewToggle = new CheckBox { Content = Build.T("◧ Önizleme", "◧ Preview"), Style = Build.StyleOf("FilterChip"), IsChecked = true, Margin = new Thickness(4, 0, 0, 0), ToolTip = Build.T("Seçili oyuncunun sağda hızlı özet kartını göster/gizle", "Show/hide quick player preview drawer on the right") };
 		_previewToggle.Checked += (_, _) => UpdatePreviewVisibility();
 		_previewToggle.Unchecked += (_, _) => UpdatePreviewVisibility();
@@ -1932,7 +1940,14 @@ public sealed class HomePage : UserControl, IPage
 		_data.Session.Freezer.Changed += OnFreezerChanged;
 		Unloaded += (_, _) => _data.Session.Freezer.Changed -= OnFreezerChanged;
 		Apply();
+		Loaded += (_, _) =>
+		{
+			if (_mode == "players" && !_shownShortlist.SetEquals(AppSettings.Current.GetShortlist(_data.SaveKey))) Apply();
+		};
 	}
+
+	/// <summary>The shortlist the player list was built with.</summary>
+	private HashSet<uint> _shownShortlist = new HashSet<uint>();
 
 	public string Key => "home";
 	public string Title => Build.T("Ana Sayfa", "Home");
@@ -2030,7 +2045,8 @@ public sealed class HomePage : UserControl, IPage
 			bool wonderkid = _wonderkid.IsChecked == true;
 			bool regenOnly = _regenOnly.IsChecked == true;
 			bool shortlistOnly = _shortlistOnly.IsChecked == true;
-			HashSet<uint>? shortlist = shortlistOnly ? new HashSet<uint>(AppSettings.Current.GetShortlist(_data.SaveKey)) : null;
+			_shownShortlist = new HashSet<uint>(AppSettings.Current.GetShortlist(_data.SaveKey));
+			HashSet<uint>? shortlist = shortlistOnly ? _shownShortlist : null;
 			long? maxWageGbp = _scoutFilter.MaxWageDisplay.HasValue ? (long)Math.Round(Money.FromDisplay(_scoutFilter.MaxWageDisplay.Value, true)) : null;
 			long? maxAskingGbp = _scoutFilter.MaxAskingPriceM.HasValue ? (long)Math.Round(Money.FromDisplay(_scoutFilter.MaxAskingPriceM.Value * 1_000_000.0, false)) : null;
 			DateTime expireCutoff = _data.GameDate.AddYears(1);

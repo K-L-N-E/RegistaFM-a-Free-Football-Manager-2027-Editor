@@ -310,7 +310,7 @@
   "🧬 Newgen": "🧬 Newgen",
   "Only genuine FM27 engine-generated Newgens / Regens (UID ≥ 2,002,000,000)": "Nur echte von FM27 generierte Newgens / Regens (UID ≥ 2,002,000,000)",
   "★ Shortlist": "★ Auswahlliste",
-  "Players starred from their profile or via right-click": "Im Profil oder per Rechtsklick markierte Spieler",
+  "Players you starred in the lists": "Spieler, die du in den Listen mit einem Stern markiert hast",
   "◧ Preview": "◧ Vorschau",
   "Show/hide quick player preview drawer on the right": "Spieler-Schnellvorschau rechts ein-/ausblenden",
   "🔍 Advanced": "🔍 Erweitert",
@@ -589,9 +589,6 @@
   "Lift bans": "Sperren aufheben",
   "Bans lifted for {0}.": "Sperren für {0} aufgehoben.",
   "Lock player attributes so the game cannot lower them": "Spielerattribute sperren, damit das Spiel sie nicht senken kann",
-  "★ Shortlisted": "★ Auf Auswahlliste",
-  "☆ Add to Shortlist": "☆ Zur Auswahlliste",
-  "Add or remove this player from your save's shortlist": "Diesen Spieler zur Auswahlliste des Spielstands hinzufügen oder entfernen",
   "⚡ Max Fitness, Morale & Happiness": "⚡ Fitness, Moral & Zufriedenheit max.",
   "Heals injuries/bans and maxes condition, sharpness, morale & contract happiness (does not touch attributes)": "Heilt Verletzungen/Sperren und maximiert Kondition, Spielpraxis, Moral & Vertragszufriedenheit (Attribute bleiben unberührt)",
   "{0}: Heal & Max": "{0}: Heilen & Max.",
@@ -1090,5 +1087,6 @@
   "Frozen": "Eingefroren",
   "Logos": "Wappen",
   "Faces": "Gesichter",
-  "Last club: {0}": "Letzter Verein: {0}"
+  "Last club: {0}": "Letzter Verein: {0}",
+  "More ▾": "Mehr ▾"
 }

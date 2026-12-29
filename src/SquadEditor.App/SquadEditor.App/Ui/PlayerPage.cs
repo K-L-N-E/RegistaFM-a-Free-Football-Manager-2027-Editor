@@ -450,7 +450,7 @@ public sealed class PlayerPage : UserControl, IPage
 		return host;
 	}
 
-	/// <summary>FMRTE-style top action ribbon: freeze, heal/max fitness, extend contract, rename, transfer, loan.</summary>
+	/// <summary>Top action ribbon: the most used actions as buttons, the others in the "More" menu.</summary>
 	private UIElement ActionsPanel()
 	{
 		var host = new ContentControl();
@@ -483,35 +483,6 @@ public sealed class PlayerPage : UserControl, IPage
 					int count = _data.Session.FreezeEntity(Address, Name, _data.PlayerDef, FreezeGroups);
 					_nav.SetStatus(Build.F("{0} donduruldu ({1} alan kilitlendi).", "{0} frozen ({1} fields locked).", Name, count));
 				}
-				Fill();
-			};
-			bool inShortlist = AppSettings.Current.GetShortlist(_data.SaveKey).Contains(Uid);
-			var shortlistBtn = new Button
-			{
-				Content = inShortlist ? Build.T("★ Kısa Listede", "★ Shortlisted") : Build.T("☆ Kısa Listeye Ekle", "☆ Add to Shortlist"),
-				ToolTip = Build.T("Oyuncuyu kendi kısa listene ekle veya çıkar (Ana Sayfadaki ★ Kısa Liste filtresinde görünür)", "Add or remove this player from your save's shortlist"),
-				Padding = new Thickness(10, 4, 10, 4),
-				Margin = new Thickness(0, 0, 6, 0)
-			};
-			if (inShortlist)
-			{
-				shortlistBtn.Style = Build.StyleOf("AccentButton");
-			}
-			shortlistBtn.Click += (_, _) =>
-			{
-				var list = new HashSet<uint>(AppSettings.Current.GetShortlist(_data.SaveKey));
-				if (list.Contains(Uid))
-				{
-					list.Remove(Uid);
-					_nav.SetStatus(Build.F("{0} kısa listeden çıkarıldı.", "{0} removed from shortlist.", Name));
-				}
-				else
-				{
-					list.Add(Uid);
-					_nav.SetStatus(Build.F("★ {0} kısa listeye eklendi.", "★ {0} added to shortlist.", Name));
-				}
-				AppSettings.Current.SetShortlist(_data.SaveKey, list.ToList());
-				AppSettings.Current.Save();
 				Fill();
 			};
 			var healMax = new Button
@@ -605,9 +576,6 @@ public sealed class PlayerPage : UserControl, IPage
 					_nav.SetStatus(done.Summary + Build.T(" Ctrl+Z geri alır.", " Ctrl+Z undoes it."));
 				}
 			}
-			panel.Children.Add(freeze);
-			panel.Children.Add(shortlistBtn);
-			panel.Children.Add(healMax);
 			var cohBtn = new Button
 			{
 				Content = Build.T("🤝 Uyum %100", "🤝 Max Cohesion"),
@@ -631,12 +599,15 @@ public sealed class PlayerPage : UserControl, IPage
 					? Build.F("✓ {0}: Takım uyumu ve taktik yatkınlığı ({1} alan) %100 yapıldı. Ctrl+Z geri alır.", "✓ {0}: Team cohesion & tactical familiarity ({1} entries) maxed to 100%. Ctrl+Z undoes it.", Name, tac)
 					: Build.F("✓ {0} zaten %100 uyum ve taktik yatkınlığında.", "✓ {0} is already at 100% cohesion & tactical familiarity.", Name));
 			};
+			var inMenu = new List<Button>();
+			panel.Children.Add(freeze);
+			panel.Children.Add(healMax);
 			panel.Children.Add(cohBtn);
 			panel.Children.Add(ExtendBtn(1));
 			panel.Children.Add(ExtendBtn(3));
-			panel.Children.Add(rename);
 			panel.Children.Add(move);
-			panel.Children.Add(lend);
+			inMenu.Add(lend);
+			inMenu.Add(rename);
 			if (WorkPermit.IsAsked(_data.Memory, Address))
 			{
 				var permit = new Button
@@ -648,7 +619,7 @@ public sealed class PlayerPage : UserControl, IPage
 					IsEnabled = canWrite
 				};
 				permit.Click += (_, _) => PlanConfirm.Run(Window.GetWindow(this), _data, () => WorkPermit.Plan(_data, Address), _nav);
-				panel.Children.Add(permit);
+				inMenu.Add(permit);
 			}
 
 			// Role highlight picker (FM-style key/secondary attribute highlighting)
@@ -671,8 +642,6 @@ public sealed class PlayerPage : UserControl, IPage
 				_highlightRole = rolePicker.SelectedValue as string ?? "";
 				if (_onOverview && _contentHost != null) _contentHost.Content = Overview();
 			};
-			panel.Children.Add(rolePicker);
-
 			var compare = new Button
 			{
 				Content = Build.T("⚖ Karşılaştır", "⚖ Compare"),
@@ -681,7 +650,7 @@ public sealed class PlayerPage : UserControl, IPage
 				Margin = new Thickness(0, 0, 6, 0)
 			};
 			compare.Click += (_, _) => OpenComparePicker();
-			panel.Children.Add(compare);
+			inMenu.Add(compare);
 
 			int curCa = _f["CA"].Number, curPa = _f["PA"].Number;
 			if (curPa > curCa)
@@ -700,7 +669,9 @@ public sealed class PlayerPage : UserControl, IPage
 					Fill();
 					if (_onOverview && _contentHost != null) _contentHost.Content = Overview();
 				};
-				panel.Children.Add(paPrevBtn);
+				// On, it stays in sight; off, it goes in the menu.
+				if (_paPreview) panel.Children.Add(paPrevBtn);
+				else inMenu.Add(paPrevBtn);
 			}
 
 			var pngBtn = new Button
@@ -711,7 +682,7 @@ public sealed class PlayerPage : UserControl, IPage
 				Margin = new Thickness(0, 0, 6, 0)
 			};
 			pngBtn.Click += (_, _) => PlayerCardExport.Export(_data, Address, Name, Uid, _nav);
-			panel.Children.Add(pngBtn);
+			inMenu.Add(pngBtn);
 
 			// Export Profile button
 			var exportBtn = new Button
@@ -723,7 +694,7 @@ public sealed class PlayerPage : UserControl, IPage
 				IsEnabled = canWrite
 			};
 			exportBtn.Click += (_, _) => ExportProfile();
-			panel.Children.Add(exportBtn);
+			inMenu.Add(exportBtn);
 
 			// Import Profile button
 			var importBtn = new Button
@@ -735,7 +706,22 @@ public sealed class PlayerPage : UserControl, IPage
 				IsEnabled = canWrite
 			};
 			importBtn.Click += (_, _) => ImportProfile();
-			panel.Children.Add(importBtn);
+			inMenu.Add(importBtn);
+
+			var more = new Button { Content = Build.T("Daha fazla ▾", "More ▾"), Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(0, 0, 6, 0) };
+			more.Click += (_, _) =>
+			{
+				var menu = new ContextMenu { PlacementTarget = more, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+				foreach (Button button in inMenu)
+				{
+					var item = new MenuItem { Header = button.Content, ToolTip = button.ToolTip, IsEnabled = button.IsEnabled, Opacity = button.IsEnabled ? 1 : 0.45 };
+					item.Click += (_, _) => button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+					menu.Items.Add(item);
+				}
+				menu.IsOpen = true;
+			};
+			panel.Children.Add(more);
+			panel.Children.Add(rolePicker);
 
 			if (Transfers.Loan(_data.Memory, Address) is { } loan)
 			{

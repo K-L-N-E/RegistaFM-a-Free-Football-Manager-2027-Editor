@@ -310,7 +310,7 @@
   "🧬 Newgen": "🧬 Newgen",
   "Only genuine FM27 engine-generated Newgens / Regens (UID ≥ 2,002,000,000)": "Tylko prawdziwi newgeni / regeni wygenerowani przez silnik FM27 (UID ≥ 2 002 000 000)",
   "★ Shortlist": "★ Lista życzeń",
-  "Players starred from their profile or via right-click": "Zawodnicy oznaczeni gwiazdką w profilu lub prawym przyciskiem",
+  "Players you starred in the lists": "Zawodnicy oznaczeni gwiazdką na listach",
   "◧ Preview": "◧ Podgląd",
   "Show/hide quick player preview drawer on the right": "Pokaż/ukryj panel szybkiego podglądu zawodnika po prawej",
   "🔍 Advanced": "🔍 Zaawansowane",
@@ -589,9 +589,6 @@
   "Lift bans": "Znieś zawieszenia",
   "Bans lifted for {0}.": "Zniesiono zawieszenia dla: {0}.",
   "Lock player attributes so the game cannot lower them": "Zablokuj atrybuty zawodnika, aby gra nie mogła ich obniżyć",
-  "★ Shortlisted": "★ Na liście życzeń",
-  "☆ Add to Shortlist": "☆ Dodaj do listy życzeń",
-  "Add or remove this player from your save's shortlist": "Dodaj lub usuń tego zawodnika z listy życzeń w Twoim zapisie",
   "⚡ Max Fitness, Morale & Happiness": "⚡ Maks. kondycja, morale i zadowolenie",
   "Heals injuries/bans and maxes condition, sharpness, morale & contract happiness (does not touch attributes)": "Leczy kontuzje/zawieszenia oraz maksymalizuje kondycję, ogranie meczowe, morale i zadowolenie z kontraktu (nie zmienia atrybutów)",
   "{0}: Heal & Max": "{0}: Wylecz i maks.",
@@ -1090,5 +1087,6 @@
   "Frozen": "Zamrożeni",
   "Logos": "Herby",
   "Faces": "Twarze",
-  "Last club: {0}": "Ostatni klub: {0}"
+  "Last club: {0}": "Ostatni klub: {0}",
+  "More ▾": "Więcej ▾"
 }

@@ -310,7 +310,7 @@
   "🧬 Newgen": "🧬 생성 선수",
   "Only genuine FM27 engine-generated Newgens / Regens (UID ≥ 2,002,000,000)": "FM27 엔진에서 생성된 순수 뉴젠 / 리젠 선수만 표시 (UID ≥ 2,002,000,000)",
   "★ Shortlist": "★ 영입 명단",
-  "Players starred from their profile or via right-click": "프로필 또는 우클릭으로 별표 표시한 선수",
+  "Players you starred in the lists": "목록에서 별표로 표시한 선수",
   "◧ Preview": "◧ 미리보기",
   "Show/hide quick player preview drawer on the right": "오른쪽 빠른 선수 미리보기 패널 표시/숨기기",
   "🔍 Advanced": "🔍 상세 필터",
@@ -589,9 +589,6 @@
   "Lift bans": "징계 해제",
   "Bans lifted for {0}.": "{0}의 징계가 해제되었습니다.",
   "Lock player attributes so the game cannot lower them": "게임에서 선수 능력치를 하락시키지 못하도록 고정합니다",
-  "★ Shortlisted": "★ 영입 명단 등록됨",
-  "☆ Add to Shortlist": "☆ 영입 명단 추가",
-  "Add or remove this player from your save's shortlist": "세이브의 영입 명단에 이 선수를 추가하거나 제거합니다",
   "⚡ Max Fitness, Morale & Happiness": "⚡ 체력·사기·만족도 최대화",
   "Heals injuries/bans and maxes condition, sharpness, morale & contract happiness (does not touch attributes)": "부상/징계를 해제하고 컨디션·경기 감각·사기·계약 만족도를 최대로 만듭니다 (능력치는 변경하지 않음)",
   "{0}: Heal & Max": "{0}: 치료 및 최대화",
@@ -1090,5 +1087,6 @@
   "Frozen": "고정됨",
   "Logos": "로고",
   "Faces": "페이스",
-  "Last club: {0}": "최근 클럽: {0}"
+  "Last club: {0}": "최근 클럽: {0}",
+  "More ▾": "더 보기 ▾"
 }

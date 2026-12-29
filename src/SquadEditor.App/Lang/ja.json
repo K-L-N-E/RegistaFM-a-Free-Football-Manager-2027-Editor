@@ -310,7 +310,7 @@
   "🧬 Newgen": "🧬 ニューゲン",
   "Only genuine FM27 engine-generated Newgens / Regens (UID ≥ 2,002,000,000)": "FM27エンジン生成の正規ニューゲン / リジェンのみ（UID ≥ 2,002,000,000）",
   "★ Shortlist": "★ ショートリスト",
-  "Players starred from their profile or via right-click": "プロフィールや右クリックからスターを付けた選手",
+  "Players you starred in the lists": "リストで星を付けた選手",
   "◧ Preview": "◧ プレビュー",
   "Show/hide quick player preview drawer on the right": "右側の選手クイックプレビューパネルの表示/非表示",
   "🔍 Advanced": "🔍 詳細検索",
@@ -589,9 +589,6 @@
   "Lift bans": "出場停止解除",
   "Bans lifted for {0}.": "{0} の出場停止を解除しました。",
   "Lock player attributes so the game cannot lower them": "ゲーム側が能力値を下げられないようにロックします",
-  "★ Shortlisted": "★ リスト登録済",
-  "☆ Add to Shortlist": "☆ ショートリストに追加",
-  "Add or remove this player from your save's shortlist": "セーブデータのショートリストにこの選手を追加または削除します",
   "⚡ Max Fitness, Morale & Happiness": "⚡ 体力・士気・満足度を最大化",
   "Heals injuries/bans and maxes condition, sharpness, morale & contract happiness (does not touch attributes)": "負傷・出場停止を回復し、コンディション・試合勘・士気・契約満足度を最大化します（能力値は変更しません）",
   "{0}: Heal & Max": "{0}: 回復＆最大化",
@@ -1090,5 +1087,6 @@
   "Frozen": "凍結",
   "Logos": "ロゴ",
   "Faces": "顔写真",
-  "Last club: {0}": "前回のクラブ: {0}"
+  "Last club: {0}": "前回のクラブ: {0}",
+  "More ▾": "その他 ▾"
 }

@@ -310,7 +310,7 @@
   "🧬 Newgen": "🧬 Newgen",
   "Only genuine FM27 engine-generated Newgens / Regens (UID ≥ 2,002,000,000)": "Alleen echte door FM27 gegenereerde Newgens / Regens (UID ≥ 2.002.000.000)",
   "★ Shortlist": "★ Shortlist",
-  "Players starred from their profile or via right-click": "Spelers met ster vanuit hun profiel of via rechtermuisklik",
+  "Players you starred in the lists": "Spelers die je in de lijsten een ster hebt gegeven",
   "◧ Preview": "◧ Voorbeeld",
   "Show/hide quick player preview drawer on the right": "Toon/verberg snelle spelersvoorvertoning rechts",
   "🔍 Advanced": "🔍 Geavanceerd",
@@ -589,9 +589,6 @@
   "Lift bans": "Schorsingen opheffen",
   "Bans lifted for {0}.": "Schorsingen opgeheven voor {0}.",
   "Lock player attributes so the game cannot lower them": "Vergrendel spelerseigenschappen zodat het spel ze niet kan verlagen",
-  "★ Shortlisted": "★ Op shortlist",
-  "☆ Add to Shortlist": "☆ Aan shortlist toevoegen",
-  "Add or remove this player from your save's shortlist": "Voeg deze speler toe aan of verwijder van de shortlist in je save",
   "⚡ Max Fitness, Morale & Happiness": "⚡ Max. fitheid, moraal & tevredenheid",
   "Heals injuries/bans and maxes condition, sharpness, morale & contract happiness (does not touch attributes)": "Geneest blessures/schorsingen en maximaliseert conditie, wedstrijdritme, moraal en contracttevredenheid (laat eigenschappen ongemoeid)",
   "{0}: Heal & Max": "{0}: Genezen & Max.",
@@ -1090,5 +1087,6 @@
   "Frozen": "Bevroren",
   "Logos": "Logo's",
   "Faces": "Gezichten",
-  "Last club: {0}": "Laatste club: {0}"
+  "Last club: {0}": "Laatste club: {0}",
+  "More ▾": "Meer ▾"
 }

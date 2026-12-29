@@ -310,7 +310,7 @@
   "🧬 Newgen": "🧬 Ньюген",
   "Only genuine FM27 engine-generated Newgens / Regens (UID ≥ 2,002,000,000)": "Только сгенерированные движком FM27 ньюгены / регены (UID ≥ 2 002 000 000)",
   "★ Shortlist": "★ Шорт-лист",
-  "Players starred from their profile or via right-click": "Игроки, отмеченные в профиле или через правый клик",
+  "Players you starred in the lists": "Игроки, отмеченные звёздочкой в списках",
   "◧ Preview": "◧ Предпросмотр",
   "Show/hide quick player preview drawer on the right": "Показать/скрыть панель быстрого предпросмотра игрока справа",
   "🔍 Advanced": "🔍 Расширенный",
@@ -589,9 +589,6 @@
   "Lift bans": "Снять дискв.",
   "Bans lifted for {0}.": "Дисквалификации для {0} сняты.",
   "Lock player attributes so the game cannot lower them": "Зафиксировать характеристики игрока, чтобы игра не могла их понизить",
-  "★ Shortlisted": "★ В шорт-листе",
-  "☆ Add to Shortlist": "☆ В шорт-лист",
-  "Add or remove this player from your save's shortlist": "Добавить или удалить этого игрока из шорт-листа сохранения",
   "⚡ Max Fitness, Morale & Happiness": "⚡ Макс. форма, мораль и довольство",
   "Heals injuries/bans and maxes condition, sharpness, morale & contract happiness (does not touch attributes)": "Лечит травмы/дисквалификации и максимизирует кондиции, тонус, мораль и довольство контрактом (характеристики не трогает)",
   "{0}: Heal & Max": "{0}: Лечение и максимум",
@@ -1090,5 +1087,6 @@
   "Frozen": "Заморожено",
   "Logos": "Логотипы",
   "Faces": "Лица",
-  "Last club: {0}": "Последний клуб: {0}"
+  "Last club: {0}": "Последний клуб: {0}",
+  "More ▾": "Ещё ▾"
 }
