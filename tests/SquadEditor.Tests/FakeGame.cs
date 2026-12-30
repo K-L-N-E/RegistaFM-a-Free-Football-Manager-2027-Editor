@@ -185,6 +185,7 @@ public sealed class FakeGame
 		AddType(".?AVTRANSFER_MANAGER@@");
 		AddType(".?AVFULL_TRANSFER_OFFER@@");
 		AddType(".?AVLOAN_OFFER@@");
+		AddType(".?AVFIXTURE_RESULT@sicomps@@");
 		Contracts = new Pool(Memory, FakeMemory.ModuleData + 0x100, 0xC8, 16);
 		Loans = new Pool(Memory, FakeMemory.ModuleData + 0x200, 0x100, 4);
 		Records = new Pool(Memory, FakeMemory.ModuleData + 0x300, 0x20, 4);
@@ -407,6 +408,19 @@ public sealed class FakeGame
 		Memory.Put(contract + 0x54, (byte)3);
 		Memory.Put(contract + 0x57, (byte)3);
 		Memory.Put(contract + 0x5D, (byte)(index + 1));
+	}
+
+	/// <summary>A match result as the game keeps it; 255 goals when there is no score.</summary>
+	public void AddResult(ulong home, ulong away, DateTime date, ulong competition, int season, byte homeGoals, byte awayGoals)
+	{
+		ulong at = Memory.Alloc(0x80), name = Memory.Alloc(0x20);
+		Memory.Put(name + 0x18, competition);
+		Memory.Put(at, _vtables[".?AVFIXTURE_RESULT@sicomps@@"], home, away);
+		Memory.Put(at + 0x20, name);
+		Memory.Put(at + 0x30, (ushort)season, (byte)3); // the byte after the season is something else
+		Memory.Put(at + 0x4C, date);
+		Memory.Put(at + 0x64, homeGoals);
+		Memory.Put(at + 0x69, awayGoals);
 	}
 
 	private void SetList(string team, int places, params string[] players)

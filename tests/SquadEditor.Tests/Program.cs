@@ -868,6 +868,64 @@ Test("lever les suspensions : elles partent, les autres absences restent, Ctrl+Z
 	Same("blessé + suspendu", row.Status, "les deux à la fois");
 });
 
+Test("le bilan de saison lit les chiffres d'un joueur, écarte les copies de matchs et fait le classement", g =>
+{
+	ulong ada = g.Players["Ada"], record = g.Memory.Alloc(0x60), sums = g.Memory.Alloc(32);
+	Same(new SeasonStats(0, 0, 0, 0, 0, 0), SeasonReview.Read(g.Memory, ada, SeasonReview.Total), "sans fiche");
+	g.Memory.Put(sums + 8, (ushort)141, (ushort)200, (byte)2, (byte)1, (byte)2, (byte)3, (byte)4);
+	g.Memory.Put(record + 0x48, sums);
+	g.Memory.Put(ada + 0x108, record);
+	SeasonStats stats = SeasonReview.Read(g.Memory, ada, SeasonReview.Total);
+	Same(new SeasonStats(3, 200, 3, 4, 141, 2), stats, "matchs, minutes, buts, passes, notes");
+	Same(7.05, stats.Rating, "note moyenne");
+	Same(0, SeasonReview.Read(g.Memory, ada, SeasonReview.Cups).Games, "aucune coupe");
+
+	ulong alpha = g.Teams["Alpha"], beta = g.Teams["Beta"], gamma = g.Teams["Gamma"], league = 0x5000;
+	var day = new DateTime(2028, 8, 20);
+	g.AddResult(alpha, beta, day, league, 2028, 0, 0); // a copy without its score
+	g.AddResult(alpha, beta, day, league, 2028, 2, 1);
+	g.AddResult(gamma, alpha, day.AddDays(7), league, 2028, 1, 1);
+	g.AddResult(beta, gamma, day.AddDays(14), league, 2028, 255, 255);
+	List<SeasonMatch> matches = SeasonReview.Matches(g.Memory)!;
+	Same(2, matches.Count, "ni la copie ni le match sans score");
+	Same(day, matches.Min(m => m.Date), "date");
+	Same(2028, matches[0].Season, "saison sans les octets voisins");
+	List<TableRow> table = SeasonReview.Table(matches);
+	Same(new TableRow(alpha, 2, 1, 1, 0, 3, 2), table[0], "premier");
+	Same("4,1,0", string.Join(",", table.Select(r => r.Points)), "points");
+	Same(2028, SeasonReview.CurrentSeason([.. matches, matches[0] with { Season = 2029 }]), "une saison nommée d'après l'an prochain attend");
+	Same("2028/29", SeasonReview.SeasonName(2028, day), "saison sur deux ans");
+	Same("2028", SeasonReview.SeasonName(2028, new DateTime(2028, 3, 1)), "saison sur un an");
+
+	ulong cup = g.Memory.Alloc(0x100), edition = g.Memory.Alloc(0x60);
+	Same(0UL, SeasonReview.Winner(g.Memory, cup, 2028), "jamais jouée");
+	g.Memory.Put(cup + 0xA8, edition);
+	g.Memory.Put(edition, cup, alpha, beta);
+	g.Memory.Put(edition + 0x56, (ushort)2027);
+	Same(0UL, SeasonReview.Winner(g.Memory, cup, 2028), "le titre de l'an dernier ne compte pas");
+	Same(alpha, SeasonReview.Winner(g.Memory, cup, 2027), "vainqueur");
+
+	Same(0, SeasonReview.InCompetition(g.Memory, cup, alpha).Count, "compétition sans chiffres");
+	ulong actual = g.Memory.Alloc(0x380), figures = g.Memory.Alloc(0x1290), list = g.Memory.Alloc(24);
+	g.Memory.Put(cup + 0xB0, actual);
+	g.Memory.Put(actual + 0x378, figures);
+	g.Memory.Put(alpha + 8, 611u);
+	g.Memory.Put(figures + 0x1278, list, list + 24, list + 24);
+	for (uint i = 0; i < 3; i++)
+	{
+		ulong one = g.Memory.Alloc(0xAC);
+		g.Memory.Put(one, i < 2 ? 7001u : 7002u, i == 0 ? 999u : 611u, (ushort)141, (byte)3, (byte)2, (byte)4);
+		g.Memory.Put(one + 0x34, (ushort)200);
+		g.Memory.Put(one + 0x9A, (byte)1);
+		g.Memory.Put(list + i * 8, one);
+	}
+	Same(0, SeasonReview.InCompetition(g.Memory, cup, alpha).Count, "chiffres d'une autre compétition");
+	g.Memory.Put(figures + 0x7B8, cup);
+	Dictionary<uint, SeasonStats> inCup = SeasonReview.InCompetition(g.Memory, cup, alpha);
+	Same(new SeasonStats(3, 200, 4, 1, 141, 2), inCup[7002], "chiffres dans une seule compétition");
+	Same(new SeasonStats(3, 200, 4, 1, 141, 2), inCup[7001], "sans les matchs joués avec un autre club");
+});
+
 Console.WriteLine();
 Console.WriteLine(failed == 0 ? $"Tout est bon : {passed} tests réussis." : $"ATTENTION : {failed} test(s) raté(s), {passed} réussi(s).");
 return failed == 0 ? 0 : 1;

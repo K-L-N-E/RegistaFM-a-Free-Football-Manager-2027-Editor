@@ -56,6 +56,13 @@ public sealed class MyClub : ContentControl
 	/// <summary>Null until read, or when the game's list was not found.</summary>
 	private List<PendingDeal>? _deals;
 	private bool _readingDeals;
+	/// <summary>The season review is shown instead of the overview.</summary>
+	private bool _review;
+	private List<SeasonMatch>? _matches;
+	private bool _readingMatches, _noMatches;
+	private DateTime _nextMatches;
+	private string _seasonFigures = "";
+	private ulong _seasonKind = SeasonReview.Total;
 
 	public MyClub(GameData data, INavigator nav)
 	{
@@ -81,6 +88,19 @@ public sealed class MyClub : ContentControl
 			_ = FindTactics();
 		}
 		_ = FindDeals();
+		if (_review)
+		{
+			string figures = SeasonFigures();
+			if (figures != _seasonFigures)
+			{
+				// A match was played.
+				_seasonFigures = figures;
+				_nextMatches = default;
+				_shown = now;
+				Draw();
+			}
+			_ = FindMatches();
+		}
 		if (now.Count == _shown.Count && now.Zip(_shown).All(p => p.First.Same(p.Second)))
 		{
 			return;
@@ -238,6 +258,37 @@ public sealed class MyClub : ContentControl
 		Refresh();
 	}
 
+	private string SeasonFigures() =>
+		string.Join("|", _clubs.SelectMany(c => _data.Squads[c.Address]).Select(p => SeasonReview.Read(_data.Memory, p.Address, SeasonReview.Total)));
+
+	/// <summary>Reads the matches away from the UI thread, as it goes through all the game's memory; again after a match of the club, or five minutes.</summary>
+	private async Task FindMatches()
+	{
+		if (_readingMatches || DateTime.UtcNow < _nextMatches)
+		{
+			return;
+		}
+		_readingMatches = true;
+		int before = _matches?.Count ?? -1;
+		_nextMatches = DateTime.UtcNow.AddMinutes(5);
+		try
+		{
+			List<SeasonMatch>? found = await Task.Run(() => SeasonReview.Matches(_data.Memory));
+			_noMatches = found == null;
+			_matches = found ?? _matches;
+		}
+		catch (SquadEditor.Core.Memory.MemoryAccessException)
+		{
+			// The game is moving on: the next search will tell.
+		}
+		_readingMatches = false;
+		// Drawing again would undo the sorting of the table.
+		if (_review && (_noMatches || _matches?.Count != before))
+		{
+			Draw();
+		}
+	}
+
 	private SquadEditor.Core.Layout.EntityDef Def(StaffRow? staff) => staff == null ? _data.PlayerDef : staff.IsHuman ? _data.HumanDef : _data.StaffDef;
 
 	private DateTime? ContractEnd(PlayerRow? player, StaffRow? staff) => GameData.ParseDate(_data.Read(player?.Address ?? staff!.Address, Def(staff), "Contract Expires"));
@@ -260,6 +311,20 @@ public sealed class MyClub : ContentControl
 			ClubBand.Tint(part, _data.Memory, club.Address);
 			stack.Children.Add(part);
 			part.Children.Add(Header(club, _shown[i], squad));
+			part.Children.Add(Views());
+			if (_review)
+			{
+				List<PlayerRow> real = all.Where(p => p.Team.Length > 0 && p.Team != Build.T("Altyapı / Gri Oyuncular", "Youth / Virtual")).ToList();
+				if (real.Count > 0)
+				{
+					// A season is that of one team: the first one until another is picked.
+					string shown = real.Any(p => p.Team == team) ? team! : real.GroupBy(p => p.Team).OrderByDescending(g => g.Average(p => p.CA)).First().Key;
+					part.Children.Add(Teams(club, real, shown));
+					List<PlayerRow> players = real.Where(p => p.Team == shown).ToList();
+					part.Children.Add(SeasonReview.View(_data, _nav, players[0].TeamAddress, players, _matches, _noMatches, _seasonKind, k => _seasonKind = k));
+				}
+				continue;
+			}
 			part.Children.Add(Teams(club, all));
 
 			// The right column holds a pending transfer on one line.
@@ -347,16 +412,43 @@ public sealed class MyClub : ContentControl
 		return header;
 	}
 
-	private UIElement Teams(ClubRow club, List<PlayerRow> all)
+	private UIElement Views()
+	{
+		var bar = new WrapPanel { Margin = new Thickness(6, 10, 0, 0) };
+		void Add(bool review, string label)
+		{
+			var b = new RadioButton { Content = label, Style = Build.StyleOf("Segment"), IsChecked = _review == review };
+			b.Checked += (_, _) =>
+			{
+				_review = review;
+				if (review)
+				{
+					_seasonFigures = SeasonFigures();
+					_ = FindMatches();
+				}
+				Draw();
+			};
+			bar.Children.Add(b);
+		}
+		Add(false, Build.T("Genel bakış", "Overview"));
+		Add(true, Build.T("Sezon özeti", "Season review"));
+		return bar;
+	}
+
+	/// <param name="only">The team shown when there is no view of all of them.</param>
+	private UIElement Teams(ClubRow club, List<PlayerRow> all, string? only = null)
 	{
 		var bar = new WrapPanel { Margin = new Thickness(6, 10, 0, 6) };
 		void Add(string? team, string label)
 		{
-			var b = new RadioButton { Content = label, Style = Build.StyleOf("Segment"), IsChecked = _team.GetValueOrDefault(club) == team };
+			var b = new RadioButton { Content = label, Style = Build.StyleOf("Segment"), IsChecked = (only ?? _team.GetValueOrDefault(club)) == team };
 			b.Checked += (_, _) => { _team[club] = team; Draw(); };
 			bar.Children.Add(b);
 		}
-		Add(null, Build.F("Tümü ({0})", "All ({0})", all.Count));
+		if (only == null)
+		{
+			Add(null, Build.F("Tümü ({0})", "All ({0})", all.Count));
+		}
 		foreach (var g in all.Where(p => p.Team.Length > 0).GroupBy(p => p.Team).OrderByDescending(g => g.Average(p => p.CA)))
 		{
 			Add(g.Key, $"{g.Key} ({g.Count()})");
