@@ -25,7 +25,12 @@ public sealed class ClubBand
 	public static ClubBand? OfNation(IMemory memory, ulong nation)
 	{
 		Span<byte> team = stackalloc byte[8];
-		return nation != 0 && memory.TryRead(nation + 0x108, team) ? Of(memory, BitConverter.ToUInt64(team)) : null;
+		if (nation == 0 || !memory.TryRead(nation + 0x108, team) || Of(memory, BitConverter.ToUInt64(team)) is not { } band)
+		{
+			return null;
+		}
+		// England (unique ID 765): the game gives its team white and blue; the red of its flag is wanted instead.
+		return memory.Read<uint>(nation + 0xC) == 765 ? new ClubBand(band._main, Color.FromRgb(0xCF, 0x1C, 0x2C)) : band;
 	}
 
 	/// <summary>The band of this competition, or null (the usual header) when the game has no colour for it.</summary>

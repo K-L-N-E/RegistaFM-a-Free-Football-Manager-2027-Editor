@@ -277,7 +277,7 @@ public sealed class PlayerPage : UserControl, IPage
 		string dob = _f["Date of Birth"].Value;
 		int age = _data.AgeOn(GameData.ParseDate(dob));
 		string ageText = age > 0 ? Build.F("{0} yaşında ({1})", "{0} years old ({1})", age, Dates.Show(dob)) : "";
-		var line1 = Build.Text(string.Join("  ·  ", new[] { positions, nation, ageText }.Where(s => s.Length > 0)), 13, new SolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF)));
+		TextBlock line1 = ClubPage.NationLine(_data, _nav, positions, nation, PlayerIdentity.ReadPrimaryNation(_data.Memory, Address), ageText);
 		line1.Margin = new Thickness(0, 4, 0, 0);
 
 		var line2 = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };

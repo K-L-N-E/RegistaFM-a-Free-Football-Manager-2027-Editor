@@ -384,12 +384,15 @@ public sealed class MyClub : ContentControl
 
 	private Border Header(ClubRow club, State state, List<PlayerRow> squad)
 	{
-		var soft = new SolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF));
-		TextBlock where = Build.Text(club.League.Length > 0 && club.Nation.Length > 0 ? "  ·  " + club.Nation : club.Nation, 13, soft);
+		TextBlock where = ClubPage.NationLine(_data, _nav, "", club.Nation, _data.NationOf(club.Address, 0xD8));
 		if (club.League.Length > 0)
 		{
 			System.Windows.Documents.Hyperlink league = ClubPage.LeagueLink(_data, _nav, club.League, club.LeagueAddress);
-			if (where.Inlines.FirstInline is { } nation) where.Inlines.InsertBefore(nation, league);
+			if (where.Inlines.FirstInline is { } nation)
+			{
+				where.Inlines.InsertBefore(nation, league);
+				where.Inlines.InsertBefore(nation, new System.Windows.Documents.Run("  ·  "));
+			}
 			else where.Inlines.Add(league);
 		}
 		where.Margin = new Thickness(0, 4, 0, 0);

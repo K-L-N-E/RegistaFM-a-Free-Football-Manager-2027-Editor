@@ -83,7 +83,7 @@ public sealed class ClubPage : UserControl, IPage
 
 	private Border BuildHeader()
 	{
-		var line1 = Build.Text(string.Join("  ·  ", new[] { _club.FullName, _club.Nation }.Where(s => s.Length > 0)), 13, new SolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF)));
+		TextBlock line1 = NationLine(_data, _nav, _club.FullName, _club.Nation, _data.NationOf(_club.Address, 0xD8));
 		line1.Margin = new Thickness(0, 4, 0, 0);
 
 		// League name as clickable text (matches line1 style)
@@ -120,18 +120,8 @@ public sealed class ClubPage : UserControl, IPage
 	}
 
 	/// <summary>A club's or a player's league, opening its page; in the colour of the header's texts.</summary>
-	internal static Hyperlink LeagueLink(GameData data, INavigator nav, string league, ulong address)
-	{
-		var link = new Hyperlink(new Run(league))
-		{
-			Foreground = new SolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF)),
-			TextDecorations = null,
-			Cursor = Cursors.Hand,
-			ToolTip = Build.T("Lig sayfasını açmak için tıkla", "Click to open league page")
-		};
-		link.MouseEnter += (_, _) => link.TextDecorations = TextDecorations.Underline;
-		link.MouseLeave += (_, _) => link.TextDecorations = null;
-		link.Click += (_, _) =>
+	internal static Hyperlink LeagueLink(GameData data, INavigator nav, string league, ulong address) =>
+		HeaderLink(league, Build.T("Lig sayfasını açmak için tıkla", "Click to open league page"), () =>
 		{
 			if (data.Competitions.Any(c => c.Address == address))
 			{
@@ -141,7 +131,38 @@ public sealed class ClubPage : UserControl, IPage
 			{
 				nav.SetStatus(Build.F("\"{0}\" ligi turnuvalar arasında bulunamadı.", "League \"{0}\" not found in competitions.", league));
 			}
+		});
+
+	/// <summary>The line under the name in a header, its nation opening the nation's page; plain text when there is no such page.</summary>
+	internal static TextBlock NationLine(GameData data, INavigator nav, string before, string nation, ulong address, string after = "")
+	{
+		TextBlock line = Build.Text("", 13, new SolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF)));
+		Inline name = data.Nations.Any(n => n.Address == address)
+			? HeaderLink(nation, Build.T("Ülke sayfasını açmak için tıkla", "Click to open the nation page"), () => nav.OpenNation(address))
+			: new Run(nation);
+		foreach (Inline part in new[] { (before, new Run(before)), (nation, name), (after, new Run(after)) }.Where(p => p.Item1.Length > 0).Select(p => p.Item2))
+		{
+			if (line.Inlines.Count > 0)
+			{
+				line.Inlines.Add(new Run("  ·  "));
+			}
+			line.Inlines.Add(part);
+		}
+		return line;
+	}
+
+	private static Hyperlink HeaderLink(string text, string tip, Action open)
+	{
+		var link = new Hyperlink(new Run(text))
+		{
+			Foreground = new SolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF)),
+			TextDecorations = null,
+			Cursor = Cursors.Hand,
+			ToolTip = tip
 		};
+		link.MouseEnter += (_, _) => link.TextDecorations = TextDecorations.Underline;
+		link.MouseLeave += (_, _) => link.TextDecorations = null;
+		link.Click += (_, _) => open();
 		return link;
 	}
 
@@ -1196,7 +1217,7 @@ public sealed class StaffPage : UserControl, IPage
 	private Border BuildHeader()
 	{
 		string roleText = Row.Job.Length > 0 ? Row.Job : Row.PreferredRoles;
-		var line1 = Build.Text(string.Join("  ·  ", new[] { roleText, Row.Nation, Row.Age > 0 ? Build.F("{0} yaşında", "{0} years old", Row.Age) : "" }.Where(s => s.Length > 0)), 13, new SolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF)));
+		TextBlock line1 = ClubPage.NationLine(_data, _nav, roleText, Row.Nation, _data.NationOf(Row.Address, 0x68), Row.Age > 0 ? Build.F("{0} yaşında", "{0} years old", Row.Age) : "");
 		line1.Margin = new Thickness(0, 4, 0, 0);
 		var line2 = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
 		if (_data.ClubsByAddress.TryGetValue(Row.ClubAddress, out ClubRow? club))

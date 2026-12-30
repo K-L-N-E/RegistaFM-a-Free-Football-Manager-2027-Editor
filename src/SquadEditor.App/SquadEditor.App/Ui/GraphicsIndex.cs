@@ -115,6 +115,8 @@ public sealed class GraphicsIndex
 	private void ReadConfig(string config)
 	{
 		string dir = Path.GetDirectoryName(config)!;
+		// The TCM pack keeps the crests of the federations beside the flags, for the same nations, with the config in a subfolder.
+		Match crests = Regex.Match(dir, @"^.*[\\/]Federations(?=[\\/]|$)", RegexOptions.IgnoreCase);
 		try
 		{
 			using XmlReader reader = XmlReader.Create(config, new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, IgnoreComments = true });
@@ -139,9 +141,10 @@ public sealed class GraphicsIndex
 				string type = m.Groups["type"].Value.ToLowerInvariant();
 				// Prefer the full-size logo / portrait over icons and small variants.
 				bool primary = type is "logo" or "portrait" or "flag";
-				string key = $"{kind}:{m.Groups["id"].Value}";
+				bool crest = kind == "nation" && crests.Success;
+				string key = $"{(crest ? "crest" : kind)}:{m.Groups["id"].Value}";
 				// Whether the file is there is only looked at when it is shown: packs have hundreds of thousands of them.
-				_offers[key] = new Offer(dir, from, primary, _offers.GetValueOrDefault(key));
+				_offers[key] = new Offer(crest ? crests.Value : dir, from, primary, _offers.GetValueOrDefault(key));
 			}
 		}
 		catch (Exception ex)
@@ -155,7 +158,31 @@ public sealed class GraphicsIndex
 
 	public ImageSource? Comp(uint id) => Get("comp:" + id, 96);
 
-	public ImageSource? Nation(uint id) => Get("nation:" + id, 96);
+	/// <summary>The crest of the federation, else the flag.</summary>
+	public ImageSource? Nation(uint id) => _images.GetOrAdd("trimmed:" + id, _ => Get("crest:" + id, 160) is BitmapSource crest ? Trimmed(crest) : null) ?? Get("nation:" + id, 96);
+
+	/// <summary>The image without its empty edges: the crests of the pack have wide ones, which made them small.</summary>
+	private static BitmapSource Trimmed(BitmapSource image)
+	{
+		int width = image.PixelWidth, height = image.PixelHeight, left = width, top = height, right = -1, bottom = -1;
+		var pixels = new byte[width * height * 4];
+		new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0).CopyPixels(pixels, width * 4, 0);
+		for (int i = 0; i < width * height; i++)
+		{
+			if (pixels[i * 4 + 3] > 8)
+			{
+				(left, right) = (Math.Min(left, i % width), Math.Max(right, i % width));
+				(top, bottom) = (Math.Min(top, i / width), Math.Max(bottom, i / width));
+			}
+		}
+		if (right < 0)
+		{
+			return image;
+		}
+		var trimmed = new CroppedBitmap(image, new System.Windows.Int32Rect(left, top, right - left + 1, bottom - top + 1));
+		trimmed.Freeze();
+		return trimmed;
+	}
 
 	public ImageSource? Person(uint id) => Get("person:" + id, 160);
 

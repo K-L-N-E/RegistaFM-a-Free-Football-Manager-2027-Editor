@@ -803,7 +803,12 @@ Test("la barre d'un pays prend les couleurs de son équipe nationale, ou reste c
 	Same(true, ClubBand.OfNation(g.Memory, nation) == null, "équipe sans couleurs");
 	g.Memory.Put(team + 0xB0, colours);
 	g.Memory.Put(colours + 0xA0, 0xFFFAFAFA, 0u, 0xFF3862E0);
-	Same(true, ClubBand.OfNation(g.Memory, nation) != null, "France : bleu et blanc");
+	string Colours() => string.Join(" ", new[] { "_main", "_second" }.Select(f => typeof(ClubBand).GetField(f, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(ClubBand.OfNation(g.Memory, nation))));
+	Same(true, Colours().EndsWith(" #FFFAFAFA"), "France : bleu et blanc");
+	g.Memory.Put(colours + 0xA0, 0xFF2F55B5, 0u, 0xFFFAFAFA);
+	Same("#FFFAFAFA #FF2F55B5", Colours(), "un autre pays garde le bleu du jeu");
+	g.Memory.Put(nation + 0xC, 765u);
+	Same("#FFFAFAFA #FFCF1C2C", Colours(), "Angleterre : blanc et rouge");
 	Same(true, ClubBand.OfNation(g.Memory, 0) == null, "sans pays");
 });
 Test("un pays montre les années pour la nationalité, et plus la fausse note de formation", g =>
@@ -818,6 +823,37 @@ Test("un pays montre les années pour la nationalité, et plus la fausse note de
 	}
 	foreach (var (code, _) in Loc.Languages.Where(l => l.Item1 != "en"))
 		Same(true, g.Data.Layout.Text(code, "Years for Nationality") != "Years for Nationality", code);
+});
+Test("le blason d'un pays est trouvé à part de son drapeau", _ =>
+{
+	string root = Directory.CreateTempSubdirectory("squadeditor-blasons").FullName;
+	try
+	{
+		void Pack(string folder, string images, params int[] ids)
+		{
+			Directory.CreateDirectory(Path.Combine(root, folder));
+			File.WriteAllText(Path.Combine(root, folder, "config.xml"), "<record><list id=\"maps\">" + string.Concat(ids.Select(i => $"<record from=\"T_{i}\" to=\"graphics/pictures/nation/{i}/logo\"/>")) + "</list></record>");
+			foreach (int i in ids) File.WriteAllText(Path.Combine(root, images, $"T_{i}.png"), "");
+		}
+		Pack(Path.Combine("Federations", "Config"), "Federations", 765);
+		Pack("Nations", "Nations", 765, 769);
+		GraphicsIndex index = GraphicsIndex.Build(root);
+		Same(Path.Combine(root, "Federations", "T_765.png"), index.FileOf("crest:765"), "blason");
+		Same(Path.Combine(root, "Nations", "T_765.png"), index.FileOf("nation:765"), "drapeau");
+		Same(null, index.FileOf("crest:769"), "pays sans blason");
+		// A 10 x 20 crest in the middle of an empty 160 x 160 image.
+		var pixels = new byte[160 * 160 * 4];
+		for (int y = 70; y < 90; y++) for (int x = 75; x < 85; x++) pixels[(y * 160 + x) * 4 + 3] = 255;
+		var png = new System.Windows.Media.Imaging.PngBitmapEncoder();
+		png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(System.Windows.Media.Imaging.BitmapSource.Create(160, 160, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null, pixels, 640)));
+		using (var file = File.Create(Path.Combine(root, "Federations", "T_765.png"))) png.Save(file);
+		var crest = (System.Windows.Media.Imaging.BitmapSource)index.Nation(765)!;
+		Same("10x20", $"{crest.PixelWidth}x{crest.PixelHeight}", "bords vides retirés");
+	}
+	finally
+	{
+		Directory.Delete(root, true);
+	}
 });
 Test("la couleur du club pour les onglets et les boutons se lit toujours", _ =>
 {
@@ -973,6 +1009,10 @@ Test("les clubs d'un championnat ne se mélangent pas avec ceux d'un autre pays 
 	Same("Alpha,Beta", Names(0x5000), "premier pays");
 	Same("Gamma", Names(0x6000), "deuxième pays");
 	Same(0x6000UL, g.Data.LeagueOf(g.Players["Ian"]), "championnat ouvert depuis la fiche du joueur");
+	Same(g.Nations["England"], PlayerIdentity.ReadPrimaryNation(g.Memory, g.Players["Ben"]), "pays ouvert depuis la fiche du joueur");
+	g.Memory.Put(g.Teams["Alpha"] + 0xD8, g.Nations["Spain"]);
+	Same(g.Nations["Spain"], g.Data.NationOf(g.Teams["Alpha"], 0xD8), "pays ouvert depuis une autre page");
+	Same(0UL, g.Data.NationOf(0, 0xD8), "sans pays");
 });
 
 Test("un motif est trouvé partout où il est, même avec des octets libres ou à cheval sur deux morceaux", g =>

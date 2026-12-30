@@ -553,7 +553,7 @@ public sealed class CompPage : UserControl, IPage
 
 	private Border BuildHeader()
 	{
-		var line1 = Build.Text(string.Join("  ·  ", new[] { _row.ShortName, _row.Nation, $"UID {_row.Uid}" }.Where(s => s.Length > 0)), 13, new SolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF)));
+		TextBlock line1 = ClubPage.NationLine(_data, _nav, _row.ShortName, _row.Nation, _data.NationOf(_row.Address, 0x60), $"UID {_row.Uid}");
 		int rep = F("Reputation").Number;
 		var pills = new List<UIElement>
 		{

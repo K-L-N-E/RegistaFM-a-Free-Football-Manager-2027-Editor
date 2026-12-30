@@ -759,6 +759,13 @@ public sealed class GameData : IDisposable
 		}
 	}
 
+	/// <summary>The nation a club (+0xD8), a member of staff (+0x68) or a competition (+0x60) points to.</summary>
+	public ulong NationOf(ulong entity, uint offset)
+	{
+		Span<byte> nation = stackalloc byte[8];
+		return Memory.TryRead(entity + offset, nation) ? BitConverter.ToUInt64(nation) : 0;
+	}
+
 	public void Dispose()
 	{
 		(Memory as IDisposable)?.Dispose();
