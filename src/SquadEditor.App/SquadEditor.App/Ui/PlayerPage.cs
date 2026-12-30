@@ -295,7 +295,12 @@ public sealed class PlayerPage : UserControl, IPage
 			string league = _f["League"].Value;
 			if (league.Length > 0)
 			{
-				line2.Children.Add(Build.Text("   ·   " + league, 13, new SolidColorBrush(Color.FromArgb(0xB0, 0xFF, 0xFF, 0xFF))));
+				var soft = new SolidColorBrush(Color.FromArgb(0xB0, 0xFF, 0xFF, 0xFF));
+				TextBlock where = Build.Text("   ·   ", 13, soft);
+				System.Windows.Documents.Hyperlink open = ClubPage.LeagueLink(_data, _nav, league, _data.LeagueOf(Address));
+				open.Foreground = soft;
+				where.Inlines.Add(open);
+				line2.Children.Add(where);
 			}
 		}
 		else

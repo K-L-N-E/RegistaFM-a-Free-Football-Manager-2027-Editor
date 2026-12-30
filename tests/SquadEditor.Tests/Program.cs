@@ -935,6 +935,7 @@ Test("les clubs d'un championnat ne se mélangent pas avec ceux d'un autre pays 
 	string Names(ulong league) => string.Join(",", g.Data.ClubsIn(new CompRow { Address = league, Name = "Premier League" }).Select(c => c.Name).Order());
 	Same("Alpha,Beta", Names(0x5000), "premier pays");
 	Same("Gamma", Names(0x6000), "deuxième pays");
+	Same(0x6000UL, g.Data.LeagueOf(g.Players["Ian"]), "championnat ouvert depuis la fiche du joueur");
 });
 
 Test("un motif est trouvé partout où il est, même avec des octets libres ou à cheval sur deux morceaux", g =>

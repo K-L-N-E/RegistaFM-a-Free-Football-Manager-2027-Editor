@@ -751,7 +751,7 @@ public sealed class GameData : IDisposable
 	public List<ClubRow> ClubsIn(CompRow league) => Clubs.Where(c => c.SquadSize > 0 && c.LeagueAddress == league.Address).ToList();
 
 	/// <summary>The league a player's "League" name is read from.</summary>
-	private ulong LeagueOf(ulong player)
+	public ulong LeagueOf(ulong player)
 	{
 		try
 		{

@@ -388,7 +388,7 @@ public sealed class MyClub : ContentControl
 		TextBlock where = Build.Text(club.League.Length > 0 && club.Nation.Length > 0 ? "  ·  " + club.Nation : club.Nation, 13, soft);
 		if (club.League.Length > 0)
 		{
-			System.Windows.Documents.Hyperlink league = ClubPage.LeagueLink(_data, _nav, club);
+			System.Windows.Documents.Hyperlink league = ClubPage.LeagueLink(_data, _nav, club.League, club.LeagueAddress);
 			if (where.Inlines.FirstInline is { } nation) where.Inlines.InsertBefore(nation, league);
 			else where.Inlines.Add(league);
 		}
