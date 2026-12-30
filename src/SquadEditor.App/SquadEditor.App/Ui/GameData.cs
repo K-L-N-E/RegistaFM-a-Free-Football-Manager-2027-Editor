@@ -139,6 +139,7 @@ public sealed class ClubRow
 	public double AverageCA { get; set; }
 	public int BestCA { get; set; }
 	public string League { get; set; } = "";
+	public ulong LeagueAddress { get; set; }
 	public string Search { get; init; } = "";
 }
 
@@ -593,7 +594,9 @@ public sealed class GameData : IDisposable
 					club.AverageCA = squad.Average(p => p.CA);
 					club.BestCA = squad.Max(p => p.CA);
 					// The first team's league: youth players often outnumber the seniors.
-					club.League = Read(squad.OrderByDescending(p => p.CA).First().Address, PlayerDef, "League");
+					ulong best = squad.OrderByDescending(p => p.CA).First().Address;
+					club.League = Read(best, PlayerDef, "League");
+					club.LeagueAddress = LeagueOf(best);
 				}
 			}
 			var nationList = new List<NationRow>();
@@ -742,6 +745,22 @@ public sealed class GameData : IDisposable
 			}
 		}
 		return sb.ToString();
+	}
+
+	/// <summary>The clubs of a league. Not by its name: many countries have a "Premier League".</summary>
+	public List<ClubRow> ClubsIn(CompRow league) => Clubs.Where(c => c.SquadSize > 0 && c.LeagueAddress == league.Address).ToList();
+
+	/// <summary>The league a player's "League" name is read from.</summary>
+	private ulong LeagueOf(ulong player)
+	{
+		try
+		{
+			return Memory.ReadPointer(Memory.ReadPointer(player + 0x130) + 0x50);
+		}
+		catch (MemoryAccessException)
+		{
+			return 0;
+		}
 	}
 
 	public void Dispose()

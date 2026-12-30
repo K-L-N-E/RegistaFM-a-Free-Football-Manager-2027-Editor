@@ -226,7 +226,7 @@ public sealed class CompPage : UserControl, IPage
 		});
 		QBtn(Build.T("🌟 Lig Altın Çağı (İtibar 200 + Tüm Tesisler 20)", "🌟 League Golden Age (Rep 200 + All Facilities 20)"), () =>
 		{
-			var leagueClubs = _data.Clubs.Where(c => c.SquadSize > 0 && (c.League == _row.Name || (_row.ShortName.Length > 0 && c.League == _row.ShortName))).ToList();
+			var leagueClubs = _data.ClubsIn(_row);
 			string[] facFields = { "Training Facilities", "Youth Facilities", "Youth Coaching", "Youth Recruitment", "Corporate Facilities" };
 			using (_data.Session.History.BeginBatch($"{_row.Name}: Golden Age"))
 			{
@@ -248,8 +248,7 @@ public sealed class CompPage : UserControl, IPage
 		});
 		QBtn(Build.T("Ligdeki Tüm Sakatlıkları İyileştir", "Heal All Injuries in League"), () =>
 		{
-			var leagueClubs = _data.Clubs
-				.Where(c => c.SquadSize > 0 && (c.League == _row.Name || (_row.ShortName.Length > 0 && c.League == _row.ShortName)))
+			var leagueClubs = _data.ClubsIn(_row)
 				.Select(c => c.Address)
 				.ToHashSet();
 			var leaguePlayers = _data.Players.Where(p => leagueClubs.Contains(p.ClubAddress)).ToList();
@@ -267,8 +266,7 @@ public sealed class CompPage : UserControl, IPage
 		});
 		QBtn(Build.T("Ligdeki Kulüpleri Toplu Düzenle…", "Mass Edit League Clubs…"), () =>
 		{
-			var targets = _data.Clubs
-				.Where(c => c.SquadSize > 0 && (c.League == _row.Name || (_row.ShortName.Length > 0 && c.League == _row.ShortName)))
+			var targets = _data.ClubsIn(_row)
 				.Select(c => new SquadEditor.Core.Editing.BulkTarget(c.Address, c.Name))
 				.ToList();
 			if (targets.Count == 0) return;
@@ -276,8 +274,7 @@ public sealed class CompPage : UserControl, IPage
 		});
 		QBtn(Build.T("Ligdeki Oyuncuları Toplu Düzenle…", "Mass Edit League Players…"), () =>
 		{
-			var leagueClubs = _data.Clubs
-				.Where(c => c.SquadSize > 0 && (c.League == _row.Name || (_row.ShortName.Length > 0 && c.League == _row.ShortName)))
+			var leagueClubs = _data.ClubsIn(_row)
 				.Select(c => c.Address)
 				.ToHashSet();
 			var targets = _data.Players
@@ -289,8 +286,7 @@ public sealed class CompPage : UserControl, IPage
 		});
 		right.Children.Add(Build.Card(Build.T("Hızlı İşlemler", "Quick Actions"), quick));
 
-		var clubsInLeague = _data.Clubs
-			.Where(c => c.SquadSize > 0 && (c.League == _row.Name || (_row.ShortName.Length > 0 && c.League == _row.ShortName)))
+		var clubsInLeague = _data.ClubsIn(_row)
 			.OrderByDescending(c => c.AverageCA)
 			.ToList();
 		if (clubsInLeague.Count > 0)

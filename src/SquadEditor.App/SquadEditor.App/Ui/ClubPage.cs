@@ -139,10 +139,7 @@ public sealed class ClubPage : UserControl, IPage
 	private void OpenLeague()
 	{
 		if (_club.League.Length == 0) return;
-		// Try exact match on Name or ShortName
-		var comp = _data.Competitions.FirstOrDefault(c =>
-			string.Equals(c.Name, _club.League, StringComparison.OrdinalIgnoreCase) ||
-			string.Equals(c.ShortName, _club.League, StringComparison.OrdinalIgnoreCase));
+		CompRow? comp = _data.Competitions.FirstOrDefault(c => c.Address == _club.LeagueAddress);
 		if (comp != null)
 		{
 			_nav.OpenComp(comp.Address);

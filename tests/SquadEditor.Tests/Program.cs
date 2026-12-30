@@ -926,6 +926,17 @@ Test("le bilan de saison lit les chiffres d'un joueur, écarte les copies de mat
 	Same(new SeasonStats(3, 200, 4, 1, 141, 2), inCup[7001], "sans les matchs joués avec un autre club");
 });
 
+Test("les clubs d'un championnat ne se mélangent pas avec ceux d'un autre pays qui a le même nom", g =>
+{
+	g.Memory.Put(g.Teams["Alpha"] + 0x50, 0x5000UL);
+	g.Memory.Put(g.Teams["Beta"] + 0x50, 0x5000UL);
+	g.Memory.Put(g.Teams["Gamma"] + 0x50, 0x6000UL);
+	g.Data.LoadAsync().GetAwaiter().GetResult();
+	string Names(ulong league) => string.Join(",", g.Data.ClubsIn(new CompRow { Address = league, Name = "Premier League" }).Select(c => c.Name).Order());
+	Same("Alpha,Beta", Names(0x5000), "premier pays");
+	Same("Gamma", Names(0x6000), "deuxième pays");
+});
+
 Console.WriteLine();
 Console.WriteLine(failed == 0 ? $"Tout est bon : {passed} tests réussis." : $"ATTENTION : {failed} test(s) raté(s), {passed} réussi(s).");
 return failed == 0 ? 0 : 1;
