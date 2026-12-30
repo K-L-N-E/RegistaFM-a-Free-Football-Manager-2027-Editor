@@ -385,7 +385,13 @@ public sealed class MyClub : ContentControl
 	private Border Header(ClubRow club, State state, List<PlayerRow> squad)
 	{
 		var soft = new SolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF));
-		TextBlock where = Build.Text(string.Join("  ·  ", new[] { club.League, club.Nation }.Where(s => s.Length > 0)), 13, soft);
+		TextBlock where = Build.Text(club.League.Length > 0 && club.Nation.Length > 0 ? "  ·  " + club.Nation : club.Nation, 13, soft);
+		if (club.League.Length > 0)
+		{
+			System.Windows.Documents.Hyperlink league = ClubPage.LeagueLink(_data, _nav, club);
+			if (where.Inlines.FirstInline is { } nation) where.Inlines.InsertBefore(nation, league);
+			else where.Inlines.Add(league);
+		}
 		where.Margin = new Thickness(0, 4, 0, 0);
 		var open = new Button { Content = Build.T("Kulüp sayfasını aç", "Open the club page"), Style = Build.StyleOf("LinkButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
 		open.Click += (_, _) => _nav.OpenClub(club.Address);

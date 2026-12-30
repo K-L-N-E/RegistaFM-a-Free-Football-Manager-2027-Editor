@@ -90,26 +90,9 @@ public sealed class ClubPage : UserControl, IPage
 		UIElement line2;
 		if (_club.League.Length > 0)
 		{
-			var line1Color = new SolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF)); // same as line1
-			var tb = new TextBlock
-			{
-				FontSize = 14,
-				FontWeight = FontWeights.SemiBold,
-				Foreground = line1Color,
-				Margin = new Thickness(0, 6, 0, 0),
-				Cursor = Cursors.Hand,
-				ToolTip = Build.T("Lig sayfasını açmak için tıkla", "Click to open league page")
-			};
-			var hyperlink = new Hyperlink(new Run(_club.League))
-			{
-				Foreground = line1Color,
-				TextDecorations = null
-			};
-			hyperlink.Click += (_, _) => OpenLeague();
-			tb.Inlines.Add(hyperlink);
-			// Hover effect
-			tb.MouseEnter += (_, _) => hyperlink.TextDecorations = TextDecorations.Underline;
-			tb.MouseLeave += (_, _) => hyperlink.TextDecorations = null;
+			TextBlock tb = Build.Text("", 14, new SolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF)), FontWeights.SemiBold); // same as line1
+			tb.Margin = new Thickness(0, 6, 0, 0);
+			tb.Inlines.Add(LeagueLink(_data, _nav, _club));
 			line2 = tb;
 		}
 		else
@@ -136,18 +119,30 @@ public sealed class ClubPage : UserControl, IPage
 		return Build.Header(Build.Avatar(Icon, _club.Name, 74, round: false), _club.Name, line1, line2, pills, band: ClubBand.Of(_data.Memory, _club.Address));
 	}
 
-	private void OpenLeague()
+	/// <summary>The club's league, opening its page; in the colour of the header's texts.</summary>
+	internal static Hyperlink LeagueLink(GameData data, INavigator nav, ClubRow club)
 	{
-		if (_club.League.Length == 0) return;
-		CompRow? comp = _data.Competitions.FirstOrDefault(c => c.Address == _club.LeagueAddress);
-		if (comp != null)
+		var link = new Hyperlink(new Run(club.League))
 		{
-			_nav.OpenComp(comp.Address);
-		}
-		else
+			Foreground = new SolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF)),
+			TextDecorations = null,
+			Cursor = Cursors.Hand,
+			ToolTip = Build.T("Lig sayfasını açmak için tıkla", "Click to open league page")
+		};
+		link.MouseEnter += (_, _) => link.TextDecorations = TextDecorations.Underline;
+		link.MouseLeave += (_, _) => link.TextDecorations = null;
+		link.Click += (_, _) =>
 		{
-			_nav.SetStatus(Build.F("\"{0}\" ligi turnuvalar arasında bulunamadı.", "League \"{0}\" not found in competitions.", _club.League));
-		}
+			if (data.Competitions.Any(c => c.Address == club.LeagueAddress))
+			{
+				nav.OpenComp(club.LeagueAddress);
+			}
+			else
+			{
+				nav.SetStatus(Build.F("\"{0}\" ligi turnuvalar arasında bulunamadı.", "League \"{0}\" not found in competitions.", club.League));
+			}
+		};
+		return link;
 	}
 
 	private UIElement Squad()

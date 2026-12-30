@@ -81,8 +81,7 @@ public static class Registration
 			}
 		}
 		var kinds = KindsOfCompetitions.GetValue(data.Competitions, _ => ReadKinds(data));
-		var league = kinds.Where(k => club.League.Length > 0 && (k.Comp.Name == club.League || k.Comp.ShortName == club.League))
-			.OrderByDescending(k => k.Comp.Nation == club.Nation).ThenByDescending(k => k.Comp.Reputation).FirstOrDefault();
+		var league = kinds.FirstOrDefault(k => k.Comp.Address == club.LeagueAddress);
 		var lists = new List<(SquadList, HashSet<PlayerRow>)>();
 		if (league.Comp != null)
 		{
