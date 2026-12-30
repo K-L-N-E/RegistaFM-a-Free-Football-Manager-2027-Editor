@@ -1057,6 +1057,38 @@ Test("un motif est trouvé partout où il est, même avec des octets libres ou �
 	Same(4, PatternScanner.Scan(g.Memory, regions, Pattern.Parse("41 ??"), 10).Count, "octet libre à la fin");
 });
 
+Test("les repères du jeu sont retenus, et recherchés à nouveau s'ils ne sont plus bons", g =>
+{
+	const string Club = ".?AVCLUB@db@@", Nation = ".?AVNATION@db@@";
+	string memo = Path.Combine(Directory.CreateTempSubdirectory("squadeditor-reperes").FullName, "classes.txt");
+	g.Memory.TryGetModule("game_plugin.dll", out MemoryRegion module);
+	ulong club = Rtti.FindVtable(g.Memory, module, Club)!.Value, nation = Rtti.FindVtable(g.Memory, module, Nation)!.Value;
+	try
+	{
+		Rtti.MemoFile = memo;
+		Same(club, Rtti.FindVtable(g.Memory, module, Club), "première recherche");
+		Same($"{Club}\t0\t{club - module.Start}", File.ReadAllText(memo).Trim(), "repère retenu");
+		// A second copy further on, that a search never gives: getting it shows that the kept place was used.
+		ulong copy = FakeMemory.ModuleData + 0xF000;
+		byte[] locator = g.Memory.ReadBytes(g.Memory.Read<ulong>(club - 8), 24);
+		BitConverter.GetBytes((uint)(copy - module.Start)).CopyTo(locator, 20);
+		g.Memory.WriteBytes(copy, locator);
+		g.Memory.WriteBytes(copy + 0x20, BitConverter.GetBytes(copy));
+		File.WriteAllText(memo, $"{Club}\t0\t{copy + 0x28 - module.Start}");
+		Same(copy + 0x28, Rtti.FindVtable(g.Memory, module, Club), "repère réutilisé");
+		foreach (string wrong in new[] { $"{nation - module.Start}", "8", "99999999999", "abc", "" })
+		{
+			File.WriteAllText(memo, $"{Club}\t0\t{wrong}");
+			Same(club, Rtti.FindVtable(g.Memory, module, Club), "mauvais repère : " + wrong);
+			Same($"{Club}\t0\t{club - module.Start}", File.ReadAllText(memo).Trim(), "repère corrigé");
+		}
+	}
+	finally
+	{
+		Rtti.MemoFile = null;
+		Directory.Delete(Path.GetDirectoryName(memo)!, true);
+	}
+});
 Test("les images : la liste des dossiers est gardée, et refaite quand un dossier change", _ =>
 {
 	DirectoryInfo temp = Directory.CreateTempSubdirectory("SquadEditorTests");

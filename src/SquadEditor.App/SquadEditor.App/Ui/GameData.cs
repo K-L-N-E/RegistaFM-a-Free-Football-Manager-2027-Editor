@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using SquadEditor.Core;
+using SquadEditor.Core.Editing;
 using SquadEditor.Core.Layout;
 using SquadEditor.Core.Memory;
 
@@ -286,11 +287,14 @@ public sealed class GameData : IDisposable
 
 	public static GameData Open(GameLayout layout)
 	{
+		Rtti.MemoFile = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(ErrorLog.FilePath)!, "game-classes.txt");
 		ProcessMemory memory = ProcessMemory.Attach(layout.ProcessName);
 		return new GameData(memory, new GameSession(memory, layout));
 	}
 
-	public FieldDef Field(EntityDef entity, string name) => entity.Fields.First(f => f.Name == name);
+	private readonly System.Collections.Concurrent.ConcurrentDictionary<EntityDef, Dictionary<string, FieldDef>> _fields = new();
+
+	public FieldDef Field(EntityDef entity, string name) => _fields.GetOrAdd(entity, e => e.Fields.GroupBy(f => f.Name).ToDictionary(g => g.Key, g => g.First()))[name];
 
 	/// <summary>Session used for reads; a page-cached snapshot while lists are being built.</summary>
 	private GameSession _reader = null!;
@@ -299,7 +303,9 @@ public sealed class GameData : IDisposable
 	{
 		try
 		{
-			return (_reader ?? Session).ReadField(entity, Field(def, field));
+			GameSession session = _reader ?? Session;
+			FieldDef f = Field(def, field);
+			return f.Concat.Count > 0 || FieldCodec.CanReach(session.Memory, entity, f.Path) ? session.ReadField(entity, f) : "";
 		}
 		catch (Exception)
 		{
@@ -342,7 +348,7 @@ public sealed class GameData : IDisposable
 			_reader = new GameSession(new PageCacheMemory(Memory), Layout);
 			progress?.Report("clubs");
 			IReadOnlyList<ulong> clubAddresses = Session.GetCollectionItems("Clubs");
-			var clubs = clubAddresses.Select(a =>
+			var clubs = clubAddresses.AsParallel().AsOrdered().Select(a =>
 			{
 				string name = Read(a, ClubDef, "Name");
 				return new ClubRow
@@ -462,11 +468,11 @@ public sealed class GameData : IDisposable
 			{
 				GameDate = today.Value;
 			}
-			foreach (PlayerRow p in playerList)
+			Parallel.ForEach(playerList, p =>
 			{
 				p.Age = AgeOn(p.Born);
 				Medical.ReadStatus(_reader.Memory, p, GameDate);
-			}
+			});
 
 			progress?.Report("staff");
 			var staffAddressesList = new List<ulong>();

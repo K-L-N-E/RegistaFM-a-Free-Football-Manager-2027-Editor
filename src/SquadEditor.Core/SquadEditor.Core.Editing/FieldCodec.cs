@@ -22,6 +22,20 @@ public static class FieldCodec
 		return MemoryAccess.AddOffset(address, path[path.Count - 1]);
 	}
 
+	/// <summary>Whether every pointer on the way to a field is set. An error costs far more than this, and lists meet hundreds of thousands of empty ones.</summary>
+	public static bool CanReach(IMemory memory, ulong entity, IReadOnlyList<long> path)
+	{
+		Span<byte> pointer = stackalloc byte[8];
+		for (int i = 0; i < path.Count - 1; i++)
+		{
+			if (!memory.TryRead(MemoryAccess.AddOffset(entity, path[i]), pointer) || (entity = BinaryPrimitives.ReadUInt64LittleEndian(pointer)) == 0)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
 	public static int SizeOf(FieldType type)
 	{
 		switch (type)

@@ -103,17 +103,22 @@ public sealed class GraphicsIndex
 		{
 			return index;
 		}
-		foreach (string config in configs)
+		// Read several at once, but kept in order: the last pack wins.
+		foreach (var offers in configs.AsParallel().AsOrdered().Select(ReadConfig))
 		{
-			index.ReadConfig(config);
+			foreach (var (key, folder, from, primary) in offers)
+			{
+				index._offers[key] = new Offer(folder, from, primary, index._offers.GetValueOrDefault(key));
+			}
 		}
 		index.ClubLogos = index._offers.Keys.Count(k => k.StartsWith("club:", StringComparison.Ordinal));
 		index.Faces = index._offers.Keys.Count(k => k.StartsWith("person:", StringComparison.Ordinal));
 		return index;
 	}
 
-	private void ReadConfig(string config)
+	private static List<(string Key, string Folder, string From, bool Primary)> ReadConfig(string config)
 	{
+		var offers = new List<(string, string, string, bool)>();
 		string dir = Path.GetDirectoryName(config)!;
 		// The TCM pack keeps the crests of the federations beside the flags, for the same nations, with the config in a subfolder.
 		Match crests = Regex.Match(dir, @"^.*[\\/]Federations(?=[\\/]|$)", RegexOptions.IgnoreCase);
@@ -149,7 +154,7 @@ public sealed class GraphicsIndex
 					key += "/" + type;
 				}
 				// Whether the file is there is only looked at when it is shown: packs have hundreds of thousands of them.
-				_offers[key] = new Offer(crest ? crests.Value : dir, from, primary, _offers.GetValueOrDefault(key));
+				offers.Add((key, crest ? crests.Value : dir, from, primary));
 			}
 		}
 		catch (Exception ex)
@@ -157,6 +162,7 @@ public sealed class GraphicsIndex
 			// A broken config.xml in one pack should not stop the others.
 			ErrorLog.Write(ex);
 		}
+		return offers;
 	}
 
 	public ImageSource? Club(uint id) => Get("club:" + id, 96);
