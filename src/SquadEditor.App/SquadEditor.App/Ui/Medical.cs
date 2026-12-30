@@ -147,9 +147,10 @@ public static class Medical
 		return true;
 	}
 
-	/// <summary>Reads both badges of a list row again.</summary>
+	/// <summary>Reads the badges of a list row again.</summary>
 	public static void ReadStatus(IMemory memory, PlayerRow row, DateTime today) =>
-		row.SetStatus(InjuryStatus(memory, row.Address, today), BanStatus(memory, row.Address));
+		row.SetStatus(InjuryStatus(memory, row.Address, today), BanStatus(memory, row.Address),
+			Unhappiness.Read(memory, row.Address) is { Current: > 0 } ? Build.T("Mutsuz", "Unhappy") : "");
 
 	/// <summary>Short text for lists: "Sakat · 35 gün".</summary>
 	public static string InjuryStatus(IMemory memory, ulong player, DateTime today)

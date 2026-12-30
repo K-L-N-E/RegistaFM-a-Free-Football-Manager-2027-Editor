@@ -54,11 +54,12 @@ public sealed class PlayerRow : System.ComponentModel.INotifyPropertyChanged
 	public string Team { get; set; } = "";
 	public string Injury { get; private set; } = "";
 	public string Ban { get; private set; } = "";
-	public string Status => Injury.Length > 0 && Ban.Length > 0 ? Injury + " + " + Ban : Injury + Ban;
-	public void SetStatus(string injury, string ban)
+	public string Unhappy { get; private set; } = "";
+	public string Status => string.Join(" + ", new[] { Injury, Ban, Unhappy }.Where(s => s.Length > 0));
+	public void SetStatus(string injury, string ban, string unhappy)
 	{
-		if (Injury == injury && Ban == ban) return;
-		(Injury, Ban) = (injury, ban);
+		if (Injury == injury && Ban == ban && Unhappy == unhappy) return;
+		(Injury, Ban, Unhappy) = (injury, ban, unhappy);
 		PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(null));
 	}
 	public string ContractEnd { get; set; } = "";
@@ -329,7 +330,7 @@ public sealed class GameData : IDisposable
 		return string.Join(", ", ratings.Where(r => r.value >= 18 || r.value == best).Select(r => r.code));
 	}
 
-	/// <summary>Reads the injury and ban status again for the players these edits were about, e.g. after an undo.</summary>
+	/// <summary>Reads the badges again for the players these edits were about, e.g. after an undo.</summary>
 	public void RefreshStatus(IEnumerable<SquadEditor.Core.Editing.EditRecord> edits)
 	{
 		var names = edits.Select(e => e.Info.Entity).ToHashSet();

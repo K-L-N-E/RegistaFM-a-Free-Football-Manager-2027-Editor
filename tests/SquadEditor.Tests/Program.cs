@@ -963,8 +963,33 @@ Test("lever les suspensions : elles partent, les autres absences restent, Ctrl+Z
 	Same("3+1 | 3 | suspension", State(), "Ctrl+Z");
 	Same(suspended, row.Status, "tableau après Ctrl+Z");
 	Same(1, told, "le tableau est prévenu");
-	row.SetStatus("blessé", "suspendu");
+	row.SetStatus("blessé", "suspendu", "");
 	Same("blessé + suspendu", row.Status, "les deux à la fois");
+	row.SetStatus("blessé", "", "mécontent");
+	Same("blessé + mécontent", row.Status, "blessé et mécontent");
+});
+Test("l'étiquette mécontent : seulement pour une plainte en cours, elle part et revient avec Ctrl+Z", g =>
+{
+	PlayerRow row = g.Data.Players.First(p => p.Address == g.Players["Ada"]);
+	ulong record = g.Memory.Alloc(0x40), now = g.Memory.Alloc(28), past = g.Memory.Alloc(28);
+	g.Memory.Put(now, (ushort)10, (ushort)2027, (ushort)1, (ushort)1900);
+	g.Memory.Put(past, (ushort)10, (ushort)2026, (ushort)40, (ushort)2026);
+	g.Memory.Put(g.Contract("Ada") + 0x30, record);
+	string Shown()
+	{
+		Medical.ReadStatus(g.Memory, row, g.Data.GameDate);
+		return row.Status;
+	}
+	Same("", Shown(), "aucune plainte");
+	g.Memory.Put(record, 1UL, past);
+	Same("", Shown(), "plainte terminée");
+	g.Memory.Put(record, 2UL, past, now);
+	string unhappy = Shown();
+	Same(Build.T("Mutsuz", "Unhappy"), unhappy, "plainte en cours");
+	Same(1, Unhappiness.Clear(g.Data, row.Address, row.Name), "plainte retirée");
+	Same("", row.Status, "le tableau suit sans relecture");
+	g.Data.RefreshStatus(g.Data.Session.History.UndoLast(g.Memory)!.Entries);
+	Same(unhappy, row.Status, "tableau après Ctrl+Z");
 });
 
 Test("le bilan de saison lit les chiffres d'un joueur, écarte les copies de matchs et fait le classement", g =>

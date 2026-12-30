@@ -1318,6 +1318,7 @@
   "The board cannot sack you.": "Der Vorstand kann Sie nicht entlassen.",
   "✓ You can no longer be sacked. Ctrl+Z undoes it.": "✓ Sie können nicht mehr entlassen werden. Ctrl+Z macht es rückgängig.",
   "✓ You can be sacked again. Ctrl+Z undoes it.": "✓ Sie können wieder entlassen werden. Ctrl+Z macht es rückgängig.",
+  "Unhappy": "Unzufrieden",
   "Unhappiness": "Unzufriedenheit",
   "Could not be read.": "Konnte nicht gelesen werden.",
   "No current complaint.": "Keine aktuelle Beschwerde.",

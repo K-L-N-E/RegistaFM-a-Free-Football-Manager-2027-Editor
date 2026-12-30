@@ -1318,6 +1318,7 @@
   "The board cannot sack you.": "Правление не может вас уволить.",
   "✓ You can no longer be sacked. Ctrl+Z undoes it.": "✓ Вас больше нельзя уволить. Ctrl+Z отменяет.",
   "✓ You can be sacked again. Ctrl+Z undoes it.": "✓ Вас снова можно уволить. Ctrl+Z отменяет.",
+  "Unhappy": "Недоволен",
   "Unhappiness": "Недовольство",
   "Could not be read.": "Не удалось прочитать.",
   "No current complaint.": "Текущих жалоб нет.",

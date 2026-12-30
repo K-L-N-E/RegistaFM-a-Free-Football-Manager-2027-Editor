@@ -1298,6 +1298,7 @@
   "The board cannot sack you.": "Le conseil d'administration ne peut pas te virer.",
   "✓ You can no longer be sacked. Ctrl+Z undoes it.": "✓ Ton poste est protégé : plus de renvoi possible. Ctrl+Z pour annuler.",
   "✓ You can be sacked again. Ctrl+Z undoes it.": "✓ Ton poste n'est plus protégé. Ctrl+Z pour annuler.",
+  "Unhappy": "Mécontent",
   "Unhappiness": "Mécontentement",
   "Could not be read.": "Lecture impossible.",
   "No current complaint.": "Aucune plainte en cours.",

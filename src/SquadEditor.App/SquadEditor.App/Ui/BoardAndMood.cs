@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using SquadEditor.Core.Editing;
 using SquadEditor.Core.Memory;
 
@@ -81,6 +82,10 @@ public static class Unhappiness
 			new PlannedWrite(record, GameWrite.U64((ulong)(reasons.Current + reasons.Past)), GameWrite.U64(0),
 				Build.T("Mutsuzluk", "Unhappiness"), reasons.Current.ToString(), "0")
 		});
+		foreach (PlayerRow row in data.Players.Where(p => p.Address == player))
+		{
+			Medical.ReadStatus(data.Memory, row, data.GameDate);
+		}
 		return reasons.Current;
 	}
 

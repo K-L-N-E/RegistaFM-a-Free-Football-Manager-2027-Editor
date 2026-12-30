@@ -544,6 +544,18 @@
         </Border.Style>
         <TextBlock Text="{Binding Ban}" FontSize="11" FontWeight="SemiBold" Foreground="White"/>
       </Border>
+      <Border Background="#7B4FC9" CornerRadius="4" Padding="6,2" Margin="0,0,5,0" VerticalAlignment="Center">
+        <Border.Style>
+          <Style TargetType="Border">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding Unhappy}" Value="">
+                <Setter Property="Visibility" Value="Collapsed"/>
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Border.Style>
+        <TextBlock Text="{Binding Unhappy}" FontSize="11" FontWeight="SemiBold" Foreground="White"/>
+      </Border>
     </StackPanel>
   </DataTemplate>
   <DataTemplate x:Key="PlayerClubCell">

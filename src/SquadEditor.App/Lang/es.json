@@ -1318,6 +1318,7 @@
   "The board cannot sack you.": "La directiva no puede despedirte.",
   "✓ You can no longer be sacked. Ctrl+Z undoes it.": "✓ Ya no pueden despedirte. Ctrl+Z lo deshace.",
   "✓ You can be sacked again. Ctrl+Z undoes it.": "✓ Pueden volver a despedirte. Ctrl+Z lo deshace.",
+  "Unhappy": "Descontento",
   "Unhappiness": "Descontento",
   "Could not be read.": "No se pudo leer.",
   "No current complaint.": "Sin quejas actuales.",

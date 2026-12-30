@@ -1318,6 +1318,7 @@
   "The board cannot sack you.": "이사회가 당신을 경질할 수 없습니다.",
   "✓ You can no longer be sacked. Ctrl+Z undoes it.": "✓ 이제 경질되지 않습니다. Ctrl+Z로 되돌릴 수 있습니다.",
   "✓ You can be sacked again. Ctrl+Z undoes it.": "✓ 다시 경질될 수 있습니다. Ctrl+Z로 되돌릴 수 있습니다.",
+  "Unhappy": "불만 있음",
   "Unhappiness": "불만",
   "Could not be read.": "읽을 수 없습니다.",
   "No current complaint.": "현재 불만이 없습니다.",

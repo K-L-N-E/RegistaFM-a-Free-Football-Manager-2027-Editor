@@ -1318,6 +1318,7 @@
   "The board cannot sack you.": "役員会はあなたを解任できません。",
   "✓ You can no longer be sacked. Ctrl+Z undoes it.": "✓ 解任されなくなりました。Ctrl+Zで元に戻せます。",
   "✓ You can be sacked again. Ctrl+Z undoes it.": "✓ 再び解任される可能性があります。Ctrl+Zで元に戻せます。",
+  "Unhappy": "不満あり",
   "Unhappiness": "不満",
   "Could not be read.": "読み取れませんでした。",
   "No current complaint.": "現在の不満はありません。",
