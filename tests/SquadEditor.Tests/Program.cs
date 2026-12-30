@@ -795,6 +795,30 @@ Test("la barre d'une compétition prend ses couleurs, ou reste comme avant quand
 	Same(true, ClubBand.OfComp(g.Memory, comp) != null, "Ligue Europa : un fond noir avec une autre couleur est gardé");
 	Same(true, ClubBand.OfComp(g.Memory, 0) == null, "sans compétition");
 });
+Test("la barre d'un pays prend les couleurs de son équipe nationale, ou reste comme avant", g =>
+{
+	ulong nation = g.Memory.Alloc(0x200), team = g.Memory.Alloc(0x100), colours = g.Memory.Alloc(0xB0);
+	Same(true, ClubBand.OfNation(g.Memory, nation) == null, "pays sans équipe");
+	g.Memory.Put(nation + 0x108, team);
+	Same(true, ClubBand.OfNation(g.Memory, nation) == null, "équipe sans couleurs");
+	g.Memory.Put(team + 0xB0, colours);
+	g.Memory.Put(colours + 0xA0, 0xFFFAFAFA, 0u, 0xFF3862E0);
+	Same(true, ClubBand.OfNation(g.Memory, nation) != null, "France : bleu et blanc");
+	Same(true, ClubBand.OfNation(g.Memory, 0) == null, "sans pays");
+});
+Test("un pays montre les années pour la nationalité, et plus la fausse note de formation", g =>
+{
+	ulong nation = g.Nations["Spain"];
+	var fields = g.Data.NationDef!.Fields;
+	Same("", string.Join(" ", fields.Select(f => f.Name).Where(n => n is "Youth Rating" or "Game Importance")), "anciens champs");
+	foreach (byte years in new byte[] { 0, 10, 255 })
+	{
+		g.Memory.Put(nation + 0x1ED, years);
+		Same(years.ToString(), g.Data.Read(nation, g.Data.NationDef!, "Years for Nationality"), "années");
+	}
+	foreach (var (code, _) in Loc.Languages.Where(l => l.Item1 != "en"))
+		Same(true, g.Data.Layout.Text(code, "Years for Nationality") != "Years for Nationality", code);
+});
 Test("la couleur du club pour les onglets et les boutons se lit toujours", _ =>
 {
 	System.Windows.Media.Color C(uint c) => System.Windows.Media.Color.FromRgb((byte)(c >> 16), (byte)(c >> 8), (byte)c);

@@ -67,10 +67,10 @@ public sealed class CommandPaletteWindow : Window
 			else
 			{
 				items.AddRange(actions.Where(a => GameData.Normalize(a.Title + " " + a.Search).Contains(q)).Take(5));
-				foreach (NationRow n in data.Nations.Where(x => x.Search.Contains(q)).OrderByDescending(x => x.YouthRating).Take(3))
+				foreach (NationRow n in data.Nations.Where(x => x.Search.Contains(q)).OrderBy(x => x.WorldRank == 0).ThenBy(x => x.WorldRank).Take(3))
 				{
 					NationRow nation = n;
-					items.Add(new("🌍", n.Name, Build.F("Ülke · Gençlik {0}", "Nation · Youth {0}", n.YouthRating), n.Search, () => nav.OpenNation(nation.Address)));
+					items.Add(new("🌍", n.Name, $"{Build.T("Ülke", "Nation")} · {n.Development}", n.Search, () => nav.OpenNation(nation.Address)));
 				}
 				foreach (CompRow c in data.Competitions.Where(x => x.Search.Contains(q)).OrderByDescending(x => x.Reputation).Take(3))
 				{

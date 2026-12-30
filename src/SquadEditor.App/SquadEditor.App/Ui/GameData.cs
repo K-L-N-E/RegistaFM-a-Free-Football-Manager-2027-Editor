@@ -149,9 +149,8 @@ public sealed class NationRow
 	public uint Uid { get; init; }
 	public string Name { get; init; } = "";
 	public string Code { get; init; } = "";
-	public int YouthRating { get; set; }
 	public string Development { get; set; } = "";
-	public string Importance { get; set; } = "";
+	public int NationalityYears { get; set; }
 	public int EconomicFactor { get; set; }
 	public string Capital { get; set; } = "";
 	public string Continent { get; set; } = "";
@@ -605,23 +604,20 @@ public sealed class GameData : IDisposable
 				try
 				{
 					FieldDef devF = Field(NationDef, "State of Development");
-					FieldDef impF = Field(NationDef, "Game Importance");
 					foreach (ulong a in Session.GetCollectionItems("Nations"))
 					{
 						string name = Read(a, NationDef, "Name");
 						if (name.Length == 0) continue;
 						string code = Read(a, NationDef, "Code");
 						string devK = Read(a, NationDef, "State of Development");
-						string impK = Read(a, NationDef, "Game Importance");
 						var nation = new NationRow
 						{
 							Address = a,
 							Uid = (uint)ReadInt(a, NationDef, "Unique ID"),
 							Name = name,
 							Code = code,
-							YouthRating = ReadInt(a, NationDef, "Youth Rating"),
 							Development = devF.Options.TryGetValue(devK, out string? dv) ? Layout.Text(Loc.Instance.Language, dv) : devK,
-							Importance = impF.Options.TryGetValue(impK, out string? iv) ? Layout.Text(Loc.Instance.Language, iv) : impK,
+							NationalityYears = ReadInt(a, NationDef, "Years for Nationality"),
 							EconomicFactor = ReadInt(a, NationDef, "Economic Factor")
 						};
 						WorldInfo.FillNation(Memory, a, nation);

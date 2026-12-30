@@ -796,13 +796,13 @@ private void ShowWaiting()
 			return;
 		}
 		var hits = new List<SearchHit>();
-		foreach (NationRow n in _data.Nations.Where(n => n.Search.Contains(q)).OrderByDescending(n => n.Search.StartsWith(q)).ThenByDescending(n => n.YouthRating).Take(3))
+		foreach (NationRow n in _data.Nations.Where(n => n.Search.Contains(q)).OrderByDescending(n => n.Search.StartsWith(q)).ThenBy(n => n.WorldRank == 0).ThenBy(n => n.WorldRank).Take(3))
 		{
 			NationRow nation = n;
 			hits.Add(new SearchHit
 			{
 				Title = n.Name,
-				Subtitle = Build.F("Gençlik {0}  ·  {1}", "Youth {0}  ·  {1}", n.YouthRating, n.Development),
+				Subtitle = n.Development,
 				Corner = new CornerRadius(6),
 				Badge = Build.T("Ülke", "Nation"),
 				BadgeBrush = Build.Res("Positive"),

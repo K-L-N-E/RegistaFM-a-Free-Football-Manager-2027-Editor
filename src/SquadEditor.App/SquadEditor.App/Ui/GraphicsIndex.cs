@@ -155,6 +155,8 @@ public sealed class GraphicsIndex
 
 	public ImageSource? Comp(uint id) => Get("comp:" + id, 96);
 
+	public ImageSource? Nation(uint id) => Get("nation:" + id, 96);
+
 	public ImageSource? Person(uint id) => Get("person:" + id, 160);
 
 	/// <summary>The image file of a record: the last full-size one that exists, else the first of the others.</summary>

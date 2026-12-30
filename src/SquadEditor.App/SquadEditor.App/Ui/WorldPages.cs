@@ -10,7 +10,7 @@ using System.Windows.Media;
 
 namespace SquadEditor.App.Ui;
 
-/// <summary>Nation editor page: Youth Rating, State of Development, Game Importance, Economic Factor + quick presets.</summary>
+/// <summary>Nation editor page: State of Development, years for the nationality, Economic Factor + quick preset.</summary>
 public sealed class NationPage : UserControl, IPage
 {
 	private readonly GameData _data;
@@ -40,7 +40,7 @@ public sealed class NationPage : UserControl, IPage
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 340 });
 
 		var left = new StackPanel();
-		left.Children.Add(Build.Card(Build.T("Gelişim ve Altyapı", "Development & Youth"), Build.Rows(_fields.Where(f => f.Def.GroupKey == "Development"))));
+		left.Children.Add(Build.Card(Build.T("Gelişmişlik", "Development"), Build.Rows(_fields.Where(f => f.Def.GroupKey == "Development"))));
 		left.Children.Add(Build.Card(Build.T("Genel Bilgiler", "General Info"), Build.Rows(_fields.Where(f => f.Def.GroupKey == "General"))));
 		left.Children.Add(Build.Card(Build.T("Coğrafya ve federasyon", "Geography & federation"), Build.InfoRows(
 			(Build.T("Kıta", "Continent"), _row.Continent),
@@ -60,22 +60,14 @@ public sealed class NationPage : UserControl, IPage
 			b.Click += (_, _) => { act(); RefreshValues(); RebuildHeader(); };
 			quick.Children.Add(b);
 		}
-		QBtn(Build.T("🌟 Altın Jenerasyon (Gençlik 200)", "🌟 Golden Generation (Youth 200)"), () =>
+		QBtn(Build.T("🌟 Gelişmişlik ve ekonomi en üst düzeyde", "🌟 Max development & economy"), () =>
 		{
-			using (_data.Session.History.BeginBatch($"{_row.Name}: Youth 200"))
+			using (_data.Session.History.BeginBatch($"{_row.Name}: Economy 20"))
 			{
-				_data.Session.WriteField(_row.Address, F("Youth Rating").Def, "200", _row.Name);
 				_data.Session.WriteField(_row.Address, F("State of Development").Def, "1", _row.Name);
-				_data.Session.WriteField(_row.Address, F("Game Importance").Def, "5", _row.Name);
 				_data.Session.WriteField(_row.Address, F("Economic Factor").Def, "20", _row.Name);
 			}
-			_nav.SetStatus(Build.F("✓ {0}: Gençlik Reytingi 200, Gelişmiş, Hayati, Ekonomi 20 yapıldı. Ctrl+Z geri alır.", "✓ {0}: Youth Rating 200, Developed, Crucial, Economy 20. Ctrl+Z undoes it.", _row.Name));
-		});
-		QBtn(Build.T("Gençlik +20", "Youth +20"), () =>
-		{
-			int next = Math.Min(200, F("Youth Rating").Number + 20);
-			_data.Session.WriteField(_row.Address, F("Youth Rating").Def, next.ToString(), _row.Name);
-			_nav.SetStatus(Build.F("✓ {0} Gençlik Reytingi → {1}", "✓ {0} Youth Rating → {1}", _row.Name, next));
+			_nav.SetStatus(Build.F("✓ {0}: Gelişmiş, Ekonomi 20 yapıldı. Ctrl+Z geri alır.", "✓ {0}: Developed, Economy 20. Ctrl+Z undoes it.", _row.Name));
 		});
 		right.Children.Add(Build.Card(Build.T("Hızlı İşlemler", "Quick Actions"), quick));
 
@@ -101,7 +93,7 @@ public sealed class NationPage : UserControl, IPage
 
 	public string Key => "nation:" + _row.Address;
 	public string Title => _row.Name;
-	public ImageSource? Icon => null;
+	public ImageSource? Icon => ImageLookup.Graphics.Nation(_row.Uid);
 
 	public void RefreshValues()
 	{
@@ -118,14 +110,12 @@ public sealed class NationPage : UserControl, IPage
 	private Border BuildHeader()
 	{
 		var line1 = Build.Text(string.Join("  ·  ", new[] { _row.Code, _row.Continent, $"UID {_row.Uid}" }.Where(s => s.Length > 0)), 13, new SolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF)));
-		int yr = F("Youth Rating").Number;
 		var pills = new List<UIElement>
 		{
-			Build.Pill(yr.ToString(), Build.T("Gençlik Reytingi", "Youth Rating"), Colors.Attribute((int)Math.Round(yr / 10.0))),
 			Build.Pill(F("Economic Factor").Number.ToString(), Build.T("Ekonomi", "Economy")),
 			Build.Pill(F("State of Development").Display, Build.T("Gelişmişlik", "Development"))
 		};
-		return Build.Header(Build.Avatar(null, _row.Code.Length > 0 ? _row.Code : _row.Name, 68, round: false), _row.Name, line1, null, pills);
+		return Build.Header(Build.Avatar(Icon, _row.Code.Length > 0 ? _row.Code : _row.Name, 68, round: false), _row.Name, line1, null, pills, band: ClubBand.OfNation(_data.Memory, _row.Address));
 	}
 
 	private void RebuildHeader()
@@ -143,9 +133,8 @@ public sealed class NationPage : UserControl, IPage
 		grid.Columns.Add(Build.TextColumn(Build.T("Ülke", "Nation"), "Name", 220));
 		grid.Columns.Add(Build.TextColumn(Build.T("Kod", "Code"), "Code", 68));
 		grid.Columns.Add(Build.TextColumn(Build.T("Kıta", "Continent"), "Continent", 130));
-		grid.Columns.Add(Build.TextColumn(Build.T("Gençlik (1-200)", "Youth (1-200)"), "YouthRating", 115));
 		grid.Columns.Add(Build.TextColumn(Build.T("Gelişmişlik", "Development"), "Development", 130));
-		grid.Columns.Add(Build.TextColumn(Build.T("Futbolun Önemi", "Importance"), "Importance", 130));
+		grid.Columns.Add(Build.TextColumn(Build.T("Vatandaşlık (yıl)", "Nationality (years)"), "NationalityYears", 150));
 		grid.Columns.Add(Build.TextColumn(Build.T("Ekonomi (1-20)", "Economy (1-20)"), "EconomicFactor", 115));
 		grid.Columns.Add(Build.TextColumn(Build.T("Dünya sıralaması", "World ranking"), "WorldRankText", 115));
 		grid.MouseDoubleClick += (_, _) => { if (grid.SelectedItem is NationRow r) nav.OpenNation(r.Address); };

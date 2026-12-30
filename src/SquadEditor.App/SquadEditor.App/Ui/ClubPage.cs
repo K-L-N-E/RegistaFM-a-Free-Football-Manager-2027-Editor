@@ -2025,7 +2025,7 @@ public sealed class HomePage : UserControl, IPage
 			_host.Content = ClubPage.ClubGrid(_data.Clubs.Where(c => c.SquadSize > 0 && (q.Length == 0 || c.Search.Contains(q))).OrderByDescending(c => c.AverageCA), _nav);
 			break;
 		case "nations":
-			_host.Content = NationPage.Grid(_data.Nations.Where(n => q.Length == 0 || n.Search.Contains(q)).OrderByDescending(n => n.YouthRating), _nav);
+			_host.Content = NationPage.Grid(_data.Nations.Where(n => q.Length == 0 || n.Search.Contains(q)).OrderBy(n => n.WorldRank == 0).ThenBy(n => n.WorldRank), _nav);
 			break;
 		case "comps":
 			_host.Content = CompPage.Grid(_data.Competitions.Where(c => q.Length == 0 || c.Search.Contains(q)).OrderByDescending(c => c.Reputation), _nav);

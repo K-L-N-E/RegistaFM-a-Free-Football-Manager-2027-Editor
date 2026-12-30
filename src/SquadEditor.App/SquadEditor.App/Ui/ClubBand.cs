@@ -9,7 +9,7 @@ using SquadEditor.Core.Memory;
 namespace SquadEditor.App.Ui;
 
 /// <summary>
-/// The page header in the colour of the club or the competition. The club (+0xB0) points to its colours, each stored as B, G, R, 0xFF:
+/// The page header in the colour of the club, the competition or the nation. The club (+0xB0) points to its colours, each stored as B, G, R, 0xFF:
 /// the text colour at +0xA0 and the background colour at +0xA8.
 /// </summary>
 public sealed class ClubBand
@@ -20,6 +20,13 @@ public sealed class ClubBand
 
 	/// <summary>The band of this club, or null (the usual header) when there is no club or no readable colour.</summary>
 	public static ClubBand? Of(IMemory memory, ulong club) => Of(Stored(memory, club));
+
+	/// <summary>The band of this nation, or null (the usual header): its men's team (+0x108) keeps its colours like a club.</summary>
+	public static ClubBand? OfNation(IMemory memory, ulong nation)
+	{
+		Span<byte> team = stackalloc byte[8];
+		return nation != 0 && memory.TryRead(nation + 0x108, team) ? Of(memory, BitConverter.ToUInt64(team)) : null;
+	}
 
 	/// <summary>The band of this competition, or null (the usual header) when the game has no colour for it.</summary>
 	public static ClubBand? OfComp(IMemory memory, ulong comp) => Of(CompColours(memory, comp));
