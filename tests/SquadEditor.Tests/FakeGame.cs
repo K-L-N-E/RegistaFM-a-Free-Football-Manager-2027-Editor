@@ -15,11 +15,11 @@ public sealed class FakeMemory : IMemory
 	{
 		(new MemoryRegion(ModuleStart, 0x10000, false), new byte[0x10000]),
 		(new MemoryRegion(ModuleData, 0x10000, true), new byte[0x10000]),
-		(new MemoryRegion(HeapStart, 0x100000, true), new byte[0x100000])
+		(new MemoryRegion(HeapStart, 0x300000, true), new byte[0x300000])
 	};
 	private static readonly byte[] Guard = Enumerable.Repeat((byte)0xCD, 16).ToArray();
 	private readonly List<ulong> _guards = new();
-	private ulong _heap = HeapStart + 0x1000, _reserved = HeapStart + 0xC0000;
+	private ulong _heap = HeapStart + 0x1000, _reserved = HeapStart + 0x2C0000;
 
 	private Span<byte> At(ulong address, int length)
 	{

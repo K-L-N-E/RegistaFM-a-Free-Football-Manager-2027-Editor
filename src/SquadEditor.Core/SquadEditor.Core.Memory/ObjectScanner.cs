@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -8,7 +9,7 @@ namespace SquadEditor.Core.Memory;
 /// <summary>Finds heap objects by their vtable pointer.</summary>
 public static class ObjectScanner
 {
-	private const int ChunkSize = 16 * 1024 * 1024;
+	private const int ChunkSize = 1024 * 1024;
 
 	public static IReadOnlyList<ulong> FindObjects(IMemory memory, ulong vtable, int maxCount)
 	{
@@ -37,20 +38,28 @@ public static class ObjectScanner
 		object gate = new object();
 		Parallel.ForEach(chunks, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(4, Environment.ProcessorCount) }, chunk =>
 		{
-			byte[] buffer = new byte[chunk.Length];
-			if (!memory.TryRead(chunk.Start, buffer))
-			{
-				return;
-			}
 			var local = new List<(ulong Vtable, ulong Address)>();
-			ReadOnlySpan<ulong> words = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, ulong>(buffer);
-			for (int i = 0; i < words.Length; i++)
+			byte[] rented = ArrayPool<byte>.Shared.Rent(chunk.Length);
+			try
 			{
-				ulong w = words[i];
-				if (w >= min && w <= max && wanted.Contains(w))
+				Span<byte> buffer = rented.AsSpan(0, chunk.Length);
+				if (!memory.TryRead(chunk.Start, buffer))
 				{
-					local.Add((w, chunk.Start + (ulong)i * 8));
+					return;
 				}
+				ReadOnlySpan<ulong> words = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, ulong>(buffer);
+				for (int i = 0; i < words.Length; i++)
+				{
+					ulong w = words[i];
+					if (w >= min && w <= max && wanted.Contains(w))
+					{
+						local.Add((w, chunk.Start + (ulong)i * 8));
+					}
+				}
+			}
+			finally
+			{
+				ArrayPool<byte>.Shared.Return(rented);
 			}
 			if (local.Count > 0)
 			{

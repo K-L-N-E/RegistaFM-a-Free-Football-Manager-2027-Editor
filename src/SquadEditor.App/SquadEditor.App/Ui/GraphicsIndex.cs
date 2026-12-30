@@ -20,7 +20,10 @@ public sealed class GraphicsIndex
 
 	private static readonly string[] Extensions = { ".png", ".jpg", ".jpeg" };
 
-	private readonly Dictionary<string, string> _files = new Dictionary<string, string>(StringComparer.Ordinal);
+	/// <summary>One file a pack offers for a record, and the one offered before it.</summary>
+	private sealed record Offer(string Folder, string From, bool Primary, Offer? Previous);
+
+	private readonly Dictionary<string, Offer> _offers = new Dictionary<string, Offer>(StringComparer.Ordinal);
 
 	private readonly ConcurrentDictionary<string, ImageSource?> _images = new ConcurrentDictionary<string, ImageSource?>();
 
@@ -44,7 +47,47 @@ public sealed class GraphicsIndex
 			.FirstOrDefault(Directory.Exists);
 	}
 
-	public static GraphicsIndex Build(string? root)
+	/// <summary>
+	/// Every config.xml under the packs. Listing them reads the names of all images (half a minute for a million), so the
+	/// folders are kept in <paramref name="memo"/> and searched again only when one changed: Windows dates a folder when
+	/// something is added to it or taken away.
+	/// </summary>
+	public static List<string> Configs(string root, string? memo)
+	{
+		try
+		{
+			if (memo != null && File.Exists(memo) && File.ReadAllLines(memo) is [var known, .. var lines] && known == root)
+			{
+				var folders = lines.Select(l => l.Split('\t', 3)).ToList();
+				if (folders.AsParallel().All(f => Directory.GetLastWriteTimeUtc(f[2]).Ticks == long.Parse(f[0])))
+				{
+					return folders.Where(f => f[1] == "1").Select(f => Path.Combine(f[2], "config.xml")).ToList();
+				}
+			}
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or IndexOutOfRangeException or AggregateException)
+		{
+			// Unreadable list: search again.
+		}
+		var found = Directory.EnumerateDirectories(root, "*", SearchOption.AllDirectories).Prepend(root)
+			.Select(d => (Path: d, Date: Directory.GetLastWriteTimeUtc(d).Ticks, HasConfig: File.Exists(Path.Combine(d, "config.xml")))).ToList();
+		try
+		{
+			// Other disk formats do not date folders, and a link keeps its own date, not its target's.
+			if (memo != null && new DriveInfo(root).DriveFormat == "NTFS" && !found.Any(f => new DirectoryInfo(f.Path).LinkTarget != null))
+			{
+				Directory.CreateDirectory(Path.GetDirectoryName(memo)!);
+				File.WriteAllLines(memo, found.Select(f => $"{f.Date}\t{(f.HasConfig ? 1 : 0)}\t{f.Path}").Prepend(root));
+			}
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+		{
+			// Not kept: the next start searches again.
+		}
+		return found.Where(f => f.HasConfig).Select(f => Path.Combine(f.Path, "config.xml")).ToList();
+	}
+
+	public static GraphicsIndex Build(string? root, string? memo = null)
 	{
 		var index = new GraphicsIndex { Root = root };
 		if (root == null || !Directory.Exists(root))
@@ -54,7 +97,7 @@ public sealed class GraphicsIndex
 		IEnumerable<string> configs;
 		try
 		{
-			configs = Directory.EnumerateFiles(root, "config.xml", SearchOption.AllDirectories).ToList();
+			configs = Configs(root, memo);
 		}
 		catch (Exception)
 		{
@@ -64,16 +107,14 @@ public sealed class GraphicsIndex
 		{
 			index.ReadConfig(config);
 		}
-		index.ClubLogos = index._files.Keys.Count(k => k.StartsWith("club:", StringComparison.Ordinal));
-		index.Faces = index._files.Keys.Count(k => k.StartsWith("person:", StringComparison.Ordinal));
+		index.ClubLogos = index._offers.Keys.Count(k => k.StartsWith("club:", StringComparison.Ordinal));
+		index.Faces = index._offers.Keys.Count(k => k.StartsWith("person:", StringComparison.Ordinal));
 		return index;
 	}
 
 	private void ReadConfig(string config)
 	{
 		string dir = Path.GetDirectoryName(config)!;
-		// One directory listing instead of a disk check per record (packs have tens of thousands of files).
-		var present = new HashSet<string>(Directory.EnumerateFiles(dir).Select(Path.GetFileName)!, StringComparer.OrdinalIgnoreCase);
 		try
 		{
 			using XmlReader reader = XmlReader.Create(config, new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, IgnoreComments = true });
@@ -99,17 +140,8 @@ public sealed class GraphicsIndex
 				// Prefer the full-size logo / portrait over icons and small variants.
 				bool primary = type is "logo" or "portrait" or "flag";
 				string key = $"{kind}:{m.Groups["id"].Value}";
-				if (!primary && _files.ContainsKey(key))
-				{
-					continue;
-				}
-				string? file = from.Contains('/') || from.Contains('\\')
-					? Extensions.Select(e => Path.Combine(dir, from.Replace('/', Path.DirectorySeparatorChar) + e)).FirstOrDefault(File.Exists)
-					: Extensions.Select(e => from + e).Where(present.Contains).Select(name => Path.Combine(dir, name)).FirstOrDefault();
-				if (file != null && (primary || !_files.ContainsKey(key)))
-				{
-					_files[key] = file;
-				}
+				// Whether the file is there is only looked at when it is shown: packs have hundreds of thousands of them.
+				_offers[key] = new Offer(dir, from, primary, _offers.GetValueOrDefault(key));
 			}
 		}
 		catch (Exception ex)
@@ -123,14 +155,34 @@ public sealed class GraphicsIndex
 
 	public ImageSource? Person(uint id) => Get("person:" + id, 160);
 
+	/// <summary>The image file of a record: the last full-size one that exists, else the first of the others.</summary>
+	public string? FileOf(string key)
+	{
+		string? other = null;
+		for (Offer? o = _offers.GetValueOrDefault(key); o != null; o = o.Previous)
+		{
+			string? file = Extensions.Select(e => Path.Combine(o.Folder, o.From.Replace('/', Path.DirectorySeparatorChar) + e)).FirstOrDefault(File.Exists);
+			if (file != null && o.Primary)
+			{
+				return file;
+			}
+			other = file ?? other;
+		}
+		return other;
+	}
+
 	private ImageSource? Get(string key, int size)
 	{
-		if (!_files.TryGetValue(key, out string? file))
+		if (!_offers.ContainsKey(key))
 		{
 			return null;
 		}
 		return _images.GetOrAdd(key, _ =>
 		{
+			if (FileOf(key) is not { } file)
+			{
+				return null;
+			}
 			try
 			{
 				var image = new BitmapImage();

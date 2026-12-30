@@ -56,13 +56,13 @@ public static class PatternScanner
 	private static void FindInBuffer(ReadOnlySpan<byte> data, Pattern pattern, int lastStart, ulong baseAddress, List<ulong> results, int maxResults)
 	{
 		int anchorIndex = pattern.AnchorIndex;
-		byte anchorByte = pattern.AnchorByte;
+		ReadOnlySpan<byte> anchor = pattern.Anchor;
 		int num = 0;
 		while (num <= lastStart)
 		{
 			int num2 = num + anchorIndex;
-			int length = lastStart + anchorIndex - num2 + 1;
-			int num3 = data.Slice(num2, length).IndexOf(anchorByte);
+			int length = lastStart + anchorIndex - num2 + anchor.Length;
+			int num3 = data.Slice(num2, length).IndexOf(anchor);
 			if (num3 < 0)
 			{
 				break;

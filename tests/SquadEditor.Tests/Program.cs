@@ -937,6 +937,51 @@ Test("les clubs d'un championnat ne se mélangent pas avec ceux d'un autre pays 
 	Same("Gamma", Names(0x6000), "deuxième pays");
 });
 
+Test("un motif est trouvé partout où il est, même avec des octets libres ou à cheval sur deux morceaux", g =>
+{
+	const int Chunk = 1048576;
+	ulong start = g.Memory.Alloc(Chunk * 2);
+	var regions = new[] { new MemoryRegion(start, Chunk * 2, IsWritable: true) };
+	byte[] wanted = [0, 0, 0x41, 0x99, 0x42, 0x43, 0];
+	foreach (ulong at in new ulong[] { 0, 9, Chunk - 3, Chunk * 2 - 7 })
+	{
+		g.Memory.Put(start + at, wanted);
+	}
+	g.Memory.Put(start + 500, [0, 0, 0x40, 0x99, 0x42, 0x43, 0]);
+	List<ulong> found = PatternScanner.Scan(g.Memory, regions, Pattern.Parse("00 00 41 ?? 42 43 00"), 10);
+	Same($"0,9,{Chunk - 3},{Chunk * 2 - 7}", string.Join(",", found.Select(a => a - start)), "endroits trouvés");
+	Same(4, PatternScanner.Scan(g.Memory, regions, Pattern.Parse("41 ??"), 10).Count, "octet libre à la fin");
+});
+
+Test("les images : la liste des dossiers est gardée, et refaite quand un dossier change", _ =>
+{
+	DirectoryInfo temp = Directory.CreateTempSubdirectory("SquadEditorTests");
+	try
+	{
+		string root = Path.Combine(temp.FullName, "graphics"), memo = Path.Combine(temp.FullName, "dossiers.txt");
+		void Pack(string name, string xml, params string[] files)
+		{
+			Directory.CreateDirectory(Path.Combine(root, name));
+			File.WriteAllText(Path.Combine(root, name, "config.xml"), $"<record><list>{xml}</list></record>");
+			foreach (string file in files) File.WriteAllText(Path.Combine(root, name, file), "");
+		}
+		string Line(string from, string type) => $"<record from=\"{from}\" to=\"graphics/pictures/club/5/{type}\"/>";
+		Pack("a", Line("grand", "logo") + Line("petit", "icon"), "grand.png", "petit.png");
+		string? Logo() => Path.GetFileName(GraphicsIndex.Build(root, memo).FileOf("club:5"));
+		Same("grand.png", Logo(), "le grand logo passe avant l'icône");
+		Same(true, File.Exists(memo), "liste gardée");
+		Same("grand.png", Logo(), "avec la liste gardée");
+		Pack("b", Line("absent", "logo") + Line("nouveau", "logo") + Line("absent2", "logo"), "nouveau.jpg");
+		Same("nouveau.jpg", Logo(), "nouveau pack vu, images absentes ignorées");
+		File.WriteAllText(memo, root + "\nabîmé");
+		Same("nouveau.jpg", Logo(), "liste abîmée refaite");
+	}
+	finally
+	{
+		temp.Delete(recursive: true);
+	}
+});
+
 Console.WriteLine();
 Console.WriteLine(failed == 0 ? $"Tout est bon : {passed} tests réussis." : $"ATTENTION : {failed} test(s) raté(s), {passed} réussi(s).");
 return failed == 0 ? 0 : 1;

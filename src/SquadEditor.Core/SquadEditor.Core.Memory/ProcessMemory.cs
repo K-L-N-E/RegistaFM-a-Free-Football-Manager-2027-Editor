@@ -16,6 +16,9 @@ public sealed class ProcessMemory : IMemory, IDisposable
 
 	private readonly SafeProcessHandle _handle;
 
+	/// <summary>Modules already found: listing them takes Windows a third of a second, and a loaded one does not move.</summary>
+	private readonly Dictionary<string, MemoryRegion> _modules = new(StringComparer.OrdinalIgnoreCase);
+
 	public int ProcessId => _process.Id;
 
 	public string ProcessName => _process.ProcessName;
@@ -155,18 +158,26 @@ public sealed class ProcessMemory : IMemory, IDisposable
 
 	public bool TryGetModule(string name, out MemoryRegion module)
 	{
-		_process.Refresh();
-		foreach (ProcessModule module2 in _process.Modules)
+		lock (_modules)
 		{
-			if (string.Equals(module2.ModuleName, name, StringComparison.OrdinalIgnoreCase))
+			if (_modules.TryGetValue(name, out module))
 			{
-				module = new MemoryRegion((ulong)module2.BaseAddress, (ulong)module2.ModuleMemorySize, IsWritable: false);
 				return true;
 			}
+			_process.Refresh();
+			foreach (ProcessModule module2 in _process.Modules)
+			{
+				if (string.Equals(module2.ModuleName, name, StringComparison.OrdinalIgnoreCase))
+				{
+					module = new MemoryRegion((ulong)module2.BaseAddress, (ulong)module2.ModuleMemorySize, IsWritable: false);
+					_modules[name] = module;
+					return true;
+				}
+			}
+			return false;
 		}
-		module = default;
-		return false;
 	}
+
 
 	/// <summary>File version of a loaded module ("27.2.1"); null when it cannot be read.</summary>
 	public string? ModuleVersion(string name)

@@ -13,16 +13,32 @@ public sealed class Pattern
 
 	public int Length => _bytes.Length;
 
+	/// <summary>Where the run of fixed bytes to search for starts: the one with the most non-zero bytes, the rarest in memory.</summary>
 	internal int AnchorIndex { get; }
 
-	internal byte AnchorByte => _bytes[AnchorIndex];
+	private readonly int _anchorLength;
+
+	internal ReadOnlySpan<byte> Anchor => _bytes.AsSpan(AnchorIndex, _anchorLength);
 
 	private Pattern(byte[] bytes, bool[] mask, string text)
 	{
 		_bytes = bytes;
 		_mask = mask;
 		Text = text;
-		AnchorIndex = Array.IndexOf(mask, value: true);
+		int best = -1;
+		for (int start = 0; start < bytes.Length; start++)
+		{
+			int end = start, score = 0;
+			for (; end < bytes.Length && mask[end]; end++)
+			{
+				score += bytes[end] != 0 ? 1 : 0;
+			}
+			if (end > start && score > best)
+			{
+				(best, AnchorIndex, _anchorLength) = (score, start, end - start);
+			}
+			start = end;
+		}
 	}
 
 	public static Pattern Parse(string text)

@@ -1035,7 +1035,7 @@ private void ShowWaiting()
 	private async Task ReloadGraphicsAsync()
 	{
 		string? root = AppSettings.Current.GraphicsFolder is { Length: > 0 } custom && Directory.Exists(custom) ? custom : GraphicsIndex.FindDefaultRoot();
-		ImageLookup.Graphics = await Task.Run(() => GraphicsIndex.Build(root));
+		ImageLookup.Graphics = await Task.Run(() => GraphicsIndex.Build(root, System.IO.Path.Combine(System.IO.Path.GetDirectoryName(ErrorLog.FilePath)!, "graphics-folders.txt")));
 	}
 
 	private async void Settings_Click(object sender, RoutedEventArgs e)

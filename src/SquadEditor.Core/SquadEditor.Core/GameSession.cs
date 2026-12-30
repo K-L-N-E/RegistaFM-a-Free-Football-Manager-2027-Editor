@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.ExceptionServices;
+using System.Threading.Tasks;
 using SquadEditor.Core.Editing;
 using SquadEditor.Core.Layout;
 using SquadEditor.Core.Memory;
@@ -67,7 +69,6 @@ public sealed class GameSession
 	public IReadOnlyList<ulong> GetCollectionItems(string collectionName)
 	{
 		CollectionDef collection = Layout.GetCollection(collectionName);
-		ulong num = ResolveAnchor(collection.Anchor);
 		if (collection.Scan)
 		{
 			if (!_scanCache.TryGetValue(collectionName, out var cached))
@@ -81,6 +82,7 @@ public sealed class GameSession
 			}
 			return cached;
 		}
+		ulong num = ResolveAnchor(collection.Anchor);
 		int num2 = Memory.Read<int>(MemoryAccess.AddOffset(num, collection.CountOffset));
 		if (num2 < 0 || num2 > collection.MaxCount)
 		{
@@ -127,6 +129,22 @@ public sealed class GameSession
 	/// <summary>Fills every scan collection with a single pass over memory.</summary>
 	private void ScanAll()
 	{
+		// The searches read the whole module, a second or so each: all at once, one per core.
+		var missing = Layout.Collections.Where((CollectionDef c) => c.Scan).Select((CollectionDef c) => c.Anchor).Distinct()
+			.Where((string a) => !_pinned.ContainsKey(a) && !_signatureMatches.ContainsKey(a)).ToList();
+		var matches = new ulong[missing.Count];
+		try
+		{
+			Parallel.For(0, missing.Count, i => matches[i] = FindSignature(Layout.GetAnchor(missing[i])));
+		}
+		catch (AggregateException ex)
+		{
+			ExceptionDispatchInfo.Throw(ex.InnerExceptions[0]);
+		}
+		for (int i = 0; i < missing.Count; i++)
+		{
+			_signatureMatches[missing[i]] = matches[i];
+		}
 		var vtables = Layout.Collections.Where((CollectionDef c) => c.Scan).ToDictionary((CollectionDef c) => c.Name, (CollectionDef c) => ResolveAnchor(c.Anchor));
 		Dictionary<ulong, IReadOnlyList<ulong>> found = ObjectScanner.FindObjects(Memory, vtables.Values.Distinct().ToList());
 		foreach (var (name, vtable) in vtables)
