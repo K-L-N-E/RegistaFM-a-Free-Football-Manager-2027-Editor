@@ -116,7 +116,7 @@ public sealed class ClubPage : UserControl, IPage
 			pills.Add(Build.Pill(Money.Format(budget.Number, false), Build.T("Transfer bütçesi", "Transfer budget")));
 		}
 		ClubBand.Tint(this, _data.Memory, _club.Address);
-		return Build.Header(Build.Avatar(Icon, _club.Name, 74, round: false), _club.Name, line1, line2, pills, band: ClubBand.Of(_data.Memory, _club.Address));
+		return Build.Header(Build.Avatar(Icon, _club.Name, 74, round: false), _club.Name, line1, line2, pills, band: ClubBand.Of(_data.Memory, _club.Address), kits: ImageLookup.Graphics.Kits(_club.Uid));
 	}
 
 	/// <summary>A club's or a player's league, opening its page; in the colour of the header's texts.</summary>

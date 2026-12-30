@@ -365,7 +365,7 @@ public static class Build
 	}
 
 	/// <summary>The coloured band at the top of a page.</summary>
-	public static Border Header(FrameworkElement avatar, string title, UIElement subtitle, UIElement? subtitle2, IEnumerable<UIElement> pills, UIElement? avatarLeft = null, UIElement? avatarRight = null, ClubBand? band = null)
+	public static Border Header(FrameworkElement avatar, string title, UIElement subtitle, UIElement? subtitle2, IEnumerable<UIElement> pills, UIElement? avatarLeft = null, UIElement? avatarRight = null, ClubBand? band = null, IReadOnlyList<ImageSource>? kits = null)
 	{
 		var grid = new Grid { Margin = new Thickness(20, 12, 20, 12) };
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -416,6 +416,22 @@ public static class Build
 		Grid.SetColumn(pillPanel, avatarRight != null ? 4 : 3);
 		grid.Children.Add(pillPanel);
 		var header = new Border { Background = Res("HeaderBrush"), Child = grid };
+		if (kits is { Count: > 0 })
+		{
+			var shirts = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(24, 0, 0, 0) };
+			foreach (ImageSource kit in kits)
+			{
+				shirts.Children.Add(new Image { Source = kit, Height = 72, Margin = new Thickness(0, 0, 8, 0) });
+			}
+			Grid.SetColumn(shirts, Grid.GetColumn(texts) + 1);
+			grid.Children.Add(shirts);
+			// Only with room between the texts and the figures. Hidden, not collapsed, to keep its width known.
+			header.SizeChanged += (_, _) =>
+			{
+				double room = pillPanel.TranslatePoint(new Point(0, 0), header).X - texts.TranslatePoint(new Point(texts.ActualWidth, 0), header).X;
+				shirts.Visibility = shirts.Children.OfType<Image>().Sum(i => i.ActualWidth + 8) + 24 <= room ? Visibility.Visible : Visibility.Hidden;
+			};
+		}
 		band?.Paint(header, texts, pillPanel, avatarLeft);
 		return header;
 	}

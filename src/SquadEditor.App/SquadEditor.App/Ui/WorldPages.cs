@@ -115,7 +115,7 @@ public sealed class NationPage : UserControl, IPage
 			Build.Pill(F("Economic Factor").Number.ToString(), Build.T("Ekonomi", "Economy")),
 			Build.Pill(F("State of Development").Display, Build.T("Gelişmişlik", "Development"))
 		};
-		return Build.Header(Build.Avatar(Icon, _row.Code.Length > 0 ? _row.Code : _row.Name, 68, round: false), _row.Name, line1, null, pills, band: ClubBand.OfNation(_data.Memory, _row.Address));
+		return Build.Header(Build.Avatar(Icon, _row.Code.Length > 0 ? _row.Code : _row.Name, 68, round: false), _row.Name, line1, null, pills, band: ClubBand.OfNation(_data.Memory, _row.Address), kits: ImageLookup.Graphics.Kits(_row.Uid));
 	}
 
 	private void RebuildHeader()

@@ -16,7 +16,7 @@ namespace SquadEditor.App.Ui;
 /// </summary>
 public sealed class GraphicsIndex
 {
-	private static readonly Regex Target = new Regex(@"graphics/pictures/(?<kind>[a-z_]+)/(?:r-)?(?<id>\d+)/(?<type>[a-z_ ]+)$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+	private static readonly Regex Target = new Regex(@"graphics/pictures/(?<kind>[a-z_]+)/(?:r-)?(?<id>\d+)/(?<type>[a-z_ ]+|kits/(?:home|away|third))$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
 	private static readonly string[] Extensions = { ".png", ".jpg", ".jpeg" };
 
@@ -143,6 +143,11 @@ public sealed class GraphicsIndex
 				bool primary = type is "logo" or "portrait" or "flag";
 				bool crest = kind == "nation" && crests.Success;
 				string key = $"{(crest ? "crest" : kind)}:{m.Groups["id"].Value}";
+				if (type.StartsWith("kits/", StringComparison.Ordinal))
+				{
+					// Each shirt is a record of its own: "team:1870/kits/home".
+					key += "/" + type;
+				}
 				// Whether the file is there is only looked at when it is shown: packs have hundreds of thousands of them.
 				_offers[key] = new Offer(crest ? crests.Value : dir, from, primary, _offers.GetValueOrDefault(key));
 			}
@@ -183,6 +188,9 @@ public sealed class GraphicsIndex
 		trimmed.Freeze();
 		return trimmed;
 	}
+
+	/// <summary>The home, away and third shirts of a club or a nation, those the packs have.</summary>
+	public List<ImageSource> Kits(uint id) => new[] { "home", "away", "third" }.Select(k => Get($"team:{id}/kits/{k}", 160)).OfType<ImageSource>().ToList();
 
 	public ImageSource? Person(uint id) => Get("person:" + id, 160);
 

@@ -824,6 +824,32 @@ Test("un pays montre les années pour la nationalité, et plus la fausse note de
 	foreach (var (code, _) in Loc.Languages.Where(l => l.Item1 != "en"))
 		Same(true, g.Data.Layout.Text(code, "Years for Nationality") != "Years for Nationality", code);
 });
+Test("les maillots d'un club sont trouvés, sans se mélanger avec son logo", _ =>
+{
+	string root = Directory.CreateTempSubdirectory("squadeditor-maillots").FullName;
+	try
+	{
+		File.WriteAllText(Path.Combine(root, "config.xml"), """
+			<record><list id="maps"><record from="logo" to="graphics/pictures/club/5/logo"/><record from="5_third" to="graphics/pictures/team/5/kits/third"/>
+			<record from="5_home" to="graphics/pictures/team/5/kits/home"/><record from="5_3d" to="graphics/pictures/team/5/kit_textures/home"/></list></record>
+			""");
+		foreach (var (name, width) in new[] { ("logo", 1), ("5_home", 160), ("5_third", 80), ("5_3d", 40) })
+		{
+			var png = new System.Windows.Media.Imaging.PngBitmapEncoder();
+			png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(System.Windows.Media.Imaging.BitmapSource.Create(width, 160, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null, new byte[width * 640], width * 4)));
+			using var file = File.Create(Path.Combine(root, name + ".png"));
+			png.Save(file);
+		}
+		GraphicsIndex index = GraphicsIndex.Build(root);
+		Same("160 80", string.Join(" ", index.Kits(5).Select(k => ((System.Windows.Media.Imaging.BitmapSource)k).PixelWidth)), "domicile puis troisième");
+		Same(0, index.Kits(6).Count, "club sans maillot");
+		Same("logo.png", Path.GetFileName(index.FileOf("club:5")), "logo");
+	}
+	finally
+	{
+		Directory.Delete(root, true);
+	}
+});
 Test("le blason d'un pays est trouvé à part de son drapeau", _ =>
 {
 	string root = Directory.CreateTempSubdirectory("squadeditor-blasons").FullName;

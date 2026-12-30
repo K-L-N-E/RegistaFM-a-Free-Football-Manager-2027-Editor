@@ -416,7 +416,7 @@ public sealed class MyClub : ContentControl
 			pills.Add(Build.Pill(ca.ToString("0"), Build.T("Ortalama CA", "Average CA"), Colors.Attribute((int)Math.Round(ca / 10.0))));
 			pills.Add(Build.Pill(squad.Where(p => p.Age > 0).Select(p => p.Age).DefaultIfEmpty().Average().ToString("0.0", SquadEditor.Core.CoreText.Culture), Build.T("Ortalama yaş", "Average age")));
 		}
-		Border header = Build.Header(Build.Avatar(ImageLookup.Graphics.Club(club.Uid), club.Name, 74, round: false), club.Name, where, open, pills, band: ClubBand.Of(_data.Memory, club.Address));
+		Border header = Build.Header(Build.Avatar(ImageLookup.Graphics.Club(club.Uid), club.Name, 74, round: false), club.Name, where, open, pills, band: ClubBand.Of(_data.Memory, club.Address), kits: ImageLookup.Graphics.Kits(club.Uid));
 		header.CornerRadius = new CornerRadius(6);
 		return header;
 	}
