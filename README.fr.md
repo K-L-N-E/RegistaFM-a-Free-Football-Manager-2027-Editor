@@ -14,12 +14,14 @@
 - Ta tactique, tes finances, tes transferts à venir, tes promesses, les blessures, les suspensions et les contrats qui se terminent sur une seule page, avec des boutons pour agir.
 - Soigner un joueur, lever une suspension, prolonger un contrat, prolonger une promesse ou la marquer comme tenue.
 - Inscrire des joueurs en championnat et en Europe, n'importe quel jour.
+- Bilan de la saison : classement, résultats, meilleurs joueurs, trophées gagnés, et les chiffres de chaque joueur dans chaque compétition jouée.
 
 **Joueurs**
 - Attributs (même cachés), CA / PA, postes, traits, condition, moral, valeur et réputation.
 - Des modèles tout prêts, pour un joueur ou toute une sélection.
 - Figer un joueur pour que le jeu ne puisse plus baisser ses attributs.
 - Exporter le profil d'un joueur et l'importer sur un autre.
+- Joueurs similaires : jusqu'à 20 joueurs d'autres clubs pour le même rôle, avec un prix et un âge maximum.
 
 **Transferts et contrats**
 - Transférer, prêter ou libérer un joueur, et signer un joueur libre.
@@ -30,6 +32,7 @@
 **Staff, clubs et compétitions**
 - Attributs, postes et contrats du staff, avec les attributs importants pour chaque poste mis en évidence.
 - Budgets, installations, stade, réputation et relations des clubs.
+- Blessures et suspensions en étiquettes de couleur dans l'effectif, et un bouton qui lève toutes les suspensions d'un effectif.
 - Primes de championnat et règles de remplacement.
 
 **S'y retrouver**
@@ -41,6 +44,12 @@
 ![Le haut de sept pages de clubs, chacune aux couleurs de son club](docs/images/club-colours-fr.png)
 
 ![La page du contrat d'un joueur, avec ses primes et ses clauses](docs/images/contract-fr.png)
+
+![Le bilan de la saison : classement, meilleurs joueurs, trophées gagnés et chiffres par compétition](docs/images/season-review-fr.png)
+
+![Un effectif avec ses joueurs blessés et suspendus](docs/images/squad-fr.png)
+
+![Les joueurs similaires pour le même rôle](docs/images/similar-fr.png)
 
 ## Fait pour protéger ta partie
 

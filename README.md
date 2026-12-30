@@ -14,12 +14,14 @@
 - Your tactic, finances, pending transfers, promises, injuries, bans and ending contracts on one page, with buttons to act on them.
 - Heal players, lift bans, extend contracts, extend a promise or mark it as kept.
 - Register players for the league and Europe on any day.
+- Season review: league position, results, best players, trophies won, and each player's figures in every competition played.
 
 **Players**
 - Attributes (hidden ones too), CA / PA, positions, traits, condition, morale, value and reputation.
 - Ready-made presets, on one player or a whole selection.
 - Freeze a player so that the game cannot lower the attributes.
 - Export a player's profile and import it on another one.
+- Similar players: up to 20 players of other clubs for the same role, within a maximum price and age.
 
 **Transfers and contracts**
 - Move, loan out or release players, and sign free agents.
@@ -30,6 +32,7 @@
 **Staff, clubs and competitions**
 - Staff attributes, jobs and contracts, with the attributes that matter for each job highlighted.
 - Club budgets, facilities, stadium, reputation and relationships.
+- Injuries and bans as coloured labels in the squad list, and a button that lifts all the bans of a squad.
 - League prize money and substitution rules.
 
 **Finding your way**
@@ -41,6 +44,12 @@
 ![The top of seven club pages, each in its club's colours](docs/images/club-colours-en.png)
 
 ![A player's contract page, with bonuses and clauses](docs/images/contract-en.png)
+
+![The season review: league position, best players, trophies won and figures per competition](docs/images/season-review-en.png)
+
+![A squad with its injured and banned players](docs/images/squad-en.png)
+
+![Similar players for the same role](docs/images/similar-en.png)
 
 ## Made to protect your save
 
