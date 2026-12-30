@@ -782,6 +782,19 @@ Test("la couleur du club pour la barre du haut", g =>
 	Same("#FFB0B0B0", Second(0xFF17285C, 0xFFB0B0B0), "barre déjà à la couleur du texte : elle finit sur le fond");
 	Same("aucune", ClubBand.Second(g.Memory, 0)?.ToString() ?? "aucune", "sans club, pas de deuxième couleur");
 });
+Test("la barre d'une compétition prend ses couleurs, ou reste comme avant quand le jeu n'en a pas", g =>
+{
+	ulong comp = g.Memory.Alloc(0x200);
+	Same(true, ClubBand.OfComp(g.Memory, comp) == null, "rien de lisible");
+	g.Memory.Put(comp + 0x130, 0xFF000000, 0xFF000000);
+	Same(true, ClubBand.OfComp(g.Memory, comp) == null, "tout en noir : pas de couleur choisie");
+	g.Memory.Put(comp + 0x130, 0xFFF8F8F8, 0xFF300038);
+	Same("(#FFF8F8F8, #FF300038)", ClubBand.CompColours(g.Memory, comp).ToString(), "Premier League : blanc sur violet");
+	Same(true, ClubBand.OfComp(g.Memory, comp) != null, "barre colorée");
+	g.Memory.Put(comp + 0x130, 0xFFF86800, 0xFF000000);
+	Same(true, ClubBand.OfComp(g.Memory, comp) != null, "Ligue Europa : un fond noir avec une autre couleur est gardé");
+	Same(true, ClubBand.OfComp(g.Memory, 0) == null, "sans compétition");
+});
 Test("la couleur du club pour les onglets et les boutons se lit toujours", _ =>
 {
 	System.Windows.Media.Color C(uint c) => System.Windows.Media.Color.FromRgb((byte)(c >> 16), (byte)(c >> 8), (byte)c);

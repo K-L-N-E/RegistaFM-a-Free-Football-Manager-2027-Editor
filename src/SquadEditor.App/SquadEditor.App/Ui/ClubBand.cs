@@ -9,7 +9,7 @@ using SquadEditor.Core.Memory;
 namespace SquadEditor.App.Ui;
 
 /// <summary>
-/// The page header in the club's colour. The club (+0xB0) points to its colours, each stored as B, G, R, 0xFF:
+/// The page header in the colour of the club or the competition. The club (+0xB0) points to its colours, each stored as B, G, R, 0xFF:
 /// the text colour at +0xA0 and the background colour at +0xA8.
 /// </summary>
 public sealed class ClubBand
@@ -19,12 +19,19 @@ public sealed class ClubBand
 	private ClubBand(Color main, Color second) => (_main, _second) = (main, second);
 
 	/// <summary>The band of this club, or null (the usual header) when there is no club or no readable colour.</summary>
-	public static ClubBand? Of(IMemory memory, ulong club) =>
-		Read(memory, club) is { } main ? new ClubBand(main, Second(memory, club) ?? main) : null;
+	public static ClubBand? Of(IMemory memory, ulong club) => Of(Stored(memory, club));
+
+	/// <summary>The band of this competition, or null (the usual header) when the game has no colour for it.</summary>
+	public static ClubBand? OfComp(IMemory memory, ulong comp) => Of(CompColours(memory, comp));
+
+	private static ClubBand? Of((Color Text, Color Background)? stored) =>
+		Main(stored) is { } main ? new ClubBand(main, Second(stored) ?? main) : null;
 
 	/// <summary>The club's other colour, as it is: its text colour, or its background when the band already took the text's.</summary>
-	public static Color? Second(IMemory memory, ulong club) =>
-		Stored(memory, club) is var (text, background) ? IsGrey(background) && !IsWhite(background) && Theme.Luminance(background) >= 0.2 ? background : text : null;
+	public static Color? Second(IMemory memory, ulong club) => Second(Stored(memory, club));
+
+	private static Color? Second((Color Text, Color Background)? stored) =>
+		stored is var (text, background) ? IsGrey(background) && !IsWhite(background) && Theme.Luminance(background) >= 0.2 ? background : text : null;
 
 	public void Paint(Border header, FrameworkElement texts, StackPanel pills, UIElement? arrows)
 	{
@@ -79,9 +86,11 @@ public sealed class ClubBand
 	}
 
 	/// <summary>The club's main colour: white as it is, any other dark enough for the white text on it.</summary>
-	public static Color? Read(IMemory memory, ulong club)
+	public static Color? Read(IMemory memory, ulong club) => Main(Stored(memory, club));
+
+	private static Color? Main((Color Text, Color Background)? stored)
 	{
-		if (Stored(memory, club) is not var (text, c))
+		if (stored is not var (text, c))
 		{
 			return null;
 		}
@@ -155,6 +164,17 @@ public sealed class ClubBand
 			return null;
 		}
 		return (Color.FromRgb(b[2], b[1], b[0]), Color.FromRgb(b[10], b[9], b[8]));
+	}
+
+	/// <summary>A competition keeps its colours in itself: the text's at +0x130, the background's at +0x134. Both black: none was chosen.</summary>
+	public static (Color Text, Color Background)? CompColours(IMemory memory, ulong comp)
+	{
+		Span<byte> b = stackalloc byte[8];
+		if (comp == 0 || !memory.TryRead(comp + 0x130, b) || b[3] != 0xFF || b[7] != 0xFF || (b[0] | b[1] | b[2] | b[4] | b[5] | b[6]) == 0)
+		{
+			return null;
+		}
+		return (Color.FromRgb(b[2], b[1], b[0]), Color.FromRgb(b[6], b[5], b[4]));
 	}
 
 	private static Color Darker(Color c, double by) => Color.FromRgb((byte)(c.R * by), (byte)(c.G * by), (byte)(c.B * by));

@@ -306,7 +306,7 @@ public sealed class CompPage : UserControl, IPage
 
 	public string Key => "comp:" + _row.Address;
 	public string Title => _row.ShortName.Length > 0 ? _row.ShortName : _row.Name;
-	public ImageSource? Icon => null;
+	public ImageSource? Icon => ImageLookup.Graphics.Comp(_row.Uid);
 
 	public void RefreshValues()
 	{
@@ -571,7 +571,7 @@ public sealed class CompPage : UserControl, IPage
 			Build.Pill(rep.ToString(), Build.T("İtibar (1-200)", "Rep (1-200)"), Colors.Attribute((int)Math.Round(rep / 10.0))),
 			Build.Pill(F("Reputation (10000)").Number.ToString("N0"), Build.T("İtibar (10000)", "Rep (10000)"))
 		};
-		return Build.Header(Build.Avatar(null, _row.Code.Length > 0 ? _row.Code : _row.Name, 68, round: false), _row.Name, line1, null, pills);
+		return Build.Header(Build.Avatar(Icon, _row.Code.Length > 0 ? _row.Code : _row.Name, 68, round: false), _row.Name, line1, null, pills, band: ClubBand.OfComp(_data.Memory, _row.Address));
 	}
 
 	private void RebuildHeader()
