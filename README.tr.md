@@ -4,7 +4,7 @@
 
 [English](README.md) · [Français](README.fr.md)
 
-[![İndir: çok yakında](https://img.shields.io/badge/%C4%B0ndir-%C3%A7ok%20yak%C4%B1nda-7C3AED?style=for-the-badge)](#3-adımda-kurulum)
+[![RegistaFM 1.0 beta indir](https://img.shields.io/badge/%C4%B0ndir-1.0%20beta-7C3AED?style=for-the-badge)](https://github.com/K-L-N-E/RegistaFM-a-Free-Football-Manager-2027-Editor/releases/download/v1.0-beta/RegistaFM.exe)
 
 !["Kulübüm" sayfası: taktik, finans ve bekleyen transferler](docs/images/my-club-tr.png)
 
@@ -48,9 +48,7 @@ Her sayfa kulübün renklerini alır:
 
 ## 3 adımda kurulum
 
-> İndirme çok yakında. O zamana kadar [exe'yi kendin oluşturabilirsin](#derleme).
-
-1. `RegistaFM.exe` dosyasını indir. Başka bir şey kurman gerekmez.
+1. [`RegistaFM.exe`](https://github.com/K-L-N-E/RegistaFM-a-Free-Football-Manager-2027-Editor/releases/download/v1.0-beta/RegistaFM.exe) dosyasını indir. Başka bir şey kurman gerekmez.
 2. Football Manager 27'yi aç ve kaydını yükle.
 3. `RegistaFM.exe` dosyasını aç. Kendiliğinden bağlanır; büyük bir kaydı okumak çoğu zaman 10-20 saniye, yavaş bir bilgisayarda daha uzun sürer.
 

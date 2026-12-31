@@ -4,7 +4,7 @@
 
 [Français](README.fr.md) · [Türkçe](README.tr.md)
 
-[![Download: coming soon](https://img.shields.io/badge/Download-coming%20soon-7C3AED?style=for-the-badge)](#install-in-3-steps)
+[![Download RegistaFM 1.0 beta](https://img.shields.io/badge/Download-1.0%20beta-7C3AED?style=for-the-badge)](https://github.com/K-L-N-E/RegistaFM-a-Free-Football-Manager-2027-Editor/releases/download/v1.0-beta/RegistaFM.exe)
 
 ![The "My club" page: tactic, finances, pending transfers, injuries and contracts](docs/images/my-club-en.png)
 
@@ -48,9 +48,7 @@ Every page takes the colours of the club:
 
 ## Install in 3 steps
 
-> The download is coming soon. Until then, you can [build the exe yourself](#building).
-
-1. Download `RegistaFM.exe`. There is nothing else to install.
+1. Download [`RegistaFM.exe`](https://github.com/K-L-N-E/RegistaFM-a-Free-Football-Manager-2027-Editor/releases/download/v1.0-beta/RegistaFM.exe). There is nothing else to install.
 2. Start Football Manager 27 and load your save.
 3. Open `RegistaFM.exe`. It connects on its own; reading a large save often takes 10 to 20 seconds, longer on a slow computer.
 
