@@ -2117,6 +2117,7 @@ public sealed class HomePage : UserControl, IPage
 			if (maxValGbp.HasValue) query = query.Where(p => p.Value <= maxValGbp.Value);
 			if (freeOnly) query = query.Where(p => p.ClubAddress == 0);
 			if (expiringOnly) query = query.Where(p => p.ClubAddress != 0 && p.ContractDate is { } cd && cd <= expireCutoff);
+			if (injuredOnly) _data.RefreshStatuses();
 			if (injuredOnly) query = query.Where(p => p.Injury.Length > 0 || p.Ban.Length > 0);
 			if (wonderkid) query = query.Where(p => p.Age > 0 && p.Age <= 21 && p.PA >= 150);
 			if (regenOnly) query = query.Where(p => p.IsRegen);

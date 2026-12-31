@@ -742,10 +742,29 @@ private void ShowWaiting()
 		try
 		{
 			_current.RefreshValues();
+			foreach (DataGrid grid in Below<DataGrid>(Host))
+			{
+				// A squad is read whole; of a long list, only the rows on screen.
+				var rows = grid.Items.Count <= 200 ? grid.Items.OfType<PlayerRow>() : Below<DataGridRow>(grid).Select(r => r.Item).OfType<PlayerRow>();
+				_data.RefreshRows(rows.ToList());
+			}
 		}
 		catch (Exception ex)
 		{
 			ErrorLog.Write(ex);
+		}
+	}
+
+	/// <summary>The elements of a type inside another, without looking inside those found.</summary>
+	private static IEnumerable<T> Below<T>(DependencyObject root) where T : DependencyObject
+	{
+		for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+		{
+			DependencyObject child = VisualTreeHelper.GetChild(root, i);
+			foreach (T found in child is T one ? [one] : Below<T>(child))
+			{
+				yield return found;
+			}
 		}
 	}
 

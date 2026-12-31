@@ -94,7 +94,7 @@ public sealed class GraphicsIndex
 		{
 			return index;
 		}
-		IEnumerable<string> configs;
+		List<string> configs;
 		try
 		{
 			configs = Configs(root, memo);
@@ -103,17 +103,91 @@ public sealed class GraphicsIndex
 		{
 			return index;
 		}
-		// Read several at once, but kept in order: the last pack wins.
-		foreach (var offers in configs.AsParallel().AsOrdered().Select(ReadConfig))
+		string? cache = memo == null ? null : Path.ChangeExtension(memo, ".bin");
+		string stamp = string.Join('\n', configs.Select(c => new FileInfo(c)).Select(f => f.Exists ? $"{f.LastWriteTimeUtc.Ticks}\t{f.Length}\t{f.FullName}" : f.FullName));
+		if (ReadCache(cache, stamp) is not { } offers)
 		{
-			foreach (var (key, folder, from, primary) in offers)
-			{
-				index._offers[key] = new Offer(folder, from, primary, index._offers.GetValueOrDefault(key));
-			}
+			// Read several at once, but kept in order: the last pack wins.
+			offers = configs.AsParallel().AsOrdered().SelectMany(ReadConfig).ToList();
+			WriteCache(cache, stamp, offers);
+		}
+		index._offers.EnsureCapacity(offers.Count);
+		foreach (var (key, folder, from, primary) in offers)
+		{
+			index._offers[key] = new Offer(folder, from, primary, index._offers.GetValueOrDefault(key));
 		}
 		index.ClubLogos = index._offers.Keys.Count(k => k.StartsWith("club:", StringComparison.Ordinal));
 		index.Faces = index._offers.Keys.Count(k => k.StartsWith("person:", StringComparison.Ordinal));
 		return index;
+	}
+
+	/// <summary>What the packs offer, as kept by the last start; null when a config.xml changed since.</summary>
+	private static List<(string Key, string Folder, string From, bool Primary)>? ReadCache(string? file, string stamp)
+	{
+		try
+		{
+			if (file == null || !File.Exists(file))
+			{
+				return null;
+			}
+			using var reader = new BinaryReader(new MemoryStream(File.ReadAllBytes(file)));
+			if (reader.ReadString() != stamp)
+			{
+				return null;
+			}
+			var folders = new string[reader.ReadInt32()];
+			for (int i = 0; i < folders.Length; i++)
+			{
+				folders[i] = reader.ReadString();
+			}
+			var offers = new List<(string, string, string, bool)>();
+			for (int left = reader.ReadInt32(); left > 0; left--)
+			{
+				offers.Add((reader.ReadString(), folders[reader.ReadInt32()], reader.ReadString(), reader.ReadBoolean()));
+			}
+			return offers;
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or IndexOutOfRangeException or OverflowException)
+		{
+			// Unreadable: read the packs again.
+			return null;
+		}
+	}
+
+	private static void WriteCache(string? file, string stamp, List<(string Key, string Folder, string From, bool Primary)> offers)
+	{
+		if (file == null)
+		{
+			return;
+		}
+		try
+		{
+			Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+			var folders = offers.Select(o => o.Folder).Distinct().Select((f, i) => (f, i)).ToDictionary(x => x.f, x => x.i);
+			// Written aside first: an editor closed meanwhile leaves no half file.
+			using (var writer = new BinaryWriter(File.Create(file + ".new")))
+			{
+				writer.Write(stamp);
+				writer.Write(folders.Count);
+				foreach (string folder in folders.Keys)
+				{
+					writer.Write(folder);
+				}
+				writer.Write(offers.Count);
+				foreach (var (key, folder, from, primary) in offers)
+				{
+					writer.Write(key);
+					writer.Write(folders[folder]);
+					writer.Write(from);
+					writer.Write(primary);
+				}
+			}
+			File.Move(file + ".new", file, true);
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+		{
+			// Not kept: the next start reads the packs again.
+		}
 	}
 
 	private static List<(string Key, string Folder, string From, bool Primary)> ReadConfig(string config)

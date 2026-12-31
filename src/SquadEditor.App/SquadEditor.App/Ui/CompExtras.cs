@@ -300,6 +300,22 @@ public static class CompExtras
 		public StagePrizeInfo? Best;
 	}
 
+	private static readonly object StagesGate = new();
+	private static (IMemory? Memory, IReadOnlyList<ulong> Found, DateTime At) _stages;
+
+	/// <summary>The league stages of the game. The search reads all its memory, so it serves the pages opened within a minute; those freed since are left out.</summary>
+	private static IReadOnlyList<ulong> Stages(IMemory m, ulong vtable)
+	{
+		lock (StagesGate)
+		{
+			if (!ReferenceEquals(_stages.Memory, m) || DateTime.UtcNow - _stages.At > TimeSpan.FromMinutes(1))
+			{
+				_stages = (m, ObjectScanner.FindObjects(m, vtable, 20000), DateTime.UtcNow);
+			}
+			return _stages.Found.Where(s => { Span<byte> now = stackalloc byte[8]; return m.TryRead(s, now) && BitConverter.ToUInt64(now) == vtable; }).ToList();
+		}
+	}
+
 	private static Dictionary<ulong, StagePrizeInfo> ScanStages(IMemory m)
 	{
 		var map = new Dictionary<ulong, StagePrizeInfo>();
@@ -308,7 +324,7 @@ public static class CompExtras
 			if (!m.TryGetModule("game_plugin.dll", out MemoryRegion module)) return map;
 			ulong? vtable = Rtti.FindVtable(m, module, ".?AVLEAGUE_STAGE@sicomps@@", 0);
 			if (vtable == null) return map;
-			IReadOnlyList<ulong> stages = ObjectScanner.FindObjects(m, vtable.Value, 20000);
+			IReadOnlyList<ulong> stages = Stages(m, vtable.Value);
 			uint nullId = KeyOf("NULL");
 			var accums = new Dictionary<ulong, CompAccum>();
 			foreach (ulong stage in stages)

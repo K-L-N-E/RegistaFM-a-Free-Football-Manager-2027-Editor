@@ -36,7 +36,7 @@ public sealed class PlayerRow : System.ComponentModel.INotifyPropertyChanged
 	public int LeftFoot { get; init; }
 	public int RightFoot { get; init; }
 	public bool BothFeet => LeftFoot >= 15 && RightFoot >= 15;
-	public long AskingPrice { get; init; }
+	public long AskingPrice { get; set; }
 	public int Consistency { get; init; }
 	public int ImportantMatches { get; init; }
 	public int InjuryProneness { get; init; }
@@ -45,8 +45,8 @@ public sealed class PlayerRow : System.ComponentModel.INotifyPropertyChanged
 	public int Pace { get; init; }
 	public int Finishing { get; init; }
 	public int Passing { get; init; }
-	public long Wage { get; init; }
-	public long Value { get; init; }
+	public long Wage { get; set; }
+	public long Value { get; set; }
 	public int Morale { get; set; }
 	public int Age { get; set; }
 	public DateTime? Born { get; init; }
@@ -60,6 +60,14 @@ public sealed class PlayerRow : System.ComponentModel.INotifyPropertyChanged
 	{
 		if (Injury == injury && Ban == ban && Unhappy == unhappy) return;
 		(Injury, Ban, Unhappy) = (injury, ban, unhappy);
+		PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(null));
+	}
+	/// <summary>The figures that move while the game is played; the lists are told once, and only of a change.</summary>
+	public void SetFigures(int ca, int pa, int morale, long value, long asking, long wage, string contractEnd)
+	{
+		if ((CA, PA, Morale, Value, AskingPrice, Wage, ContractEnd) == (ca, pa, morale, value, asking, wage, contractEnd)) return;
+		(CA, PA, Morale, Value, AskingPrice, Wage, ContractEnd) = (ca, pa, morale, value, asking, wage, contractEnd);
+		ContractDate = GameData.ParseDate(contractEnd);
 		PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(null));
 	}
 	public string ContractEnd { get; set; } = "";
@@ -316,6 +324,27 @@ public sealed class GameData : IDisposable
 
 	private int ReadInt(ulong entity, EntityDef def, string field)
 	{
+		FieldDef f = Field(def, field);
+		// Lists read millions of plain numbers: going through text took most of the time.
+		if (f.Concat.Count == 0 && f.Type is FieldType.U8 or FieldType.I8 or FieldType.U16 or FieldType.I16 or FieldType.U32 or FieldType.I32)
+		{
+			IMemory memory = (_reader ?? Session).Memory;
+			Span<byte> raw = stackalloc byte[4];
+			raw.Clear();
+			if (!FieldCodec.TryReach(memory, entity, f.Path, out ulong address) || !memory.TryRead(address, raw[..FieldCodec.SizeOf(f.Type)]))
+			{
+				return 0;
+			}
+			long value = f.Type switch
+			{
+				FieldType.I8 => (sbyte)raw[0],
+				FieldType.I16 => BitConverter.ToInt16(raw),
+				FieldType.I32 => BitConverter.ToInt32(raw),
+				_ => BitConverter.ToUInt32(raw)
+			};
+			value = f.Scale is { } scale ? (long)Math.Round(value / scale, MidpointRounding.AwayFromZero) : value;
+			return value is < int.MinValue or > int.MaxValue ? 0 : (int)value;
+		}
 		return int.TryParse(Read(entity, def, field), NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) ? v : 0;
 	}
 
@@ -339,6 +368,49 @@ public sealed class GameData : IDisposable
 		{
 			Medical.ReadStatus(Memory, p, GameDate);
 		}
+	}
+
+	/// <summary>Reads again what the lists show of these players, for the game goes on while the editor is open.</summary>
+	public void RefreshRows(IReadOnlyCollection<PlayerRow> rows)
+	{
+		// A record the game freed or gave to someone else keeps what was read.
+		List<PlayerRow> there = rows.Where(p => (uint)ReadInt(p.Address, PlayerDef, "Unique ID") == p.Uid).ToList();
+		DateTime? today = there.Select(p => ParseDate(Read(p.Address, PlayerDef, "Last Update"))).Max();
+		if (today > GameDate)
+		{
+			GameDate = today.Value;
+		}
+		foreach (PlayerRow p in there)
+		{
+			p.SetFigures(ReadInt(p.Address, PlayerDef, "CA"), ReadInt(p.Address, PlayerDef, "PA"), ReadInt(p.Address, PlayerDef, "Morale"), ReadInt(p.Address, PlayerDef, "Value"),
+				ReadInt(p.Address, PlayerDef, "Asking Price"), ReadInt(p.Address, PlayerDef, "Wage"), Read(p.Address, PlayerDef, "Contract Expires"));
+			RefreshStatus(p);
+		}
+	}
+
+	private void RefreshStatus(PlayerRow p)
+	{
+		try
+		{
+			Medical.ReadStatus(Memory, p, GameDate);
+		}
+		catch (SquadEditor.Core.Memory.MemoryAccessException)
+		{
+			// Freed by the game since the save was read.
+		}
+	}
+
+	private DateTime _statusesRead;
+
+	/// <summary>Reads the badges of every player again, at most every ten seconds: a filter needs those that are not on screen too.</summary>
+	public void RefreshStatuses()
+	{
+		if (DateTime.UtcNow - _statusesRead < TimeSpan.FromSeconds(10))
+		{
+			return;
+		}
+		Parallel.ForEach(Players, RefreshStatus);
+		_statusesRead = DateTime.UtcNow;
 	}
 
 	/// <summary>Scans the game and builds the player and club lists (a few seconds on a large save).</summary>

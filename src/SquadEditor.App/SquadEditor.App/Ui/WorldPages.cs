@@ -175,7 +175,9 @@ public sealed class CompPage : UserControl, IPage
 		var left = new StackPanel();
 		left.Children.Add(Build.Card(Build.T("Bilgiler", "Info"), Build.InfoRows((Build.T("Ülke", "Country"), _row.Nation))));
 		left.Children.Add(Build.Card(Build.T("Yarışma Bilgileri ve İtibar", "Competition Details & Reputation"), Build.Rows(_fields)));
-		left.Children.Add(Build.Card(Build.T("Kadro kuralları", "Squad rules"), RulesCard()));
+		var rulesBody = new ContentControl { Content = Build.Text("…", 12.5, Build.Res("Muted")) };
+		_ = LoadRulesAsync(rulesBody);
+		left.Children.Add(Build.Card(Build.T("Kadro kuralları", "Squad rules"), rulesBody));
 		var prizeBody = new StackPanel();
 		left.Children.Add(Build.Card(Build.T("Lig primleri", "League prize money"), prizeBody));
 		prizeBody.Children.Add(Build.Text(Build.T("Primler aranıyor…", "Looking for prize money…"), 12.5, Build.Res("Muted")));
@@ -302,9 +304,22 @@ public sealed class CompPage : UserControl, IPage
 		foreach (EditField f in _fields) f.Refresh();
 	}
 
-	private UIElement RulesCard()
+	/// <summary>The first time, the names of the rules are searched in the whole game: the page must not wait for them.</summary>
+	private async Task LoadRulesAsync(ContentControl body)
 	{
-		var rules = CompExtras.ReadRules(_data.Memory, _row.Address, uid => _data.Competitions.FirstOrDefault(c => c.Uid == uid)?.Name);
+		try
+		{
+			body.Content = RulesCard(await Task.Run(() => CompExtras.ReadRules(_data.Memory, _row.Address, uid => _data.Competitions.FirstOrDefault(c => c.Uid == uid)?.Name)));
+		}
+		catch (Exception ex)
+		{
+			ErrorLog.Write(ex);
+			body.Content = RulesCard([]);
+		}
+	}
+
+	private static UIElement RulesCard(List<SquadRuleInfo> rules)
+	{
 		if (rules.Count == 0)
 		{
 			var empty = new StackPanel { Margin = new Thickness(12, 4, 12, 10) };
@@ -560,7 +575,8 @@ public sealed class CompPage : UserControl, IPage
 			Build.Pill(rep.ToString(), Build.T("İtibar (1-200)", "Rep (1-200)"), Colors.Attribute((int)Math.Round(rep / 10.0))),
 			Build.Pill(F("Reputation (10000)").Number.ToString("N0"), Build.T("İtibar (10000)", "Rep (10000)"))
 		};
-		return Build.Header(Build.Avatar(Icon, _row.Code.Length > 0 ? _row.Code : _row.Name, 68, round: false), _row.Name, line1, null, pills, band: ClubBand.OfComp(_data.Memory, _row.Address));
+		return Build.Header(Build.Avatar(Icon, _row.Code.Length > 0 ? _row.Code : _row.Name, 68, round: false), _row.Name, line1, null, pills, band: ClubBand.OfComp(_data.Memory, _row.Address),
+			kits: ImageLookup.Graphics.Trophy(_row.Uid) is { } trophy ? [trophy] : null);
 	}
 
 	private void RebuildHeader()

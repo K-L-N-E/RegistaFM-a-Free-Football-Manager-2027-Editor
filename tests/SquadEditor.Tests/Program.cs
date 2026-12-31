@@ -994,6 +994,18 @@ Test("lever les suspensions : elles partent, les autres absences restent, Ctrl+Z
 	Same("3+1 | 3 | suspension", State(), "Ctrl+Z");
 	Same(suspended, row.Status, "tableau après Ctrl+Z");
 	Same(1, told, "le tableau est prévenu");
+	// The game goes on: a new suspension, another ability and the next day appear without reading the save again.
+	Medical.LiftBans(g.Data, ada, row.Name);
+	g.Data.RefreshRows([row]);
+	Same("", row.Status, "la liste voit la fin de la suspension");
+	g.Data.Session.History.UndoLast(g.Memory);
+	g.Data.Session.WriteField(ada, g.Data.PlayerDef.Fields.First(f => f.Name == "CA"), "123", row.Name);
+	told = 0;
+	g.Data.RefreshRows([row]);
+	Same($"{suspended} 123", $"{row.Status} {row.CA}", "la liste suit la partie");
+	Same(2, told, "prévenue une fois par changement");
+	g.Data.RefreshRows([row]);
+	Same(2, told, "rien de nouveau, rien à redessiner");
 	row.SetStatus("blessé", "suspendu", "");
 	Same("blessé + suspendu", row.Status, "les deux à la fois");
 	row.SetStatus("blessé", "", "mécontent");
@@ -1240,6 +1252,13 @@ Test("les images : la liste des dossiers est gardée, et refaite quand un dossie
 		Same("nouveau.jpg", Logo(), "nouveau pack vu, images absentes ignorées");
 		File.WriteAllText(memo, root + "\nabîmé");
 		Same("nouveau.jpg", Logo(), "liste abîmée refaite");
+		// A config.xml changed in place does not date its folder: what it offers must still be read again.
+		string config = Path.Combine(root, "b", "config.xml"), cache = Path.ChangeExtension(memo, ".bin");
+		Same(true, File.Exists(cache), "contenu des packs gardé");
+		File.WriteAllText(config, File.ReadAllText(config).Replace("nouveau", "disparu"));
+		Same("grand.png", Logo(), "config.xml modifié relu");
+		File.WriteAllBytes(cache, File.ReadAllBytes(cache)[..^9]);
+		Same("grand.png", Logo(), "contenu coupé relu");
 	}
 	finally
 	{

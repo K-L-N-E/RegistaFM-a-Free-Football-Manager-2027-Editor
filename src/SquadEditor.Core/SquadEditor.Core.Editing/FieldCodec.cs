@@ -23,16 +23,21 @@ public static class FieldCodec
 	}
 
 	/// <summary>Whether every pointer on the way to a field is set. An error costs far more than this, and lists meet hundreds of thousands of empty ones.</summary>
-	public static bool CanReach(IMemory memory, ulong entity, IReadOnlyList<long> path)
+	public static bool CanReach(IMemory memory, ulong entity, IReadOnlyList<long> path) => TryReach(memory, entity, path, out _);
+
+	/// <summary>The address of a field, unless a pointer on the way to it is empty.</summary>
+	public static bool TryReach(IMemory memory, ulong entity, IReadOnlyList<long> path, out ulong address)
 	{
 		Span<byte> pointer = stackalloc byte[8];
+		address = entity;
 		for (int i = 0; i < path.Count - 1; i++)
 		{
-			if (!memory.TryRead(MemoryAccess.AddOffset(entity, path[i]), pointer) || (entity = BinaryPrimitives.ReadUInt64LittleEndian(pointer)) == 0)
+			if (!memory.TryRead(MemoryAccess.AddOffset(address, path[i]), pointer) || (address = BinaryPrimitives.ReadUInt64LittleEndian(pointer)) == 0)
 			{
 				return false;
 			}
 		}
+		address = MemoryAccess.AddOffset(address, path[path.Count - 1]);
 		return true;
 	}
 
