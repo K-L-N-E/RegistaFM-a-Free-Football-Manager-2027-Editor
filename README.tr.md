@@ -1,29 +1,95 @@
 # RegistaFM – Football Manager 27 (FM27) için ücretsiz gerçek zamanlı editör
 
-**RegistaFM by Kelyane, ücretsiz ve açık kaynak, gerçek zamanlı bir FM27 editörüdür.** Kaydını yükle, editörü aç; oyun çalışırken oyuncuları, personeli, sözleşmeleri ve kulüpleri düzenle.
+**Football Manager 27 çalışırken oyuncularını, personelini, sözleşmelerini ve kulüplerini düzenle.** RegistaFM by Kelyane, ücretsiz ve açık kaynak bir FM27 editörüdür.
 
 [English](README.md) · [Français](README.fr.md)
 
-> RegistaFM'in eski adı "Fm Editor By Kelyane" idi.
+[![İndir: çok yakında](https://img.shields.io/badge/%C4%B0ndir-%C3%A7ok%20yak%C4%B1nda-7C3AED?style=for-the-badge)](#3-adımda-kurulum)
 
 !["Kulübüm" sayfası: taktik, finans ve bekleyen transferler](docs/images/my-club-tr.png)
 
-> **Durum: 1.0 beta.** Windows, sadece tek oyunculu kayıtlar. Football Manager 27.2.1 ile doğrulandı: başka sürümlerde editör salt okunur kalır. Düzenlemeden önce kaydını mutlaka yedekle.
+> **Sürüm 1.0 beta** · Windows · sadece tek oyunculu kayıtlar · Football Manager 27.2.1 ile doğrulandı
 >
-> **Mac:** macOS sürümü hazırlanıyor. Henüz kullanıma sunulmadı.
+> RegistaFM'in eski adı "Fm Editor By Kelyane" idi.
 
-## Aralık 2026 yenilikleri
+## Neden RegistaFM
 
-- **"Kulübüm" yenilendi:** genel bakış ve sezon özeti kulübünün renklerini alıyor, oyuncular kartlarla gösteriliyor.
-- **Sezon geçmişi:** her sezonun lig sırası, kupaları ve en iyi oyuncuları.
-- **Benzer oyuncular:** oyuncu sayfasında, bütün FM27 rolleriyle yeni bir sekme.
-- **"Sakat", "Cezalı" ve "Mutsuz" etiketleri** oyuncu listelerinde.
-- **Turnuva ve ülke sayfaları:** logo ya da arma, renkler ve turnuvalar için kupanın fotoğrafı.
-- **Otomatik yenileme:** yeni bir sakatlık ya da ceza, F5'e basmadan listelerde görünür.
-- **Daha hızlı:** kayıt daha hızlı okunuyor, turnuva sayfaları daha hızlı açılıyor.
-- **Çeviriler tamamlandı:** mevkiler ve rol kısaltmaları dahil, 12 dilin hepsinde.
+- **Canlı:** RegistaFM'de bir değeri değiştir, oyun kaydı yeniden yüklemeden değişikliği alır.
+- **Bütün kulübün tek sayfada:** taktik, finans, transferler, sakatlıklar, cezalar ve sözleşmeler; işlem yapmak için düğmelerle birlikte.
+- **Transferler ve sözleşmeler:** transfer et, kiraya ver, sözleşme uzat, maddeleri ya da anlaşılmış bir transferin bedelini değiştir.
+- **Sezon özeti ve geçmişi:** sezon sezon lig sırası, kupalar ve en iyi oyuncular.
+- **Benzer oyuncular:** aynı rol için başka kulüplerden en fazla 20 oyuncu.
+- **Kaydını korumak için tasarlandı:** Ctrl+Z ile geri alma, tek tıkla yedek ve doğrulanmamış bir oyun sürümünde yazma yok.
 
-## Neler yapabilir
+## Ekran görüntüleri
+
+Büyütmek için bir görüntüye tıkla.
+
+<table>
+<tr>
+<td width="50%" align="center"><a href="docs/images/my-club-actions-tr.png"><img src="docs/images/my-club-actions-tr.png" alt="&quot;Kulübüm&quot; kartları: en iyi oyuncular, genç yetenekler, sakat ve cezalı oyuncular"></a><br><sub>Takip edilecek, sakat ve cezalı oyuncular</sub></td>
+<td width="50%" align="center"><a href="docs/images/season-review-tr.png"><img src="docs/images/season-review-tr.png" alt="Sezon özeti: lig sırası, en iyi oyuncular, kazanılan kupalar ve turnuva rakamları"></a><br><sub>Sezon özeti</sub></td>
+</tr>
+<tr>
+<td width="50%" align="center"><a href="docs/images/season-review-players-tr.png"><img src="docs/images/season-review-players-tr.png" alt="Sezon özetindeki oyuncu kartları: puan, maç, dakika, gol ve asist"></a><br><sub>Sezon özetindeki oyuncular</sub></td>
+<td width="50%" align="center"><a href="docs/images/season-history-tr.png"><img src="docs/images/season-history-tr.png" alt="Sezon geçmişi: her sezonun lig sırası, kazanılan kupaları ve en iyi oyuncuları"></a><br><sub>Sezon geçmişi</sub></td>
+</tr>
+<tr>
+<td width="50%" align="center"><a href="docs/images/squad-tr.png"><img src="docs/images/squad-tr.png" alt="Sakat, cezalı ve mutsuz oyuncularıyla bir kadro"></a><br><sub>Kadro ve etiketler</sub></td>
+<td width="50%" align="center"><a href="docs/images/contract-tr.png"><img src="docs/images/contract-tr.png" alt="Bir oyuncunun sözleşme sayfası, bonusları ve maddeleriyle"></a><br><sub>Sözleşme, bonuslar ve maddeler</sub></td>
+</tr>
+<tr>
+<td width="50%" align="center"><a href="docs/images/similar-tr.png"><img src="docs/images/similar-tr.png" alt="Aynı rol için benzer oyuncular"></a><br><sub>Benzer oyuncular</sub></td>
+<td width="50%" align="center"><a href="docs/images/competition-tr.png"><img src="docs/images/competition-tr.png" alt="Bir turnuva sayfası: kupası, kuralları ve primleri"></a><br><sub>Bir turnuva sayfası</sub></td>
+</tr>
+</table>
+
+Her sayfa kulübün renklerini alır:
+
+![Yedi kulüp sayfasının üst kısmı, her biri kulübünün renklerinde](docs/images/club-colours-tr.png)
+
+## 3 adımda kurulum
+
+> İndirme çok yakında. O zamana kadar [exe'yi kendin oluşturabilirsin](#derleme).
+
+1. `RegistaFM.exe` dosyasını indir. Başka bir şey kurman gerekmez.
+2. Football Manager 27'yi aç ve kaydını yükle.
+3. `RegistaFM.exe` dosyasını aç. Kendiliğinden bağlanır; büyük bir kaydı okumak çoğu zaman 10-20 saniye, yavaş bir bilgisayarda daha uzun sürer.
+
+**Windows uyarı mı gösteriyor?** Exe imzalı değil, yani kaynağını kanıtlayan ücretli bir sertifikası yok. **Ek bilgi → Yine de çalıştır** seçeneğine tıkla.
+
+### Değişiklik yapma
+
+1. **Ctrl+F** ile bir oyuncu, personel ya da kulüp ara.
+2. Değeri değiştir ve **Enter**'a bas. Ok tuşları sayıyı ±1 değiştirir, **Esc** vazgeçer, **Ctrl+Z** geri alır.
+3. Değişikliklerin kalıcı olması için oyunu Football Manager'da kaydet.
+
+Oyun hâlâ eski değeri gösteriyorsa profili kapatıp yeniden aç ya da Devam'a bas.
+
+## Sık sorulan sorular
+
+**Gerçekten ücretsiz mi?**
+Evet. Kod herkese açık ve MIT lisanslı.
+
+**Mac'te çalışıyor mu?**
+Henüz değil. macOS sürümü hazırlanıyor.
+
+**Oyunun hangi sürümüyle çalışıyor?**
+RegistaFM, Football Manager 27.2.1 ile doğrulandı. Başka sürümlerde kaydını okur ama hiçbir şeyi değiştirmez.
+
+**Kaydım için riskli mi?**
+Bir editör kaydını değiştirir, bu yüzden risk hiçbir zaman sıfır değildir. Önce mutlaka yedek al: "Yedek" düğmesi son kayıt dosyanı kopyalar.
+
+**Çevrimiçi kullanabilir miyim?**
+Hayır, tek oyunculu kayıtlar için yapıldı.
+
+**Logolar, yüzler ve formalar nereden geliyor?**
+Oyunda zaten kullandığın grafik paketlerinden. RegistaFM bunları içermez.
+
+## Yapabildiği her şey
+
+<details>
+<summary><b>Tam listeyi gör</b></summary>
 
 **Kulübüm**
 - Taktiğin, finansın, bekleyen transferlerin, sözlerin, sakatlıklar, cezalar ve biten sözleşmeler tek sayfada; işlem yapmak için düğmelerle birlikte.
@@ -58,25 +124,24 @@
 - Logolar, yüzler, formalar ve kupa fotoğrafları oyunda zaten kullandığın grafik paketlerinden gelir (`Belgeler\Sports Interactive\Football Manager 27\graphics`; Ayarlar'dan başka bir klasör seçebilirsin). Kupa fotoğrafı yoksa sezon özeti ve geçmişi turnuvanın logosunu gösterir.
 - Kulüp, oyuncu ve personel sayfaları kulübün renklerini alır; formaları kulüp sayfasının üstünde görünür.
 
-!["Kulübüm" kartları: en iyi oyuncular, genç yetenekler, sakat ve cezalı oyuncular](docs/images/my-club-actions-tr.png)
+</details>
 
-![Yedi kulüp sayfasının üst kısmı, her biri kulübünün renklerinde](docs/images/club-colours-tr.png)
+<details>
+<summary><b>Aralık 2026 yenilikleri</b></summary>
 
-![Bir oyuncunun sözleşme sayfası, bonusları ve maddeleriyle](docs/images/contract-tr.png)
+- **"Kulübüm" yenilendi:** genel bakış ve sezon özeti kulübünün renklerini alıyor, oyuncular kartlarla gösteriliyor.
+- **Sezon geçmişi:** her sezonun lig sırası, kupaları ve en iyi oyuncuları.
+- **Benzer oyuncular:** oyuncu sayfasında, bütün FM27 rolleriyle yeni bir sekme.
+- **"Sakat", "Cezalı" ve "Mutsuz" etiketleri** oyuncu listelerinde.
+- **Turnuva ve ülke sayfaları:** logo ya da arma, renkler ve turnuvalar için kupanın fotoğrafı.
+- **Otomatik yenileme:** yeni bir sakatlık ya da ceza, F5'e basmadan listelerde görünür.
+- **Daha hızlı:** kayıt daha hızlı okunuyor, turnuva sayfaları daha hızlı açılıyor.
+- **Çeviriler tamamlandı:** mevkiler ve rol kısaltmaları dahil, 12 dilin hepsinde.
 
-![Sezon özeti: lig sırası, en iyi oyuncular, kazanılan kupalar ve turnuva rakamları](docs/images/season-review-tr.png)
+</details>
 
-![Sezon özetindeki oyuncu kartları: puan, maç, dakika, gol ve asist](docs/images/season-review-players-tr.png)
-
-![Sezon geçmişi: her sezonun lig sırası, kazanılan kupaları ve en iyi oyuncuları](docs/images/season-history-tr.png)
-
-![Sakat, cezalı ve mutsuz oyuncularıyla bir kadro](docs/images/squad-tr.png)
-
-![Bir turnuva sayfası: kupası, kuralları ve primleri](docs/images/competition-tr.png)
-
-![Aynı rol için benzer oyuncular](docs/images/similar-tr.png)
-
-## Kaydını korumak için
+<details>
+<summary><b>Kaydını korumak için</b></summary>
 
 - **Geri alma:** Ctrl+Z değişikliklerini geri alır.
 - **Yedek:** tek düğme son kayıt dosyanı kopyalar.
@@ -84,18 +149,7 @@
 - **Kontrol et:** bir oyun güncellemesinden sonra tek düğme, editörün okuduklarını bilinen değerlerle karşılaştırır ve neyin değiştiğini gösterir.
 - **Başka bir kayıt yüklendiğinde:** yeni kayıt okunana kadar düzenleme durur.
 
-## Editörü edinme
-
-Henüz hazır bir indirme yok. `.exe` dosyasını kendin oluşturmak için [Derleme](#derleme) bölümüne bak.
-
-## Kullanım
-
-1. Football Manager 27'yi aç ve kaydını yükle.
-2. `RegistaFM.exe` dosyasını aç. Kendiliğinden bağlanır; büyük bir kaydı okumak çoğu zaman 10-20 saniye, yavaş bir bilgisayarda daha uzun sürer.
-3. Bir oyuncu, personel ya da kulüp ara, değeri değiştir ve **Enter**'a bas. Ok tuşları sayıyı ±1 değiştirir, **Esc** vazgeçer, **Ctrl+Z** geri alır.
-4. Değişikliklerin kalıcı olması için oyunu Football Manager'da kaydet.
-
-Oyun hâlâ eski değeri gösteriyorsa profili kapatıp yeniden aç ya da Devam'a bas.
+</details>
 
 ## Nasıl çalışır
 
@@ -111,8 +165,6 @@ Tersine mühendislik notları: [docs/fm27-notes.md](docs/fm27-notes.md). Klasör
 dotnet run -c Release --project tests/SquadEditor.Tests
 dotnet publish src/SquadEditor.App/SquadEditor.App.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish_folder
 ```
-
-Exe imzalı olmadığı için Windows SmartScreen uyarı gösterebilir: **Ek bilgi → Yine de çalıştır**.
 
 ## Katkı
 

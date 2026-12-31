@@ -1,29 +1,95 @@
 # RegistaFM – éditeur gratuit en temps réel pour Football Manager 27 (FM27)
 
-**RegistaFM by Kelyane est un éditeur FM27 en temps réel, gratuit et open source.** Charge ta partie, ouvre l'éditeur, et modifie les joueurs, le staff, les contrats et les clubs pendant que le jeu tourne.
+**Modifie tes joueurs, ton staff, tes contrats et tes clubs pendant que Football Manager 27 tourne.** RegistaFM by Kelyane est un éditeur FM27 gratuit et open source.
 
 [English](README.md) · [Türkçe](README.tr.md)
 
-> RegistaFM s'appelait avant « Fm Editor By Kelyane ».
+[![Téléchargement : bientôt disponible](https://img.shields.io/badge/T%C3%A9l%C3%A9charger-bient%C3%B4t%20disponible-7C3AED?style=for-the-badge)](#installer-en-3-étapes)
 
 ![La page « Mon club » : tactique, finances, transferts à venir, blessures et contrats](docs/images/my-club-fr.png)
 
-> **Statut : 1.0 bêta.** Windows, parties solo uniquement. Vérifié avec Football Manager 27.2.1 : sur une autre version, l'éditeur reste en lecture seule. Fais toujours une copie de ta partie avant de la modifier.
+> **Version 1.0 bêta** · Windows · parties solo uniquement · vérifié avec Football Manager 27.2.1
 >
-> **Mac :** une version pour macOS est en préparation. Elle n'est pas encore disponible.
+> RegistaFM s'appelait avant « Fm Editor By Kelyane ».
 
-## Les nouveautés de décembre 2026
+## Pourquoi l'utiliser
 
-- **« Mon club » redessiné :** la vue d'ensemble et le bilan prennent les couleurs de ton club, avec des cartes pour les joueurs.
-- **Historique des saisons :** classement, trophées et meilleurs joueurs de chaque saison.
-- **Joueurs similaires :** un nouvel onglet sur la page du joueur, avec tous les rôles de FM27.
-- **Étiquettes « Blessé », « Suspendu » et « Mécontent »** dans les listes de joueurs.
-- **Pages des compétitions et des pays :** logo ou blason, couleurs, et photo du trophée pour les compétitions.
-- **Mise à jour automatique :** une nouvelle blessure ou suspension apparaît dans les listes sans appuyer sur F5.
-- **Plus rapide :** la partie se lit plus vite et les pages des compétitions s'ouvrent plus vite.
-- **Traductions complétées** dans les 12 langues, y compris les postes et les abréviations de rôles.
+- **En direct :** tu changes une valeur dans RegistaFM, le jeu la prend en compte sans recharger la partie.
+- **Tout ton club sur une page :** tactique, finances, transferts, blessures, suspensions et contrats, avec des boutons pour agir.
+- **Transferts et contrats :** transférer, prêter, prolonger, changer les clauses ou le prix d'un transfert déjà conclu.
+- **Bilan et historique des saisons :** classement, trophées et meilleurs joueurs, saison après saison.
+- **Joueurs similaires :** jusqu'à 20 joueurs d'autres clubs pour le même rôle.
+- **Pensé pour protéger ta partie :** annulation avec Ctrl+Z, copie de secours en un clic, et aucune écriture sur une version du jeu non vérifiée.
 
-## Ce qu'il sait faire
+## En images
+
+Clique sur une image pour l'agrandir.
+
+<table>
+<tr>
+<td width="50%" align="center"><a href="docs/images/my-club-actions-fr.png"><img src="docs/images/my-club-actions-fr.png" alt="Les cartes de « Mon club » : meilleurs joueurs, espoirs, blessés et suspendus"></a><br><sub>Joueurs à surveiller, blessés et suspendus</sub></td>
+<td width="50%" align="center"><a href="docs/images/season-review-fr.png"><img src="docs/images/season-review-fr.png" alt="Le bilan de la saison : classement, meilleurs joueurs, trophées gagnés et chiffres par compétition"></a><br><sub>Bilan de la saison</sub></td>
+</tr>
+<tr>
+<td width="50%" align="center"><a href="docs/images/season-review-players-fr.png"><img src="docs/images/season-review-players-fr.png" alt="Les cartes des joueurs dans le bilan : note, matchs, minutes, buts et passes"></a><br><sub>Les joueurs dans le bilan</sub></td>
+<td width="50%" align="center"><a href="docs/images/season-history-fr.png"><img src="docs/images/season-history-fr.png" alt="L'historique des saisons : classement, trophées gagnés et meilleurs joueurs de chaque saison"></a><br><sub>Historique des saisons</sub></td>
+</tr>
+<tr>
+<td width="50%" align="center"><a href="docs/images/squad-fr.png"><img src="docs/images/squad-fr.png" alt="Un effectif avec ses joueurs blessés, suspendus et mécontents"></a><br><sub>Effectif et étiquettes</sub></td>
+<td width="50%" align="center"><a href="docs/images/contract-fr.png"><img src="docs/images/contract-fr.png" alt="La page du contrat d'un joueur, avec ses primes et ses clauses"></a><br><sub>Contrat, primes et clauses</sub></td>
+</tr>
+<tr>
+<td width="50%" align="center"><a href="docs/images/similar-fr.png"><img src="docs/images/similar-fr.png" alt="Les joueurs similaires pour le même rôle"></a><br><sub>Joueurs similaires</sub></td>
+<td width="50%" align="center"><a href="docs/images/competition-fr.png"><img src="docs/images/competition-fr.png" alt="La page d'une compétition, avec son trophée, ses règles et ses primes"></a><br><sub>Page d'une compétition</sub></td>
+</tr>
+</table>
+
+Chaque page prend les couleurs du club :
+
+![Le haut de sept pages de clubs, chacune aux couleurs de son club](docs/images/club-colours-fr.png)
+
+## Installer en 3 étapes
+
+> Le téléchargement arrive bientôt. En attendant, tu peux [créer l'exe toi-même](#créer-lexe).
+
+1. Télécharge `RegistaFM.exe`. Il n'y a rien d'autre à installer.
+2. Lance Football Manager 27 et charge ta partie.
+3. Ouvre `RegistaFM.exe`. Il se connecte tout seul ; lire une grosse partie prend souvent 10 à 20 secondes, plus sur un ordinateur lent.
+
+**Windows affiche un avertissement ?** L'exe n'est pas signé, c'est-à-dire qu'il n'a pas de certificat payant qui prouve son origine. Clique sur **Informations complémentaires → Exécuter quand même**.
+
+### Faire une modification
+
+1. Cherche un joueur, un membre du staff ou un club avec **Ctrl+F**.
+2. Change une valeur et appuie sur **Entrée**. **Échap** annule la saisie, **Ctrl+Z** annule la modification.
+3. Sauvegarde dans Football Manager pour garder tes changements.
+
+Si le jeu affiche encore une ancienne valeur, ferme le profil et rouvre-le, ou clique sur Continuer.
+
+## Questions fréquentes
+
+**Est-ce vraiment gratuit ?**
+Oui. Le code est public, sous licence MIT.
+
+**Est-ce que ça marche sur Mac ?**
+Pas encore. Une version pour macOS est en préparation.
+
+**Avec quelle version du jeu ?**
+RegistaFM est vérifié avec Football Manager 27.2.1. Sur une autre version, il lit ta partie mais ne modifie rien.
+
+**Est-ce risqué pour ma partie ?**
+Un éditeur modifie ta partie, donc le risque zéro n'existe pas. Fais toujours une copie avant : le bouton « Copie de secours » copie ta dernière sauvegarde.
+
+**Je peux l'utiliser en ligne ?**
+Non, il est fait pour les parties solo.
+
+**D'où viennent les logos, les visages et les maillots ?**
+Des packs graphiques que tu utilises déjà dans le jeu. RegistaFM n'en fournit pas.
+
+## Tout ce qu'il sait faire
+
+<details>
+<summary><b>Voir la liste complète</b></summary>
 
 **Mon club**
 - Ta tactique, tes finances, tes transferts à venir, tes promesses, les blessures, les suspensions et les contrats qui se terminent sur une seule page, avec des boutons pour agir.
@@ -58,25 +124,24 @@
 - Les logos, les visages, les maillots et les photos de trophées viennent des packs graphiques que tu utilises déjà dans le jeu. Sans photo de trophée, le bilan et l'historique montrent le logo de la compétition.
 - Les pages des clubs, des joueurs et du staff prennent les couleurs du club, et ses maillots s'affichent en haut de sa page.
 
-![Les cartes de « Mon club » : meilleurs joueurs, espoirs, blessés et suspendus](docs/images/my-club-actions-fr.png)
+</details>
 
-![Le haut de sept pages de clubs, chacune aux couleurs de son club](docs/images/club-colours-fr.png)
+<details>
+<summary><b>Les nouveautés de décembre 2026</b></summary>
 
-![La page du contrat d'un joueur, avec ses primes et ses clauses](docs/images/contract-fr.png)
+- **« Mon club » redessiné :** la vue d'ensemble et le bilan prennent les couleurs de ton club, avec des cartes pour les joueurs.
+- **Historique des saisons :** classement, trophées et meilleurs joueurs de chaque saison.
+- **Joueurs similaires :** un nouvel onglet sur la page du joueur, avec tous les rôles de FM27.
+- **Étiquettes « Blessé », « Suspendu » et « Mécontent »** dans les listes de joueurs.
+- **Pages des compétitions et des pays :** logo ou blason, couleurs, et photo du trophée pour les compétitions.
+- **Mise à jour automatique :** une nouvelle blessure ou suspension apparaît dans les listes sans appuyer sur F5.
+- **Plus rapide :** la partie se lit plus vite et les pages des compétitions s'ouvrent plus vite.
+- **Traductions complétées** dans les 12 langues, y compris les postes et les abréviations de rôles.
 
-![Le bilan de la saison : classement, meilleurs joueurs, trophées gagnés et chiffres par compétition](docs/images/season-review-fr.png)
+</details>
 
-![Les cartes des joueurs dans le bilan : note, matchs, minutes, buts et passes](docs/images/season-review-players-fr.png)
-
-![L'historique des saisons : classement, trophées gagnés et meilleurs joueurs de chaque saison](docs/images/season-history-fr.png)
-
-![Un effectif avec ses joueurs blessés, suspendus et mécontents](docs/images/squad-fr.png)
-
-![La page d'une compétition, avec son trophée, ses règles et ses primes](docs/images/competition-fr.png)
-
-![Les joueurs similaires pour le même rôle](docs/images/similar-fr.png)
-
-## Fait pour protéger ta partie
+<details>
+<summary><b>Comment ta partie est protégée</b></summary>
 
 - **Annuler :** Ctrl+Z revient sur tes modifications.
 - **Copie de secours :** un bouton copie ta dernière sauvegarde.
@@ -84,18 +149,7 @@
 - **Contrôler :** après une mise à jour du jeu, un bouton compare ce que l'éditeur lit avec des valeurs connues et montre ce qui a bougé.
 - **Autre partie chargée :** les modifications s'arrêtent jusqu'à ce que la nouvelle soit lue.
 
-## Obtenir l'éditeur
-
-Il n'y a pas encore de téléchargement prêt à l'emploi. Pour créer le `.exe` toi-même, va à [Créer l'exe](#créer-lexe).
-
-## Comment l'utiliser
-
-1. Lance Football Manager 27 et charge ta partie.
-2. Lance `RegistaFM.exe`. Il se connecte tout seul ; lire une grosse partie prend souvent 10 à 20 secondes, plus sur un ordinateur lent.
-3. Cherche un joueur, un membre du staff ou un club, change une valeur et appuie sur **Entrée**. **Échap** annule la saisie, **Ctrl+Z** annule la modification.
-4. Sauvegarde dans Football Manager pour garder tes changements.
-
-Si le jeu affiche encore une ancienne valeur, ferme le profil et rouvre-le, ou clique sur Continuer.
+</details>
 
 ## Pour les curieux
 
@@ -109,8 +163,6 @@ Il faut le [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0).
 dotnet run -c Release --project tests/SquadEditor.Tests
 dotnet publish src/SquadEditor.App/SquadEditor.App.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish_folder
 ```
-
-L'exe n'est pas signé, donc Windows SmartScreen peut afficher un avertissement : **Informations complémentaires → Exécuter quand même**.
 
 ## Contribuer
 

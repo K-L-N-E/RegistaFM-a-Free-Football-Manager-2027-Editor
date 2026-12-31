@@ -1,29 +1,95 @@
 # RegistaFM – free real-time editor for Football Manager 27 (FM27)
 
-**RegistaFM by Kelyane is a free, open-source, real-time FM27 editor.** Load your save, open the editor, and change players, staff, contracts and clubs while the game runs.
+**Edit your players, staff, contracts and clubs while Football Manager 27 is running.** RegistaFM by Kelyane is a free, open-source FM27 editor.
 
 [Français](README.fr.md) · [Türkçe](README.tr.md)
 
-> RegistaFM used to be called "Fm Editor By Kelyane".
+[![Download: coming soon](https://img.shields.io/badge/Download-coming%20soon-7C3AED?style=for-the-badge)](#install-in-3-steps)
 
 ![The "My club" page: tactic, finances, pending transfers, injuries and contracts](docs/images/my-club-en.png)
 
-> **Status: 1.0 beta.** Windows, single-player only. Checked with Football Manager 27.2.1: on any other version the editor stays read-only. Always back up your save before editing.
+> **Version 1.0 beta** · Windows · single-player only · checked with Football Manager 27.2.1
 >
-> **Mac:** a macOS version is in the works. It is not available yet.
+> RegistaFM used to be called "Fm Editor By Kelyane".
 
-## What's new in December 2026
+## Why use it
 
-- **"My club" redrawn:** the overview and the season review take your club's colours, with cards for the players.
-- **Season history:** league position, trophies and best players of each season.
-- **Similar players:** a new tab on the player page, with every FM27 role.
-- **"Injured", "Banned" and "Unhappy" labels** in the player lists.
-- **Competition and nation pages:** logo or crest, colours, and a photo of the trophy for competitions.
-- **Automatic refresh:** a new injury or ban shows up in the lists without pressing F5.
-- **Faster:** the save is read faster, and competition pages open faster.
-- **Translations completed** in all 12 languages, positions and role abbreviations included.
+- **Live:** change a value in RegistaFM and the game picks it up, without reloading your save.
+- **Your whole club on one page:** tactic, finances, transfers, injuries, suspensions and contracts, with buttons to act.
+- **Transfers and contracts:** transfer, loan, extend, change the clauses or the price of a transfer already agreed.
+- **Season review and history:** league position, trophies and best players, season after season.
+- **Similar players:** up to 20 players from other clubs for the same role.
+- **Made to protect your save:** undo with Ctrl+Z, a one-click backup, and no writing on a version of the game that was not checked.
 
-## What it does
+## Screenshots
+
+Click a picture to enlarge it.
+
+<table>
+<tr>
+<td width="50%" align="center"><a href="docs/images/my-club-actions-en.png"><img src="docs/images/my-club-actions-en.png" alt="The cards of &quot;My club&quot;: best players, prospects, injured and banned players"></a><br><sub>Players to watch, injured and suspended</sub></td>
+<td width="50%" align="center"><a href="docs/images/season-review-en.png"><img src="docs/images/season-review-en.png" alt="The season review: league position, best players, trophies won and figures per competition"></a><br><sub>Season review</sub></td>
+</tr>
+<tr>
+<td width="50%" align="center"><a href="docs/images/season-review-players-en.png"><img src="docs/images/season-review-players-en.png" alt="The player cards of the season review: rating, matches, minutes, goals and assists"></a><br><sub>Players in the season review</sub></td>
+<td width="50%" align="center"><a href="docs/images/season-history-en.png"><img src="docs/images/season-history-en.png" alt="The season history: league position, trophies won and best players of each season"></a><br><sub>Season history</sub></td>
+</tr>
+<tr>
+<td width="50%" align="center"><a href="docs/images/squad-en.png"><img src="docs/images/squad-en.png" alt="A squad with its injured, banned and unhappy players"></a><br><sub>Squad and tags</sub></td>
+<td width="50%" align="center"><a href="docs/images/contract-en.png"><img src="docs/images/contract-en.png" alt="A player's contract page, with bonuses and clauses"></a><br><sub>Contract, bonuses and clauses</sub></td>
+</tr>
+<tr>
+<td width="50%" align="center"><a href="docs/images/similar-en.png"><img src="docs/images/similar-en.png" alt="Similar players for the same role"></a><br><sub>Similar players</sub></td>
+<td width="50%" align="center"><a href="docs/images/competition-en.png"><img src="docs/images/competition-en.png" alt="A competition page, with its trophy, rules and prize money"></a><br><sub>A competition page</sub></td>
+</tr>
+</table>
+
+Every page takes the colours of the club:
+
+![The top of seven club pages, each in its club's colours](docs/images/club-colours-en.png)
+
+## Install in 3 steps
+
+> The download is coming soon. Until then, you can [build the exe yourself](#building).
+
+1. Download `RegistaFM.exe`. There is nothing else to install.
+2. Start Football Manager 27 and load your save.
+3. Open `RegistaFM.exe`. It connects on its own; reading a large save often takes 10 to 20 seconds, longer on a slow computer.
+
+**Windows shows a warning?** The exe is not code-signed, which means it has no paid certificate proving where it comes from. Click **More info → Run anyway**.
+
+### Make a change
+
+1. Find a player, staff member or club with **Ctrl+F**.
+2. Change a value and press **Enter**. **Esc** cancels, **Ctrl+Z** undoes.
+3. Save the game in Football Manager to keep your changes.
+
+If the game still shows an old value, close the profile and open it again, or press Continue.
+
+## FAQ
+
+**Is it really free?**
+Yes. The code is public, under the MIT license.
+
+**Does it work on Mac?**
+Not yet. A macOS version is in the works.
+
+**Which version of the game?**
+RegistaFM is checked with Football Manager 27.2.1. On any other version it reads your save but changes nothing.
+
+**Is it risky for my save?**
+An editor changes your save, so there is always some risk. Make a copy first: the "Backup" button copies your latest save file.
+
+**Can I use it online?**
+No, it is made for single-player saves.
+
+**Where do the logos, faces and kits come from?**
+From the graphics packs you already use in the game. RegistaFM does not include any.
+
+## Everything it does
+
+<details>
+<summary><b>See the full list</b></summary>
 
 **My club**
 - Your tactic, finances, pending transfers, promises, injuries, bans and ending contracts on one page, with buttons to act on them.
@@ -58,25 +124,24 @@
 - Logos, faces, shirts and trophy photos come from the graphics packs you already use in the game. Without a trophy photo, the season review and history show the competition's logo.
 - Club, player and staff pages take the club's own colours, and its shirts are shown at the top of its page.
 
-![The cards of "My club": best players, prospects, injured and banned players](docs/images/my-club-actions-en.png)
+</details>
 
-![The top of seven club pages, each in its club's colours](docs/images/club-colours-en.png)
+<details>
+<summary><b>What's new in December 2026</b></summary>
 
-![A player's contract page, with bonuses and clauses](docs/images/contract-en.png)
+- **"My club" redrawn:** the overview and the season review take your club's colours, with cards for the players.
+- **Season history:** league position, trophies and best players of each season.
+- **Similar players:** a new tab on the player page, with every FM27 role.
+- **"Injured", "Banned" and "Unhappy" labels** in the player lists.
+- **Competition and nation pages:** logo or crest, colours, and a photo of the trophy for competitions.
+- **Automatic refresh:** a new injury or ban shows up in the lists without pressing F5.
+- **Faster:** the save is read faster, and competition pages open faster.
+- **Translations completed** in all 12 languages, positions and role abbreviations included.
 
-![The season review: league position, best players, trophies won and figures per competition](docs/images/season-review-en.png)
+</details>
 
-![The player cards of the season review: rating, matches, minutes, goals and assists](docs/images/season-review-players-en.png)
-
-![The season history: league position, trophies won and best players of each season](docs/images/season-history-en.png)
-
-![A squad with its injured, banned and unhappy players](docs/images/squad-en.png)
-
-![A competition page, with its trophy, rules and prize money](docs/images/competition-en.png)
-
-![Similar players for the same role](docs/images/similar-en.png)
-
-## Made to protect your save
+<details>
+<summary><b>Made to protect your save</b></summary>
 
 - **Undo:** Ctrl+Z takes back your changes.
 - **Backup:** one button copies your latest save file.
@@ -84,18 +149,7 @@
 - **Check:** after a game update, one button compares what the editor reads with known values and shows what moved.
 - **Another save loaded:** editing stops until the new one is read.
 
-## Getting the editor
-
-There is no ready-made download yet. To build the `.exe` yourself, see [Building](#building).
-
-## How to use it
-
-1. Start Football Manager 27 and load your save.
-2. Start `RegistaFM.exe`. It connects on its own; reading a large save often takes 10 to 20 seconds, longer on a slow computer.
-3. Find a player, staff member or club, change a value and press **Enter**. **Esc** cancels, **Ctrl+Z** undoes.
-4. Save the game in Football Manager to keep your changes.
-
-If the game still shows an old value, close the profile and open it again, or press Continue.
+</details>
 
 ## Under the hood
 
@@ -134,8 +188,6 @@ Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 dotnet run -c Release --project tests/SquadEditor.Tests
 dotnet publish src/SquadEditor.App/SquadEditor.App.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish_folder
 ```
-
-The exe is not code-signed, so Windows SmartScreen may warn you: **More info → Run anyway**.
 
 ## Contributing
 
