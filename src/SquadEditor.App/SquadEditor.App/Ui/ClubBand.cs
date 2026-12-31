@@ -97,6 +97,17 @@ public sealed class ClubBand
 		}
 	}
 
+	/// <summary>A colour of the club for white text to sit on: its main one, or the other when that is white. The usual header's blue without one.</summary>
+	public static Color Dark(IMemory memory, ulong club)
+	{
+		Color c = Read(memory, club) is { } main && !IsWhite(main) ? main : Second(memory, club) ?? Color.FromRgb(0x1C, 0x3F, 0x86);
+		while (Theme.Luminance(c) > 0.11)
+		{
+			c = Darker(c, 0.97);
+		}
+		return c;
+	}
+
 	/// <summary>The club's main colour: white as it is, any other dark enough for the white text on it.</summary>
 	public static Color? Read(IMemory memory, ulong club) => Main(Stored(memory, club));
 

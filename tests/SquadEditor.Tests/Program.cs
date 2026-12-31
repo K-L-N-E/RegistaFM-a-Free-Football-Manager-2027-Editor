@@ -850,6 +850,27 @@ Test("les maillots d'un club sont trouvés, sans se mélanger avec son logo", _ 
 		Directory.Delete(root, true);
 	}
 });
+Test("la photo d'un trophée est trouvée à part du logo de la compétition, et manque sans pack", _ =>
+{
+	string root = Directory.CreateTempSubdirectory("squadeditor-trophees").FullName;
+	try
+	{
+		File.WriteAllText(Path.Combine(root, "config.xml"), """
+			<record><list id="maps"><record from="logo" to="graphics/pictures/comp/11/logo"/><record from="coupe" to="graphics/pictures/wts-trophies/11/trophy"/>
+			<record from="logo" to="graphics/pictures/comp/12/logo"/></list></record>
+			""");
+		File.WriteAllText(Path.Combine(root, "logo.png"), "");
+		File.WriteAllText(Path.Combine(root, "coupe.png"), "");
+		GraphicsIndex index = GraphicsIndex.Build(root);
+		Same("coupe.png", Path.GetFileName(index.FileOf("trophy:11")), "trophée");
+		Same("logo.png", Path.GetFileName(index.FileOf("comp:11")), "logo");
+		Same(null, index.Trophy(12), "sans trophée : le logo servira");
+	}
+	finally
+	{
+		Directory.Delete(root, true);
+	}
+});
 Test("le blason d'un pays est trouvé à part de son drapeau", _ =>
 {
 	string root = Directory.CreateTempSubdirectory("squadeditor-blasons").FullName;
@@ -1050,6 +1071,79 @@ Test("le bilan de saison lit les chiffres d'un joueur, écarte les copies de mat
 	Same(new SeasonStats(3, 200, 4, 1, 141, 2), inCup[7001], "sans les matchs joués avec un autre club");
 });
 
+Test("l'historique garde les saisons, même quand le jeu les oublie ou qu'un joueur s'en va", g =>
+{
+	string folder = Directory.CreateTempSubdirectory("squadeditor-saisons").FullName, usual = SeasonHistory.FilePath;
+	SeasonHistory.FilePath = Path.Combine(folder, "seasons.json");
+	try
+	{
+		typeof(GameData).GetProperty("SaveKey")!.SetValue(g.Data, "save:1");
+		ulong alpha = g.Teams["Alpha"], beta = g.Teams["Beta"], old = 0x6000, league = 0x5000;
+		g.Memory.Put(alpha + 8, 611u);
+		g.Memory.Put(alpha + 0x50, league);
+		PlayerRow ada = g.Data.Players.First(p => p.Address == g.Players["Ada"]);
+		ulong figures = g.Memory.Alloc(0x60), sums = g.Memory.Alloc(32);
+		g.Memory.Put(ada.Address + 0x108, figures);
+		g.Memory.Put(figures + 0x48, sums);
+		void Goals(byte games, byte goals) => g.Memory.Put(sums + 8, (ushort)(games * 70), (ushort)(games * 90), games, (byte)0, games, goals, (byte)0);
+		SeasonMatch Match(int season, int day, ulong competition, int goals) => new(alpha, beta, new DateTime(season, 8, 1).AddDays(day), competition, season, goals, 0);
+		List<SeasonMatch> past = Enumerable.Range(0, 10).Select(i => Match(2027, i, old, 1)).ToList(), now = [Match(2028, 0, league, 2), Match(2028, 7, league, 0)];
+		string Kept() => string.Join(" ; ", SeasonHistory.Load().OrderBy(r => r.Season).Select(r => $"{r.Name} {r.Place}/{r.Teams} {r.Points}pts {r.Scorer?.Value.ToString() ?? "-"}"));
+		void Update(params SeasonMatch[] matches) => SeasonHistory.Update(g.Data, alpha, [ada], [.. matches]);
+
+		SeasonMatch Cup(ulong home, ulong away, int day, int homeGoals) => new(home, away, new DateTime(2027, 9, 1).AddDays(day), 0x7000, 2027, homeGoals, 1);
+		ulong gamma = g.Teams["Gamma"];
+		Same(true, SeasonHistory.Won(g.Memory, [Cup(beta, gamma, 0, 2), Cup(alpha, beta, 7, 3)], alpha), "finale gagnée");
+		Same(false, SeasonHistory.Won(g.Memory, [Cup(beta, gamma, 0, 2), Cup(alpha, beta, 7, 0)], alpha), "finale perdue");
+		Same(null, SeasonHistory.Won(g.Memory, [Cup(beta, gamma, 0, 2), Cup(alpha, beta, 7, 1)], alpha), "finale aux tirs au but : inconnu");
+		Same(false, SeasonHistory.Won(g.Memory, [Cup(alpha, gamma, 0, 0), Cup(beta, gamma, 7, 3)], alpha), "éliminé avant la finale");
+		Same(null, SeasonHistory.Won(g.Memory, [Cup(alpha, beta, 0, 2), Cup(beta, alpha, 7, 0)], alpha), "pas une coupe à élimination directe : inconnu");
+		Same(true, SeasonHistory.Won(g.Memory, past, alpha), "championnat entier");
+
+		Goals(2, 3);
+		Update([.. past, .. now]);
+		Same("2027/28 1/2 30pts - ; 2028/29 1/2 4pts 3", Kept(), "saison passée retrouvée, saison en cours");
+		Update([.. past.Take(4), .. now]);
+		Same("2027/28 1/2 30pts - ; 2028/29 1/2 4pts 3", Kept(), "matchs passés à moitié oubliés");
+
+		ulong club = g.Memory.ReadPointer(alpha + 0x30), info = g.Memory.Alloc(0x60), records = g.Memory.Alloc(0x300);
+		g.Memory.Put(club + 0xB0, info);
+		g.Memory.Put(info + 0x50, records);
+		g.Memory.Put(records + 0x229, (byte)0x1D);
+		g.Memory.Put(records + 0x2A1, (byte)0x21);
+		g.Memory.Put(records + 0x230, ada.Address + 0x288);
+		g.Memory.Put(records + 0x248, (ushort)2027, (byte)53, (byte)72);
+		g.Memory.Put(records + 0x2A8, ada.Address + 0x288);
+		g.Memory.Put(records + 0x2B8, (ushort)2026, (byte)22);
+		Same(null, SeasonHistory.Records(g.Data, alpha, 2027).Goals, "autre disposition du jeu : rien");
+		g.Memory.Put(records + 0x2C9, (byte)0x23);
+		Same(new SeasonBest(ada.Name, 72, ada.Uid), SeasonHistory.Records(g.Data, alpha, 2027).Goals, "record de buts de cette saison");
+		Same(null, SeasonHistory.Records(g.Data, alpha, 2027).Assists, "record de passes d'une autre saison");
+		g.Memory.Put(records + 0x248, (ushort)1999);
+		Goals(1, 1);
+		Update([.. now, Match(2028, 14, league, 1)]);
+		Same("2027/28 1/2 30pts - ; 2028/29 1/2 7pts 3", Kept(), "le meilleur buteur est parti, le reste avance");
+		Update(now[0]);
+		Same("2027/28 1/2 30pts - ; 2028/29 1/2 3pts 1", Kept(), "ancienne sauvegarde rechargée");
+		Update(Match(2029, 0, league, 1));
+		Same("2027/28 1/2 30pts - ; 2028/29 1/2 3pts 1 ; 2029/30 1/2 3pts 1", Kept(), "nouvelle saison");
+		typeof(GameData).GetProperty("SaveKey")!.SetValue(g.Data, "save:2");
+		Update([.. past.Take(4), .. now]);
+		Same(1, SeasonHistory.Load().Count(r => r.Save == "save:2"), "autre partie à part, sans la saison incomplète");
+		Same(3, SeasonHistory.Load().Count(r => r.Save == "save:1"), "la première partie reste");
+
+		File.WriteAllText(SeasonHistory.FilePath, "abîmé");
+		bool refused = false;
+		try { Update([.. now]); } catch (System.Text.Json.JsonException) { refused = true; }
+		Same(true, refused, "fichier illisible signalé");
+		Same("abîmé", File.ReadAllText(SeasonHistory.FilePath), "un fichier illisible n'est jamais écrasé");
+	}
+	finally
+	{
+		SeasonHistory.FilePath = usual;
+		Directory.Delete(folder, true);
+	}
+});
 Test("les clubs d'un championnat ne se mélangent pas avec ceux d'un autre pays qui a le même nom", g =>
 {
 	g.Memory.Put(g.Teams["Alpha"] + 0x50, 0x5000UL);

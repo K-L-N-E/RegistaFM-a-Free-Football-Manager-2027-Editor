@@ -214,7 +214,7 @@ public static class SeasonReview
 		return page;
 	}
 
-	private static ulong LeagueOf(GameData data, ulong team)
+	internal static ulong LeagueOf(GameData data, ulong team)
 	{
 		try
 		{
@@ -253,6 +253,23 @@ public static class SeasonReview
 		return figures;
 	}
 
+	private static Line? Top(List<Line> played, Func<Line, double> by) => played.Where(l => by(l) > 0).OrderByDescending(by).ThenBy(l => l.Minutes).FirstOrDefault();
+
+	/// <summary>One good match is not the best season: only those who played half as much as the most used.</summary>
+	private static Line? BestRated(List<Line> played)
+	{
+		int most = played.Select(l => l.Minutes).DefaultIfEmpty().Max();
+		return Top(played, l => l.Minutes * 2 >= most ? l.Rating : 0);
+	}
+
+	/// <summary>The players with the most goals, the most assists and the best rating of the season; null for none.</summary>
+	public static (SeasonBest? Goals, SeasonBest? Assists, SeasonBest? Rating) Leaders(GameData data, IEnumerable<PlayerRow> squad)
+	{
+		List<Line> played = squad.Select(p => new Line(p, Read(data.Memory, p.Address, Total))).Where(l => l.Games > 0).ToList();
+		static SeasonBest? Of(Line? l, Func<Line, double> value) => l == null ? null : new SeasonBest(l.Name, value(l), l.Player.Uid);
+		return (Of(Top(played, l => l.Goals), l => l.Goals), Of(Top(played, l => l.Assists), l => l.Assists), Of(BestRated(played), l => Math.Round(l.Rating, 2)));
+	}
+
 	private static Border Best(INavigator nav, List<Line> played)
 	{
 		var list = new StackPanel { Margin = new Thickness(12, 0, 12, 10) };
@@ -262,13 +279,10 @@ public static class SeasonReview
 			name.Click += (_, _) => nav.OpenPlayer(best!.Player.Address);
 			list.Children.Add(Columns(Build.Text(caption, 13, Build.Res("Muted")), name, Build.Text(best == null ? "" : value(best), 13, null, FontWeights.SemiBold)));
 		}
-		Line? Top(Func<Line, double> by) => played.Where(l => by(l) > 0).OrderByDescending(by).ThenBy(l => l.Minutes).FirstOrDefault();
-		// One good match is not the best season.
-		int most = played.Select(l => l.Minutes).DefaultIfEmpty().Max();
-		Add(Build.T("Gol", "Goals"), Top(l => l.Goals), l => l.Goals.ToString());
-		Add(Build.T("Asist", "Assists"), Top(l => l.Assists), l => l.Assists.ToString());
-		Add(Build.T("Ortalama puan", "Average rating"), Top(l => l.Minutes * 2 >= most ? l.Rating : 0), l => l.RatingText);
-		Add(Build.T("Dakika", "Minutes"), Top(l => l.Minutes), l => l.Minutes.ToString("N0", CoreText.Culture));
+		Add(Build.T("Gol", "Goals"), Top(played, l => l.Goals), l => l.Goals.ToString());
+		Add(Build.T("Asist", "Assists"), Top(played, l => l.Assists), l => l.Assists.ToString());
+		Add(Build.T("Ortalama puan", "Average rating"), BestRated(played), l => l.RatingText);
+		Add(Build.T("Dakika", "Minutes"), Top(played, l => l.Minutes), l => l.Minutes.ToString("N0", CoreText.Culture));
 		return Build.Card(Build.T("Sezonun en iyileri", "Best of the season"), list);
 	}
 

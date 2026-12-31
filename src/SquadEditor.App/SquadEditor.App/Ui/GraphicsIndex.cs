@@ -16,7 +16,7 @@ namespace SquadEditor.App.Ui;
 /// </summary>
 public sealed class GraphicsIndex
 {
-	private static readonly Regex Target = new Regex(@"graphics/pictures/(?<kind>[a-z_]+)/(?:r-)?(?<id>\d+)/(?<type>[a-z_ ]+|kits/(?:home|away|third))$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+	private static readonly Regex Target = new Regex(@"graphics/pictures/(?<kind>[a-z_-]+)/(?:r-)?(?<id>\d+)/(?<type>[a-z_ ]+|kits/(?:home|away|third))$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
 	private static readonly string[] Extensions = { ".png", ".jpg", ".jpeg" };
 
@@ -145,9 +145,9 @@ public sealed class GraphicsIndex
 				string kind = m.Groups["kind"].Value.ToLowerInvariant();
 				string type = m.Groups["type"].Value.ToLowerInvariant();
 				// Prefer the full-size logo / portrait over icons and small variants.
-				bool primary = type is "logo" or "portrait" or "flag";
+				bool primary = type is "logo" or "portrait" or "flag" or "trophy";
 				bool crest = kind == "nation" && crests.Success;
-				string key = $"{(crest ? "crest" : kind)}:{m.Groups["id"].Value}";
+				string key = $"{(crest ? "crest" : type == "trophy" ? "trophy" : kind)}:{m.Groups["id"].Value}";
 				if (type.StartsWith("kits/", StringComparison.Ordinal))
 				{
 					// Each shirt is a record of its own: "team:1870/kits/home".
@@ -168,6 +168,9 @@ public sealed class GraphicsIndex
 	public ImageSource? Club(uint id) => Get("club:" + id, 96);
 
 	public ImageSource? Comp(uint id) => Get("comp:" + id, 96);
+
+	/// <summary>The photo of the competition's trophy, for those who have a pack of them ("wts-trophies/11/trophy").</summary>
+	public ImageSource? Trophy(uint id) => _images.GetOrAdd("trimmed trophy:" + id, _ => Get("trophy:" + id, 240) is BitmapSource trophy ? Trimmed(trophy) : null);
 
 	/// <summary>The crest of the federation, else the flag.</summary>
 	public ImageSource? Nation(uint id) => _images.GetOrAdd("trimmed:" + id, _ => Get("crest:" + id, 160) is BitmapSource crest ? Trimmed(crest) : null) ?? Get("nation:" + id, 96);

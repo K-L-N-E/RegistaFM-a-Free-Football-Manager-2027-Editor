@@ -56,8 +56,8 @@ public sealed class MyClub : ContentControl
 	/// <summary>Null until read, or when the game's list was not found.</summary>
 	private List<PendingDeal>? _deals;
 	private bool _readingDeals;
-	/// <summary>The season review is shown instead of the overview.</summary>
-	private bool _review;
+	private enum Page { Overview, Review, History }
+	private Page _page;
 	private List<SeasonMatch>? _matches;
 	private bool _readingMatches, _noMatches;
 	private DateTime _nextMatches;
@@ -88,7 +88,7 @@ public sealed class MyClub : ContentControl
 			_ = FindTactics();
 		}
 		_ = FindDeals();
-		if (_review)
+		if (_page != Page.Overview)
 		{
 			string figures = SeasonFigures();
 			if (figures != _seasonFigures)
@@ -99,6 +99,10 @@ public sealed class MyClub : ContentControl
 				_shown = now;
 				Draw();
 			}
+		}
+		// Read once without the review too: the season is kept in the history each time the editor is opened.
+		if (_page != Page.Overview || _matches == null)
+		{
 			_ = FindMatches();
 		}
 		if (now.Count == _shown.Count && now.Zip(_shown).All(p => p.First.Same(p.Second)))
@@ -258,6 +262,13 @@ public sealed class MyClub : ContentControl
 		Refresh();
 	}
 
+	/// <summary>The players of a club who are in one of its teams.</summary>
+	private static List<PlayerRow> Real(IEnumerable<PlayerRow> all) =>
+		all.Where(p => p.Team.Length > 0 && p.Team != Build.T("Altyapı / Gri Oyuncular", "Youth / Virtual")).ToList();
+
+	private static List<PlayerRow> FirstTeam(List<PlayerRow> real) =>
+		real.GroupBy(p => p.Team).OrderByDescending(g => g.Average(p => p.CA)).FirstOrDefault()?.ToList() ?? [];
+
 	private string SeasonFigures() =>
 		string.Join("|", _clubs.SelectMany(c => _data.Squads[c.Address]).Select(p => SeasonReview.Read(_data.Memory, p.Address, SeasonReview.Total)));
 
@@ -273,7 +284,24 @@ public sealed class MyClub : ContentControl
 		_nextMatches = DateTime.UtcNow.AddMinutes(5);
 		try
 		{
-			List<SeasonMatch>? found = await Task.Run(() => SeasonReview.Matches(_data.Memory));
+			var teams = _clubs.Select(c => FirstTeam(Real(_data.Squads[c.Address]))).Where(t => t.Count > 0).ToList();
+			List<SeasonMatch>? found = await Task.Run(() =>
+			{
+				List<SeasonMatch>? read = SeasonReview.Matches(_data.Memory);
+				try
+				{
+					foreach (List<PlayerRow> team in read == null ? [] : teams)
+					{
+						SeasonHistory.Update(_data, team[0].TeamAddress, team, read!);
+					}
+				}
+				catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+				{
+					// The review works without its history.
+					ErrorLog.Write(ex);
+				}
+				return read;
+			});
 			_noMatches = found == null;
 			_matches = found ?? _matches;
 		}
@@ -283,7 +311,7 @@ public sealed class MyClub : ContentControl
 		}
 		_readingMatches = false;
 		// Drawing again would undo the sorting of the table.
-		if (_review && (_noMatches || _matches?.Count != before))
+		if (_page != Page.Overview && (_noMatches || _matches?.Count != before))
 		{
 			Draw();
 		}
@@ -312,13 +340,22 @@ public sealed class MyClub : ContentControl
 			stack.Children.Add(part);
 			part.Children.Add(Header(club, _shown[i], squad));
 			part.Children.Add(Views());
-			if (_review)
+			if (_page == Page.History)
 			{
-				List<PlayerRow> real = all.Where(p => p.Team.Length > 0 && p.Team != Build.T("Altyapı / Gri Oyuncular", "Youth / Virtual")).ToList();
+				// The seasons kept are those of the first team.
+				if (FirstTeam(Real(all)) is { Count: > 0 } first)
+				{
+					part.Children.Add(SeasonHistory.View(_data, _nav, club.Address, first[0].TeamAddress, _matches, _noMatches));
+				}
+				continue;
+			}
+			if (_page == Page.Review)
+			{
+				List<PlayerRow> real = Real(all);
 				if (real.Count > 0)
 				{
 					// A season is that of one team: the first one until another is picked.
-					string shown = real.Any(p => p.Team == team) ? team! : real.GroupBy(p => p.Team).OrderByDescending(g => g.Average(p => p.CA)).First().Key;
+					string shown = real.Any(p => p.Team == team) ? team! : FirstTeam(real)[0].Team;
 					part.Children.Add(Teams(club, real, shown));
 					List<PlayerRow> players = real.Where(p => p.Team == shown).ToList();
 					part.Children.Add(SeasonReview.View(_data, _nav, players[0].TeamAddress, players, _matches, _noMatches, _seasonKind, k => _seasonKind = k));
@@ -424,13 +461,13 @@ public sealed class MyClub : ContentControl
 	private UIElement Views()
 	{
 		var bar = new WrapPanel { Margin = new Thickness(6, 10, 0, 0) };
-		void Add(bool review, string label)
+		void Add(Page page, string label)
 		{
-			var b = new RadioButton { Content = label, Style = Build.StyleOf("Segment"), IsChecked = _review == review };
+			var b = new RadioButton { Content = label, Style = Build.StyleOf("Segment"), IsChecked = _page == page };
 			b.Checked += (_, _) =>
 			{
-				_review = review;
-				if (review)
+				_page = page;
+				if (page != Page.Overview)
 				{
 					_seasonFigures = SeasonFigures();
 					_ = FindMatches();
@@ -439,8 +476,9 @@ public sealed class MyClub : ContentControl
 			};
 			bar.Children.Add(b);
 		}
-		Add(false, Build.T("Genel bakış", "Overview"));
-		Add(true, Build.T("Sezon özeti", "Season review"));
+		Add(Page.Overview, Build.T("Genel bakış", "Overview"));
+		Add(Page.Review, Build.T("Sezon özeti", "Season review"));
+		Add(Page.History, Build.T("Sezon geçmişi", "Season history"));
 		return bar;
 	}
 
