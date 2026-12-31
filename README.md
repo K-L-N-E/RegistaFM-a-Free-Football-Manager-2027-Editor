@@ -8,6 +8,17 @@
 
 > **Status: 0.3 (preview).** Windows, single-player only. Checked with Football Manager 27.2.1: on any other version the editor stays read-only. Always back up your save before editing.
 
+## What's new in December 2026
+
+- **"My club" redrawn:** the overview and the season review take your club's colours, with cards for the players.
+- **Season history:** league position, trophies and best players of each season.
+- **Similar players:** a new tab on the player page, with every FM27 role.
+- **"Injured", "Banned" and "Unhappy" labels** in the player lists.
+- **Competition and nation pages:** logo or crest, colours, and a photo of the trophy for competitions.
+- **Automatic refresh:** a new injury or ban shows up in the lists without pressing F5.
+- **Faster:** the save is read faster, and competition pages open faster.
+- **Translations completed** in all 12 languages, positions and role abbreviations included.
+
 ## What it does
 
 **My club**
@@ -15,6 +26,7 @@
 - Heal players, lift bans, extend contracts, extend a promise or mark it as kept.
 - Register players for the league and Europe on any day.
 - Season review: league position, results, best players, trophies won, and each player's figures in every competition played.
+- Season history: the editor keeps the seasons it has read, even once the game forgets their details.
 
 **Players**
 - Attributes (hidden ones too), CA / PA, positions, traits, condition, morale, value and reputation.
@@ -32,14 +44,15 @@
 **Staff, clubs and competitions**
 - Staff attributes, jobs and contracts, with the attributes that matter for each job highlighted.
 - Club budgets, facilities, stadium, reputation and relationships.
-- Injuries and bans as coloured labels in the squad list, and a button that lifts all the bans of a squad.
+- Injuries, bans and unhappiness as coloured labels in the squad list, and a button that lifts all the bans of a squad.
 - League prize money and substitution rules.
+- A page for each competition and each nation, in its colours. The name of a league or a nation can be clicked from the player and club pages.
 
 **Finding your way**
 - Search everything with **Ctrl+F**, accents ignored, and filter by position, age, ability and more.
-- 12 languages (the newest texts may still show in English in some of them), dark and light themes, and money in £, €, $ or ₺.
-- Logos and faces come from the graphics packs you already use in the game.
-- Club, player and staff pages take the club's own colours.
+- 12 languages, dark and light themes, and money in £, €, $ or ₺.
+- Logos, faces, shirts and trophy photos come from the graphics packs you already use in the game. Without a trophy photo, the season review and history show the competition's logo.
+- Club, player and staff pages take the club's own colours, and its shirts are shown at the top of its page.
 
 ![The cards of "My club": best players, prospects, injured and banned players](docs/images/my-club-actions-en.png)
 
@@ -53,7 +66,7 @@
 
 ![The season history: league position, trophies won and best players of each season](docs/images/season-history-en.png)
 
-![A squad with its injured and banned players](docs/images/squad-en.png)
+![A squad with its injured, banned and unhappy players](docs/images/squad-en.png)
 
 ![A competition page, with its trophy, rules and prize money](docs/images/competition-en.png)
 
@@ -74,7 +87,7 @@ There is no ready-made download yet. To build the `.exe` yourself, see [Building
 ## How to use it
 
 1. Start Football Manager 27 and load your save.
-2. Start `Fm Editor By Kelyane.exe`. It connects on its own; reading a large save can take up to a minute.
+2. Start `Fm Editor By Kelyane.exe`. It connects on its own; reading a large save often takes 10 to 20 seconds, longer on a slow computer.
 3. Find a player, staff member or club, change a value and press **Enter**. **Esc** cancels, **Ctrl+Z** undoes.
 4. Save the game in Football Manager to keep your changes.
 

@@ -8,6 +8,17 @@
 
 > **Statut : 0.3 (préversion).** Windows, parties solo uniquement. Vérifié avec Football Manager 27.2.1 : sur une autre version, l'éditeur reste en lecture seule. Fais toujours une copie de ta partie avant de la modifier.
 
+## Les nouveautés de décembre 2026
+
+- **« Mon club » redessiné :** la vue d'ensemble et le bilan prennent les couleurs de ton club, avec des cartes pour les joueurs.
+- **Historique des saisons :** classement, trophées et meilleurs joueurs de chaque saison.
+- **Joueurs similaires :** un nouvel onglet sur la page du joueur, avec tous les rôles de FM27.
+- **Étiquettes « Blessé », « Suspendu » et « Mécontent »** dans les listes de joueurs.
+- **Pages des compétitions et des pays :** logo ou blason, couleurs, et photo du trophée pour les compétitions.
+- **Mise à jour automatique :** une nouvelle blessure ou suspension apparaît dans les listes sans appuyer sur F5.
+- **Plus rapide :** la partie se lit plus vite et les pages des compétitions s'ouvrent plus vite.
+- **Traductions complétées** dans les 12 langues, y compris les postes et les abréviations de rôles.
+
 ## Ce qu'il sait faire
 
 **Mon club**
@@ -15,6 +26,7 @@
 - Soigner un joueur, lever une suspension, prolonger un contrat, prolonger une promesse ou la marquer comme tenue.
 - Inscrire des joueurs en championnat et en Europe, n'importe quel jour.
 - Bilan de la saison : classement, résultats, meilleurs joueurs, trophées gagnés, et les chiffres de chaque joueur dans chaque compétition jouée.
+- Historique des saisons : l'éditeur garde les saisons qu'il a lues, même quand le jeu en oublie les détails.
 
 **Joueurs**
 - Attributs (même cachés), CA / PA, postes, traits, condition, moral, valeur et réputation.
@@ -32,14 +44,15 @@
 **Staff, clubs et compétitions**
 - Attributs, postes et contrats du staff, avec les attributs importants pour chaque poste mis en évidence.
 - Budgets, installations, stade, réputation et relations des clubs.
-- Blessures et suspensions en étiquettes de couleur dans l'effectif, et un bouton qui lève toutes les suspensions d'un effectif.
+- Blessures, suspensions et mécontentement en étiquettes de couleur dans l'effectif, et un bouton qui lève toutes les suspensions d'un effectif.
 - Primes de championnat et règles de remplacement.
+- Une page pour chaque compétition et chaque pays, avec ses couleurs. Le nom d'un championnat ou d'un pays est cliquable depuis les pages des joueurs et des clubs.
 
 **S'y retrouver**
 - Recherche partout avec **Ctrl+F**, sans se soucier des accents, et filtres par poste, âge, niveau et plus.
-- 12 langues (dans certaines, les textes les plus récents peuvent encore s'afficher en anglais), thèmes sombre et clair, montants en £, €, $ ou ₺.
-- Les logos et les visages viennent des packs graphiques que tu utilises déjà dans le jeu.
-- Les pages des clubs, des joueurs et du staff prennent les couleurs du club.
+- 12 langues, thèmes sombre et clair, montants en £, €, $ ou ₺.
+- Les logos, les visages, les maillots et les photos de trophées viennent des packs graphiques que tu utilises déjà dans le jeu. Sans photo de trophée, le bilan et l'historique montrent le logo de la compétition.
+- Les pages des clubs, des joueurs et du staff prennent les couleurs du club, et ses maillots s'affichent en haut de sa page.
 
 ![Les cartes de « Mon club » : meilleurs joueurs, espoirs, blessés et suspendus](docs/images/my-club-actions-fr.png)
 
@@ -53,7 +66,7 @@
 
 ![L'historique des saisons : classement, trophées gagnés et meilleurs joueurs de chaque saison](docs/images/season-history-fr.png)
 
-![Un effectif avec ses joueurs blessés et suspendus](docs/images/squad-fr.png)
+![Un effectif avec ses joueurs blessés, suspendus et mécontents](docs/images/squad-fr.png)
 
 ![La page d'une compétition, avec son trophée, ses règles et ses primes](docs/images/competition-fr.png)
 
@@ -74,7 +87,7 @@ Il n'y a pas encore de téléchargement prêt à l'emploi. Pour créer le `.exe`
 ## Comment l'utiliser
 
 1. Lance Football Manager 27 et charge ta partie.
-2. Lance `Fm Editor By Kelyane.exe`. Il se connecte tout seul ; lire une grosse partie peut prendre jusqu'à une minute.
+2. Lance `Fm Editor By Kelyane.exe`. Il se connecte tout seul ; lire une grosse partie prend souvent 10 à 20 secondes, plus sur un ordinateur lent.
 3. Cherche un joueur, un membre du staff ou un club, change une valeur et appuie sur **Entrée**. **Échap** annule la saisie, **Ctrl+Z** annule la modification.
 4. Sauvegarde dans Football Manager pour garder tes changements.
 
