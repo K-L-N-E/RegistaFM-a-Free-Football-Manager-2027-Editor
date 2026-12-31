@@ -267,14 +267,14 @@ public static class SeasonReview
 		return new Border { Style = Build.StyleOf("CardBorder"), Background = new LinearGradientBrush(colour, deep, 0), CornerRadius = new CornerRadius(10), Child = panel };
 	}
 
-	private static TextBlock Big(string text, double size, Brush? colour = null)
+	internal static TextBlock Big(string text, double size, Brush? colour = null)
 	{
 		TextBlock t = Build.Text(text, size, colour ?? SeasonHistory.White, FontWeights.Bold);
 		t.FontFamily = (FontFamily)Application.Current.Resources["DisplayFont"];
 		return t;
 	}
 
-	private static ImageSource? Crest(GameData data, ulong club) => data.ClubsByAddress.TryGetValue(club, out ClubRow? row) ? ImageLookup.Graphics.Club(row.Uid) : null;
+	internal static ImageSource? Crest(GameData data, ulong club) => data.ClubsByAddress.TryGetValue(club, out ClubRow? row) ? ImageLookup.Graphics.Club(row.Uid) : null;
 
 	private static Line? Top(List<Line> played, Func<Line, double> by) => played.Where(l => by(l) > 0).OrderByDescending(by).ThenBy(l => l.Minutes).FirstOrDefault();
 
@@ -562,17 +562,23 @@ public static class SeasonReview
 		all.Children.Add(position);
 		all.Children.Add(figures);
 		var card = new Border { Style = Build.StyleOf("CardBorder"), CornerRadius = new CornerRadius(10), Margin = new Thickness(0), Child = all };
+		return Clickable(card, line.Name, $"{line.Name}  ·  {line.Position}", () => nav.OpenPlayer(line.Player.Address));
+	}
+
+	/// <summary>A whole card to click on, outlined in gold under the mouse.</summary>
+	internal static Button Clickable(Border card, string name, string tip, Action click)
+	{
 		var button = new Button
 		{
-			Content = card, ToolTip = $"{line.Name}  ·  {line.Position}", Margin = new Thickness(0, 0, 8, 8), Cursor = Cursors.Hand,
+			Content = card, ToolTip = tip, Margin = new Thickness(0, 0, 8, 8), Cursor = Cursors.Hand,
 			HorizontalContentAlignment = HorizontalAlignment.Stretch,
 			Template = new ControlTemplate(typeof(Button)) { VisualTree = new FrameworkElementFactory(typeof(ContentPresenter)) }
 		};
-		System.Windows.Automation.AutomationProperties.SetName(button, line.Name);
+		System.Windows.Automation.AutomationProperties.SetName(button, name);
 		Brush usual = card.BorderBrush;
 		button.MouseEnter += (_, _) => card.BorderBrush = SeasonHistory.Gold;
 		button.MouseLeave += (_, _) => card.BorderBrush = usual;
-		button.Click += (_, _) => nav.OpenPlayer(line.Player.Address);
+		button.Click += (_, _) => click();
 		return button;
 	}
 }

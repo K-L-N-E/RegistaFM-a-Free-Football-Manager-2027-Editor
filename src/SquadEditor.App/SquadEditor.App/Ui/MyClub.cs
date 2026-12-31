@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 
 namespace SquadEditor.App.Ui;
@@ -18,7 +19,7 @@ public sealed class MyClub : ContentControl
 {
 	private const int FoldedRows = 5, ProspectAge = 21;
 
-	private enum Kind { Injured, Suspended, Unhappy, Promise, Deal, PlayerContract, StaffContract, Listed, Registered, NotRegistered }
+	private enum Kind { Injured, Suspended, Unhappy, Promise, Deal, PlayerContract, StaffContract, Registered, NotRegistered }
 
 	/// <summary>Urgency: 2 red, 1 orange, 0 grey.</summary>
 	private sealed record Entry(Kind Kind, PlayerRow? Player, StaffRow? Staff, string Detail, string Tip, int Urgency, long Order, Promise? Promise = null, SquadList? List = null, PendingDeal? Deal = null)
@@ -368,31 +369,32 @@ public sealed class MyClub : ContentControl
 			var top = new Grid();
 			top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(4, GridUnitType.Star) });
 			top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
-			top.Children.Add(TacticCard(_shown[i].Tactic));
+			top.Children.Add(TacticCard(club, _shown[i].Tactic));
 			var right = new DockPanel();
-			Border finances = Finances(_shown[i], all);
+			Border finances = Finances(club, _shown[i], all);
 			DockPanel.SetDock(finances, Dock.Top);
 			right.Children.Add(finances);
 			right.Children.Add(Card(Build.T("Bekleyen transferler", "Pending transfers"), entries, Kind.Deal, _shown[i].NoDeals));
 			Grid.SetColumn(right, 1);
 			top.Children.Add(right);
 			part.Children.Add(top);
-
-			Border[] registrations = _shown[i].Entries.Where(e => e.List != null).GroupBy(e => e.List!).Select(list => RegistrationCard(list.Key, list.ToArray(), team)).ToArray();
-			Border promises = Card(Build.T("Sözler", "Promises"), entries, Kind.Promise);
-			if (registrations.Length % 2 == 0)
-			{
-				// Nothing to sit beside it.
-				Grid.SetColumnSpan(promises, 2);
-			}
 			part.Children.Add(TwoColumns(
 			[
-				ToFixCard(entries), ContractsCard(entries), promises, .. registrations,
-				PlayersCard(Build.T("En iyi oyuncular", "Best players"), squad.OrderByDescending(p => p.CA), p => $"CA {p.CA}  ·  PA {p.PA}"),
-				PlayersCard(Build.F("Genç yetenekler (en fazla {0} yaş)", "Prospects ({0} or younger)", ProspectAge),
+				PlayersCard(club, Build.T("En iyi oyuncular", "Best players"), squad.OrderByDescending(p => p.CA), "CA", p => p.CA, p => $"PA {p.PA}"),
+				PlayersCard(club, Build.F("Genç yetenekler (en fazla {0} yaş)", "Prospects ({0} or younger)", ProspectAge),
 					squad.Where(p => p.Age > 0 && p.Age <= ProspectAge).OrderByDescending(p => p.PA).ThenByDescending(p => p.CA),
-					p => $"PA {p.PA}  ·  CA {p.CA}  ·  " + Build.F("{0} yaşında", "{0} years old", p.Age)),
+					"PA", p => p.PA, p => $"CA {p.CA}  ·  " + Build.F("{0} yaşında", "{0} years old", p.Age)),
 			]));
+
+			Border[] registrations = _shown[i].Entries.Where(e => e.List != null).GroupBy(e => e.List!).Select(list => RegistrationCard(list.Key, list.ToArray(), team)).ToArray();
+			Border toFix = ToFixCard(entries);
+			Grid.SetColumnSpan(toFix, 2);
+			if (registrations.Length % 2 == 1)
+			{
+				// Nothing to sit beside it.
+				Grid.SetColumnSpan(registrations[^1], 2);
+			}
+			part.Children.Add(TwoColumns([toFix, ContractsCard(entries), Card(Build.T("Sözler", "Promises"), entries, Kind.Promise), .. registrations]));
 		}
 		_scroll.Content = stack;
 	}
@@ -503,7 +505,7 @@ public sealed class MyClub : ContentControl
 		return bar;
 	}
 
-	private Border TacticCard(TacticPlace[]? places)
+	private Border TacticCard(ClubRow club, TacticPlace[]? places)
 	{
 		var phases = new StackPanel { Orientation = Orientation.Horizontal };
 		void Phase(string label, bool withBall)
@@ -515,17 +517,28 @@ public sealed class MyClub : ContentControl
 		Phase(Build.T("Topla", "With the ball"), true);
 		Phase(Build.T("Topsuz", "Without the ball"), false);
 
-		const double length = 900, width = 480, badgeWidth = 124, badgeHeight = 76;
+		const double length = 900, width = 620, badgeWidth = 124, badgeHeight = 96;
 		// The shared pitch is upright: turned right, our goal is on the left and the left flank on top.
 		Canvas grass = PlayerVisuals.CreatePitchCanvas(width, length);
 		grass.LayoutTransform = new RotateTransform(90);
 		var pitch = new Canvas { Width = length, Height = width };
 		pitch.Children.Add(grass);
+		// Darker towards the edges, with the crest on the centre circle.
+		var shade = new RadialGradientBrush(Color.FromArgb(0, 0, 0, 0), Color.FromArgb(0x78, 0, 0, 0)) { RadiusX = 0.75, RadiusY = 0.85 };
+		shade.Freeze();
+		pitch.Children.Add(new System.Windows.Shapes.Rectangle { Width = length, Height = width, RadiusX = 8, RadiusY = 8, Fill = shade, IsHitTestVisible = false });
+		if (ImageLookup.Graphics.Club(club.Uid) is { } crest)
+		{
+			var mark = new Image { Source = crest, Width = 150, Height = 150, Opacity = 0.16, IsHitTestVisible = false };
+			Canvas.SetLeft(mark, (length - 150) / 2);
+			Canvas.SetTop(mark, (width - 150) / 2);
+			pitch.Children.Add(mark);
+		}
 		foreach (TacticPlace place in places ?? [])
 		{
 			PlayerRow? p = _people.GetValueOrDefault(place.PersonId);
 			var sp = new StackPanel();
-			FrameworkElement photo = Build.Avatar(p == null ? null : ImageLookup.Graphics.Person(p.Uid), p?.Name ?? "?", 36, round: true);
+			FrameworkElement photo = Build.Avatar(p == null ? null : ImageLookup.Graphics.Person(p.Uid), p?.Name ?? "?", 54, round: true);
 			photo.HorizontalAlignment = HorizontalAlignment.Center;
 			sp.Children.Add(photo);
 			TextBlock name = Build.Text(p == null ? "—" : ClubBestXi.PitchShortName(p.Name), 13, Brushes.White, FontWeights.SemiBold);
@@ -534,7 +547,7 @@ public sealed class MyClub : ContentControl
 			string label = string.Join(" · ", new[] { position.Length <= 4 || place.Role.Length == 0 ? position : "", place.Role.Length > 0 ? Loc.Instance["Role." + place.Role] : "" }.Where(s => s.Length > 0));
 			TextBlock role = Build.Text(label, 11, new SolidColorBrush(Color.FromArgb(0xC8, 0xFF, 0xFF, 0xFF)));
 			name.HorizontalAlignment = role.HorizontalAlignment = HorizontalAlignment.Center;
-			sp.Children.Add(name);
+			sp.Children.Add(new Border { Background = new SolidColorBrush(Color.FromArgb(0xB4, 0x08, 0x0D, 0x18)), CornerRadius = new CornerRadius(4), Padding = new Thickness(7, 0, 7, 1), HorizontalAlignment = HorizontalAlignment.Center, Child = name });
 			sp.Children.Add(role);
 			var badge = new Button { Content = sp, Style = Build.StyleOf("GhostButton"), Width = badgeWidth, Height = badgeHeight, Padding = new Thickness(0), ToolTip = string.Join("\n", new[] { p?.Name ?? "", position, roleName }.Where(s => s.Length > 0)) };
 			badge.Resources["CardHover"] = Colors.OnDark(Build.Res("CardHover"));
@@ -556,59 +569,133 @@ public sealed class MyClub : ContentControl
 		return Build.Card(Build.T("Taktik", "Tactic"), new Viewbox { Child = pitch, Margin = new Thickness(10, 4, 10, 10) }, phases);
 	}
 
-	private Border Finances(State state, List<PlayerRow> all)
+	/// <summary>A thin bar filled up to this part (0 to 1), in the club's colour unless another is given.</summary>
+	private static Border Bar(double part, Brush? fill = null, Brush? track = null)
+	{
+		part = Math.Clamp(part, 0, 1);
+		var grid = new Grid();
+		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(part, GridUnitType.Star) });
+		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1 - part, GridUnitType.Star) });
+		var full = new Border { CornerRadius = new CornerRadius(2.5), Background = fill };
+		if (fill == null)
+		{
+			full.SetResourceReference(Border.BackgroundProperty, "Accent");
+		}
+		grid.Children.Add(full);
+		return new Border { Height = 5, CornerRadius = new CornerRadius(2.5), Background = track ?? Build.Res("Stroke"), Child = grid };
+	}
+
+	/// <summary>The wage bill on the club's colour, then the highest wages compared with each other.</summary>
+	private Border Finances(ClubRow club, State state, List<PlayerRow> all)
 	{
 		long wages = all.Sum(p => p.Wage);
-		var stack = new StackPanel { Margin = new Thickness(6, 0, 6, 10) };
-		void Line(string label, string value, Brush? brush = null)
-		{
-			var line = new DockPanel { Margin = new Thickness(8, 4, 8, 4) };
-			TextBlock v = Build.Text(value, 13, brush ?? Build.Res("Text"), FontWeights.SemiBold);
-			DockPanel.SetDock(v, Dock.Right);
-			line.Children.Add(v);
-			line.Children.Add(Build.Text(label, 12.5, Build.Res("Muted")));
-			stack.Children.Add(line);
-		}
+		(Color colour, Color deep) = SeasonHistory.Colours(_data, club.Address);
+		var bill = new StackPanel { Margin = new Thickness(18, 12, 18, 14) };
+		var figures = new DockPanel();
+		var left = new StackPanel();
+		left.Children.Add(SeasonReview.Big(Money.Format(wages, true), 26));
+		left.Children.Add(Build.Text(Build.T("Mevcut Kadro Maaş Yükü", "Current Squad Wage Bill"), 12, SeasonHistory.SoftWhite));
 		if (long.TryParse(state.WageBudget, NumberStyles.Integer, CultureInfo.InvariantCulture, out long budget) && budget > 0)
 		{
-			Line(Build.T("Maaş bütçesi", "Wage budget"), Money.Format(budget, true));
-			Line(Build.T("Mevcut Kadro Maaş Yükü", "Current Squad Wage Bill"), Money.Format(wages, true));
-			Line(Build.T("Maaş Bütçesi Kullanımı", "Wage Budget Usage"), $"{100.0 * wages / budget:0.0} %", wages > budget ? Build.Res("Danger") : Build.Res("Positive"));
+			var right = new StackPanel();
+			Brush used = wages > budget ? Colors.OnDark(Build.Res("Danger")) : Colors.OnDark(Build.Res("Positive"));
+			foreach (TextBlock t in new[] { SeasonReview.Big($"{100.0 * wages / budget:0.0} %", 26, used), Build.Text(Build.T("Maaş Bütçesi Kullanımı", "Wage Budget Usage"), 12, SeasonHistory.SoftWhite) })
+			{
+				t.HorizontalAlignment = HorizontalAlignment.Right;
+				right.Children.Add(t);
+			}
+			DockPanel.SetDock(right, Dock.Right);
+			figures.Children.Add(right);
+			figures.Children.Add(left);
+			bill.Children.Add(figures);
+			Border bar = Bar((double)wages / budget, used, new SolidColorBrush(Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF)));
+			bar.Margin = new Thickness(0, 10, 0, 6);
+			bill.Children.Add(bar);
+			bill.Children.Add(Build.Text($"{Build.T("Maaş bütçesi", "Wage budget")} :  {Money.Format(budget, true)}", 12, SeasonHistory.White, FontWeights.SemiBold));
 		}
 		else
 		{
-			Line(Build.T("Mevcut Kadro Maaş Yükü", "Current Squad Wage Bill"), Money.Format(wages, true));
+			figures.Children.Add(left);
+			bill.Children.Add(figures);
 		}
+		var stack = new StackPanel { Margin = new Thickness(10, 2, 10, 8) };
+		stack.Children.Add(new Border { Background = new LinearGradientBrush(colour, deep, 20), CornerRadius = new CornerRadius(8), Child = bill });
 		TextBlock caption = Build.Text(Build.T("En yüksek maaşlar", "Highest wages"), 12.5, Build.Res("Muted"), FontWeights.SemiBold);
-		caption.Margin = new Thickness(8, 10, 8, 4);
+		caption.Margin = new Thickness(6, 10, 6, 2);
 		stack.Children.Add(caption);
-		foreach (PlayerRow p in all.OrderByDescending(p => p.Wage).Take(FoldedRows))
+		List<PlayerRow> top = all.OrderByDescending(p => p.Wage).Take(FoldedRows).ToList();
+		foreach (PlayerRow p in top)
 		{
-			stack.Children.Add(Row(Listed(p, Money.Format(p.Wage, true))));
+			var line = new DockPanel();
+			FrameworkElement photo = Build.Avatar(ImageLookup.Graphics.Person(p.Uid), p.Name, 34, round: true);
+			photo.Margin = new Thickness(0, 0, 10, 0);
+			line.Children.Add(photo);
+			var texts = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
+			TextBlock wage = Build.Text(Money.Format(p.Wage, true), 13, null, FontWeights.SemiBold);
+			DockPanel.SetDock(wage, Dock.Right);
+			texts.Children.Add(wage);
+			TextBlock name = Build.Text(p.Name, 13, null, FontWeights.SemiBold);
+			if (OtherTeam(p) is { Length: > 0 } team)
+			{
+				name.Inlines.Add(new System.Windows.Documents.Run("  ·  " + team) { Foreground = Build.Res("Muted"), FontWeight = FontWeights.Normal });
+			}
+			texts.Children.Add(name);
+			var right = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+			right.Children.Add(texts);
+			right.Children.Add(Bar(top[0].Wage > 0 ? (double)p.Wage / top[0].Wage : 0));
+			line.Children.Add(right);
+			var row = new Border { Background = Brushes.Transparent, BorderBrush = Brushes.Transparent, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(6, 3, 8, 3), Child = line };
+			Button open = SeasonReview.Clickable(row, p.Name, p.Name, () => _nav.OpenPlayer(p.Address));
+			open.Margin = new Thickness(0);
+			stack.Children.Add(open);
 		}
 		Border card = Build.Card(Build.T("Finans", "Finances"), stack);
 		card.VerticalAlignment = VerticalAlignment.Top;
 		return card;
 	}
 
-	private static Entry Listed(PlayerRow p, string detail) => new Entry(Kind.Listed, p, null, detail, "", 0, 0);
+	/// <summary>The first team goes without saying.</summary>
+	private static string OtherTeam(PlayerRow p) => p.Team == Build.T("A Takım", "First team") ? "" : p.Team;
 
-	private Border PlayersCard(string title, IEnumerable<PlayerRow> players, Func<PlayerRow, string> detail)
+	/// <summary>The first players side by side, on the club's colour, with the figure that ranks them.</summary>
+	private Border PlayersCard(ClubRow club, string title, IEnumerable<PlayerRow> players, string rank, Func<PlayerRow, int> value, Func<PlayerRow, string> detail)
 	{
-		var list = new StackPanel { Margin = new Thickness(6, 0, 6, 10) };
+		(Color colour, Color deep) = SeasonHistory.Colours(_data, club.Address);
+		var cards = new UniformGrid { Rows = 1, Columns = FoldedRows, Margin = new Thickness(10, 2, 2, 4) };
 		foreach (PlayerRow p in players.Take(FoldedRows))
 		{
-			list.Children.Add(Row(Listed(p, detail(p))));
+			var top = new Grid { Height = 108 };
+			ImageSource? photo = ImageLookup.Graphics.Person(p.Uid);
+			FrameworkElement face = photo != null ? new Image { Source = photo, Width = 92, Height = 92 } : Build.Avatar(null, p.Name, 58, round: true);
+			face.VerticalAlignment = VerticalAlignment.Bottom;
+			face.HorizontalAlignment = HorizontalAlignment.Right;
+			face.Margin = photo != null ? new Thickness(0) : new Thickness(0, 0, 10, 14);
+			top.Children.Add(face);
+			var corner = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(9, 5, 0, 0) };
+			corner.Children.Add(SeasonReview.Big(value(p).ToString(), 22, Colors.OnDark(Colors.Attribute((int)Math.Round(value(p) / 10.0)))));
+			corner.Children.Add(Build.Text(rank, 11, SeasonHistory.White, FontWeights.SemiBold));
+			top.Children.Add(corner);
+			var all = new StackPanel();
+			all.Children.Add(new Border { Background = new LinearGradientBrush(colour, deep, 60), CornerRadius = new CornerRadius(9, 9, 0, 0), Child = top });
+			var texts = new StackPanel { Margin = new Thickness(6, 7, 6, 8) };
+			foreach (TextBlock t in new[] { Build.Text(p.Name, 12.5, null, FontWeights.SemiBold), Build.Text(detail(p), 11.5, Build.Res("Muted")), Build.Text(OtherTeam(p), 10.5, Build.Res("Muted")) })
+			{
+				t.HorizontalAlignment = HorizontalAlignment.Center;
+				texts.Children.Add(t);
+			}
+			all.Children.Add(texts);
+			var card = new Border { Style = Build.StyleOf("CardBorder"), CornerRadius = new CornerRadius(10), Margin = new Thickness(0), Child = all };
+			cards.Children.Add(SeasonReview.Clickable(card, p.Name, string.Join("  ·  ", new[] { p.Name, p.PositionsText, OtherTeam(p) }.Where(s => s.Length > 0)), () => _nav.OpenPlayer(p.Address)));
 		}
-		Border card = Build.Card(title, list);
-		card.VerticalAlignment = VerticalAlignment.Top;
-		return card;
+		return Build.Card(title, cards);
 	}
 
 	/// <summary>Injured, suspended and unhappy players in one card; a line says which of them there are none of.</summary>
 	private Border ToFixCard(Entry[] all)
 	{
 		var list = new StackPanel { Margin = new Thickness(6, 0, 6, 10) };
+		var rows = new UniformGrid { Columns = 2 };
+		list.Children.Add(rows);
 		var none = new List<string>();
 		int count = 0;
 		foreach (var (kind, nobody) in new[] { (Kind.Injured, Build.T("Sakat yok", "Nobody injured")), (Kind.Suspended, Build.T("Cezalı yok", "Nobody suspended")), (Kind.Unhappy, Build.T("Mutsuz yok", "Nobody unhappy")) })
@@ -621,12 +708,12 @@ public sealed class MyClub : ContentControl
 			}
 			foreach (Entry e in entries)
 			{
-				list.Children.Add(Row(e));
+				rows.Children.Add(Row(e));
 			}
 		}
 		if (none.Count > 0)
 		{
-			TextBlock line = Build.Text(string.Join("  ·  ", none), 13, Build.Res("Positive"));
+			TextBlock line = Build.Text("✓  " + string.Join("  ·  ", none), 13.5, Build.Res("Positive"), FontWeights.SemiBold);
 			line.Margin = new Thickness(8, 4, 8, 0);
 			list.Children.Add(line);
 		}
@@ -698,6 +785,12 @@ public sealed class MyClub : ContentControl
 		Side(Build.T("Kayıtlı değil", "Not registered"), true);
 
 		var rows = new StackPanel { Margin = new Thickness(6, 0, 6, 10) };
+		if (list.Max is > 0 and var places)
+		{
+			Border bar = Bar((double)count / places);
+			bar.Margin = new Thickness(6, 2, 6, 8);
+			rows.Children.Add(bar);
+		}
 		if (off)
 		{
 			TextBlock note = Build.Text(Build.T("Genç oyuncular çoğu zaman kayıt olmadan oynayabilir.", "Young players can often play without being registered."), 12, Build.Res("Muted"));
@@ -740,7 +833,7 @@ public sealed class MyClub : ContentControl
 
 	private UIElement Row(Entry e)
 	{
-		var row = new DockPanel { Margin = new Thickness(0, 1, 4, 1) };
+		var row = new DockPanel { Margin = new Thickness(0, 2, 8, 2) };
 		var fixes = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
 		void Fix(string label, string tip, Func<string> action)
 		{
@@ -783,9 +876,20 @@ public sealed class MyClub : ContentControl
 		}
 		DockPanel.SetDock(fixes, Dock.Right);
 		row.Children.Add(fixes);
+		if (e.Deal is { } deal)
+		{
+			var clubs = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 6, 0) };
+			clubs.Children.Add(Build.Avatar(SeasonReview.Crest(_data, deal.FromClub), deal.From, 30, round: false));
+			TextBlock arrow = Build.Text("→", 15, Build.Res("Muted"));
+			arrow.Margin = new Thickness(7, 0, 7, 0);
+			clubs.Children.Add(arrow);
+			clubs.Children.Add(Build.Avatar(SeasonReview.Crest(_data, deal.ToClub), deal.To, 30, round: false));
+			DockPanel.SetDock(clubs, Dock.Right);
+			row.Children.Add(clubs);
+		}
 
 		var person = new DockPanel();
-		FrameworkElement photo = Build.Avatar(ImageLookup.Graphics.Person(e.Uid), e.Name, 34, round: true);
+		FrameworkElement photo = Build.Avatar(ImageLookup.Graphics.Person(e.Uid), e.Name, 38, round: true);
 		photo.Margin = new Thickness(0, 0, 10, 0);
 		person.Children.Add(photo);
 		var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -804,7 +908,12 @@ public sealed class MyClub : ContentControl
 			if (e.Staff == null) _nav.OpenPlayer(e.Address); else _nav.OpenStaff(e.Address);
 		};
 		row.Children.Add(open);
-		return row;
+		// A coloured edge marks what cannot wait.
+		return new Border
+		{
+			Background = Build.Res("Panel"), CornerRadius = new CornerRadius(6), Margin = new Thickness(4, 0, 4, 5), Child = row,
+			BorderThickness = new Thickness(3, 0, 0, 0), BorderBrush = e.Urgency == 2 ? Build.Res("Danger") : e.Urgency == 1 ? Colors.Attribute(8) : Build.Res("Stroke")
+		};
 	}
 
 	// ---------------------------------------------------------------- quick fixes
