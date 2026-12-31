@@ -1,6 +1,6 @@
 # RegistaFM – Football Manager 27 (FM27) için ücretsiz gerçek zamanlı editör
 
-**Football Manager 27 çalışırken oyuncularını, personelini, sözleşmelerini ve kulüplerini düzenle.** RegistaFM by Kelyane, ücretsiz ve açık kaynak bir FM27 editörüdür.
+**Football Manager 27 çalışırken oyuncularını, personelini, sözleşmelerini ve kulüplerini düzenle.** RegistaFM by K-L-N, ücretsiz ve açık kaynak bir FM27 editörüdür.
 
 [English](README.md) · [Français](README.fr.md)
 

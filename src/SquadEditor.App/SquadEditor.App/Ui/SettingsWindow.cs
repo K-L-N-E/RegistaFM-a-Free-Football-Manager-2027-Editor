@@ -288,7 +288,7 @@ public sealed class SettingsWindow : Window
 
 		var devRow = new StackPanel { Orientation = Orientation.Horizontal };
 		devRow.Children.Add(Build.Text(Build.T("Geliştiren: ", "Developed by: "), 12.5, Build.Res("Faint")));
-		devRow.Children.Add(Build.Text("Kelyane", 12.5, Build.Res("Text"), FontWeights.SemiBold));
+		devRow.Children.Add(Build.Text("K-L-N", 12.5, Build.Res("Text"), FontWeights.SemiBold));
 		head.Children.Add(devRow);
 
 		// Links row
@@ -307,6 +307,7 @@ public sealed class SettingsWindow : Window
 			links.Children.Add(b);
 		}
 		LinkBtn("GitHub", RepositoryUrl, primary: true);
+		LinkBtn("X", "https://x.com/03Thekilleur");
 		LinkBtn("Instagram", "https://www.instagram.com/kelyane_zgr/");
 		LinkBtn(Build.T("Özgün proje", "Original project"), OriginalUrl);
 		head.Children.Add(links);

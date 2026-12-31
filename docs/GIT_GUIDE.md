@@ -13,7 +13,7 @@ cd dossier-du-projet
 # 1. Créer le repo local
 git init
 
-# 2. Premier commit = ton état actuel (branding Kelyane)
+# 2. Premier commit = ton état actuel (branding K-L-N)
 git add .
 git commit -m "RegistaFM - branding + liens perso"
 
@@ -81,11 +81,11 @@ git push -u origin main
 
 ## 5. Ce que tes commits contiennent (à ne pas perdre)
 
-- `AssemblyInfo.cs` → Company="Kelyane", Product="RegistaFM"
+- `AssemblyInfo.cs` → Company="K-L-N", Product="RegistaFM"
 - `SquadEditor.csproj` → AssemblyName="RegistaFM"
 - `EditorWindow.xaml` → Titre fenêtre + top-bar "RegistaFM"
 - `EditorWindow.xaml.cs` → Title = "RegistaFM"
-- `SettingsWindow.cs` → Onglet About : titre, description, développeur "Kelyane", liens X/Instagram
+- `SettingsWindow.cs` → Onglet About : titre, description, développeur "K-L-N", liens X/Instagram
 - Tous les fichiers du projet (code source complet)
 
 ---

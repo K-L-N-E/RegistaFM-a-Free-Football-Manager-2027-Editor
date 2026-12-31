@@ -1,6 +1,6 @@
 # RegistaFM – free real-time editor for Football Manager 27 (FM27)
 
-**Edit your players, staff, contracts and clubs while Football Manager 27 is running.** RegistaFM by Kelyane is a free, open-source FM27 editor.
+**Edit your players, staff, contracts and clubs while Football Manager 27 is running.** RegistaFM by K-L-N is a free, open-source FM27 editor.
 
 [Français](README.fr.md) · [Türkçe](README.tr.md)
 
