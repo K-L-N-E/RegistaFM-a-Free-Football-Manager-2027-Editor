@@ -51,6 +51,8 @@
 
 ![The player cards of the season review: rating, matches, minutes, goals and assists](docs/images/season-review-players-en.png)
 
+![The season history: league position, trophies won and best players of each season](docs/images/season-history-en.png)
+
 ![A squad with its injured and banned players](docs/images/squad-en.png)
 
 ![A competition page, with its trophy, rules and prize money](docs/images/competition-en.png)

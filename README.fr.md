@@ -51,6 +51,8 @@
 
 ![Les cartes des joueurs dans le bilan : note, matchs, minutes, buts et passes](docs/images/season-review-players-fr.png)
 
+![L'historique des saisons : classement, trophées gagnés et meilleurs joueurs de chaque saison](docs/images/season-history-fr.png)
+
 ![Un effectif avec ses joueurs blessés et suspendus](docs/images/squad-fr.png)
 
 ![La page d'une compétition, avec son trophée, ses règles et ses primes](docs/images/competition-fr.png)
