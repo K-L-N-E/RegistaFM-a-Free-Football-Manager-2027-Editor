@@ -4,7 +4,6 @@ import zipfile
 pub_dir = r"D:\SquadEditor\dist\avalonia-osx-arm64"
 out_zip = r"D:\SquadEditor\dist\SquadEditor-macOS-arm64.zip"
 icon_candidates = [
-    r"D:\SquadEditor\website\assets\logo.png",
     r"D:\SquadEditor\src\SquadEditor.App\Assets\logo.png",
 ]
 icon_path = next((p for p in icon_candidates if os.path.exists(p)), icon_candidates[0])

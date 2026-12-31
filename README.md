@@ -174,7 +174,6 @@ Reverse-engineering notes: [docs/fm27-notes.md](docs/fm27-notes.md).
 | `docs` | Reverse-engineering notes, Git guide and images |
 | `scripts` | Icon conversion and macOS packaging |
 | `publish_folder/tools` | One-click build of the Windows exe |
-| `website`, `functions` | The website and its API |
 
 </details>
 

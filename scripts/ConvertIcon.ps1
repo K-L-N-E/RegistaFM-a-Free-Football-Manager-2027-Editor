@@ -7,8 +7,7 @@
 
 param(
     [string]$Src = (Join-Path (Split-Path $PSScriptRoot) "src\SquadEditor.App\Assets\icon-source.png"),
-    [string]$AssetsDir = (Join-Path (Split-Path $PSScriptRoot) "src\SquadEditor.App\Assets"),
-    [string]$WebsiteAssetsDir = (Join-Path (Split-Path $PSScriptRoot) "website\assets")
+    [string]$AssetsDir = (Join-Path (Split-Path $PSScriptRoot) "src\SquadEditor.App\Assets")
 )
 
 $ErrorActionPreference = "Stop"
@@ -278,11 +277,5 @@ $parts = $res.Split("|")
 Write-Host "Saved ICO: $($parts[0]) (sizes: 16, 32, 48, 64, 128, 256)"
 Write-Host "Saved PNG: $($parts[1]) (256x256)"
 Write-Host "Saved PNG: $($parts[2]) (full resolution, transparent)"
-
-if (Test-Path $WebsiteAssetsDir) {
-    Copy-Item $parts[0] (Join-Path $WebsiteAssetsDir "app.ico") -Force
-    Copy-Item $parts[1] (Join-Path $WebsiteAssetsDir "logo.png") -Force
-    Write-Host "Updated website assets: $WebsiteAssetsDir"
-}
 
 Write-Host "Done! Rebuild the project to pick up the new assets."
