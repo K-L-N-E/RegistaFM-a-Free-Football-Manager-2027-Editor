@@ -47,3 +47,6 @@ publish2/
 add_squadrules.py
 dump_ruleset_method.cs
 fix_worldpages.py 
+
+# The built website has its own repository: https://github.com/K-L-N-E/k-l-n-e.github.io, cloned into site/public
+site/public/
