@@ -18,7 +18,7 @@ namespace SquadEditor.App.Ui;
 public sealed class SettingsWindow : Window
 {
 	public const string AppVersion = "1.0 beta";
-	public const string RepositoryUrl = "https://github.com/Kelyane-ops/RegistaFM-a-Free-Football-Manager-2027-Editor";
+	public const string RepositoryUrl = "https://github.com/K-L-N-E/RegistaFM-a-Free-Football-Manager-2027-Editor";
 	private const string OriginalUrl = "https://github.com/yunusemreyilmaz93-pixel/SquadEditor";
 
 	private static readonly (string Hex, string Tr, string En)[] Accents =
