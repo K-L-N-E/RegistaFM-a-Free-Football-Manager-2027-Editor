@@ -880,8 +880,11 @@ public static class PlayerCardExport
 		{
 			var enc = new PngBitmapEncoder();
 			enc.Frames.Add(BitmapFrame.Create(rtb));
-			using var fs = File.Create(dlg.FileName);
-			enc.Save(fs);
+			if (!Build.TryExport(nav, () =>
+			{
+				using var fs = File.Create(dlg.FileName);
+				enc.Save(fs);
+			})) return;
 			nav.SetStatus(Build.F("✓ PNG kart kaydedildi ve panoya kopyalandı: {0}", "✓ PNG card saved & copied to clipboard: {0}", Path.GetFileName(dlg.FileName)));
 		}
 		else

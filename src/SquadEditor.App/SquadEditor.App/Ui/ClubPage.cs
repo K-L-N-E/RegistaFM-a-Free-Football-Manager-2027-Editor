@@ -2341,15 +2341,7 @@ public sealed class HomePage : UserControl, IPage
 		{
 			lines.Add($"{p.Uid},{Esc(p.Name)},{Esc(p.Positions)},{p.Age},{Esc(p.Club)},{Esc(p.Nation)},{p.CA},{p.PA},{p.Growth},{Esc(p.BestRole)},{p.BestRating.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)},{p.Professionalism},{p.Consistency},{p.ImportantMatches},{p.InjuryProneness},{p.Determination},{Esc(Money.Format(p.Value, false))},{Esc(Money.Format(p.Wage, true))},{Esc(p.ContractEnd)},{Esc(p.Status)}");
 		}
-		try
-		{
-			System.IO.File.WriteAllLines(dlg.FileName, lines, System.Text.Encoding.UTF8);
-		}
-		catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
-		{
-			_nav.SetStatus(Build.T("Dosya yazılamadı. Başka bir programda açıksa kapatıp yeniden dışa aktar.", "The file could not be written. If it is open in another program, close it and export again."));
-			return;
-		}
+		if (!Build.TryExport(_nav, () => System.IO.File.WriteAllLines(dlg.FileName, lines, System.Text.Encoding.UTF8))) return;
 		_nav.SetStatus(Build.F("✓ {0:N0} oyuncu dışa aktarıldı: {1}", "✓ Exported {0:N0} players to {1}", _lastPlayers.Count, System.IO.Path.GetFileName(dlg.FileName)));
 	}
 
@@ -2567,7 +2559,7 @@ public sealed class HomePage : UserControl, IPage
 		};
 		if (dlg.ShowDialog() != true) return;
 		var payload = new { format = "squadeditor-shortlist-v1", exported = DateTime.UtcNow.ToString("O"), uids };
-		System.IO.File.WriteAllText(dlg.FileName, System.Text.Json.JsonSerializer.Serialize(payload, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }), System.Text.Encoding.UTF8);
+		if (!Build.TryExport(_nav, () => System.IO.File.WriteAllText(dlg.FileName, System.Text.Json.JsonSerializer.Serialize(payload, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }), System.Text.Encoding.UTF8))) return;
 		_nav.SetStatus(Build.F("✓ {0:N0} oyunculuk kısa liste dışa aktarıldı.", "✓ Exported shortlist ({0:N0} players).", uids.Count));
 	}
 

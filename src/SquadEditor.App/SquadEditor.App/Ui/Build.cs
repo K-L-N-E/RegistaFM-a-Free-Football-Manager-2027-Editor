@@ -11,6 +11,21 @@ namespace SquadEditor.App.Ui;
 /// <summary>Small factory for the building blocks every page uses (cards, field rows, header, pills).</summary>
 public static class Build
 {
+	/// <summary>Writes an exported file; false, with a message in the status bar, when it is open in another program or protected.</summary>
+	public static bool TryExport(INavigator nav, Action write)
+	{
+		try
+		{
+			write();
+			return true;
+		}
+		catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+		{
+			nav.SetStatus(T("Dosya yazılamadı. Başka bir programda açıksa kapatıp yeniden dışa aktar.", "The file could not be written. If it is open in another program, close it and export again."));
+			return false;
+		}
+	}
+
 	public static Brush Res(string key) => (Brush)Application.Current.Resources[key];
 
 	public static Style StyleOf(string key) => (Style)Application.Current.Resources[key];

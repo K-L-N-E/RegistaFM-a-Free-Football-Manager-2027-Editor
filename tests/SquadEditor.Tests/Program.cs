@@ -1310,6 +1310,38 @@ Test("les réglages : enregistrés en entier, et un fichier abîmé est gardé �
 	}
 });
 
+Test("un export vers un fichier ouvert ailleurs le dit, sans erreur, et marche une fois fermé", _ =>
+{
+	string file = Path.GetTempFileName();
+	INavigator nav = System.Reflection.DispatchProxy.Create<INavigator, StatusOnly>();
+	try
+	{
+		using (File.Open(file, FileMode.Open, FileAccess.ReadWrite, FileShare.Read))
+		{
+			Same(false, Build.TryExport(nav, () => File.WriteAllText(file, "x")), "fichier ouvert ailleurs");
+			Same(true, ((StatusOnly)(object)nav).Last.StartsWith("The file could not be written."), "message affiché");
+		}
+		Same(true, Build.TryExport(nav, () => File.WriteAllText(file, "x")), "fichier fermé");
+		Same("x", File.ReadAllText(file), "fichier écrit");
+	}
+	finally
+	{
+		File.Delete(file);
+	}
+});
+
 Console.WriteLine();
 Console.WriteLine(failed == 0 ? $"Tout est bon : {passed} tests réussis." : $"ATTENTION : {failed} test(s) raté(s), {passed} réussi(s).");
 return failed == 0 ? 0 : 1;
+
+/// <summary>A navigator that only keeps the last message of the status bar.</summary>
+class StatusOnly : System.Reflection.DispatchProxy
+{
+	public string Last = "";
+
+	protected override object? Invoke(System.Reflection.MethodInfo? method, object?[]? args)
+	{
+		if (method?.Name == "SetStatus") Last = (string)args![0]!;
+		return null;
+	}
+}
