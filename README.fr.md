@@ -41,13 +41,19 @@
 - Les logos et les visages viennent des packs graphiques que tu utilises déjà dans le jeu.
 - Les pages des clubs, des joueurs et du staff prennent les couleurs du club.
 
+![Les cartes de « Mon club » : meilleurs joueurs, espoirs, blessés et suspendus](docs/images/my-club-actions-fr.png)
+
 ![Le haut de sept pages de clubs, chacune aux couleurs de son club](docs/images/club-colours-fr.png)
 
 ![La page du contrat d'un joueur, avec ses primes et ses clauses](docs/images/contract-fr.png)
 
 ![Le bilan de la saison : classement, meilleurs joueurs, trophées gagnés et chiffres par compétition](docs/images/season-review-fr.png)
 
+![Les cartes des joueurs dans le bilan : note, matchs, minutes, buts et passes](docs/images/season-review-players-fr.png)
+
 ![Un effectif avec ses joueurs blessés et suspendus](docs/images/squad-fr.png)
+
+![La page d'une compétition, avec son trophée, ses règles et ses primes](docs/images/competition-fr.png)
 
 ![Les joueurs similaires pour le même rôle](docs/images/similar-fr.png)
 

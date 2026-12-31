@@ -41,13 +41,19 @@
 - Logos and faces come from the graphics packs you already use in the game.
 - Club, player and staff pages take the club's own colours.
 
+![The cards of "My club": best players, prospects, injured and banned players](docs/images/my-club-actions-en.png)
+
 ![The top of seven club pages, each in its club's colours](docs/images/club-colours-en.png)
 
 ![A player's contract page, with bonuses and clauses](docs/images/contract-en.png)
 
 ![The season review: league position, best players, trophies won and figures per competition](docs/images/season-review-en.png)
 
+![The player cards of the season review: rating, matches, minutes, goals and assists](docs/images/season-review-players-en.png)
+
 ![A squad with its injured and banned players](docs/images/squad-en.png)
+
+![A competition page, with its trophy, rules and prize money](docs/images/competition-en.png)
 
 ![Similar players for the same role](docs/images/similar-en.png)
 
