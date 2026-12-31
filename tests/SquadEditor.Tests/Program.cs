@@ -1330,6 +1330,21 @@ Test("un export vers un fichier ouvert ailleurs le dit, sans erreur, et marche u
 	}
 });
 
+Test("la recherche de mise à jour ne signale qu'une version plus récente, et n'ouvre que notre page", _ =>
+{
+	string? Newer(string current, params string[] tags) => UpdateCheck.NewerTag("[" + string.Join(",", tags.Select(t => $"{{\"tag_name\":\"{t}\"}}")) + "]", current);
+	Same(null, Newer("1.0 beta", "v1.0-beta"), "même version");
+	Same("v1.0", Newer("1.0 beta", "v1.0-beta", "v1.0"), "version finale après la bêta");
+	Same("v1.0-beta2", Newer("1.0 beta", "v1.0-beta2", "v1.0-beta"), "bêta suivante");
+	Same("v1.10", Newer("1.9", "v1.9", "v1.10", "v1.2"), "1.10 après 1.9, quel que soit l'ordre");
+	Same(null, Newer("1.0", "v1.0.0", "v1.0-beta"), "1.0.0 est 1.0, une bêta est avant");
+	Same(null, Newer("1.1", "v1.0"), "version locale en avance");
+	Same(null, Newer("1.0 beta", "nightly"), "étiquette qui n'est pas une version");
+	Same(null, Newer("1.0 beta"), "aucune version publiée");
+	Same(null, Newer(SettingsWindow.AppVersion, "v0.1"), "version de l'éditeur lisible");
+	Same(SettingsWindow.RepositoryUrl + "/releases/tag/v1.0%2F..%2Fx", UpdateCheck.PageUrl("v1.0/../x"), "adresse construite par l'éditeur");
+});
+
 Console.WriteLine();
 Console.WriteLine(failed == 0 ? $"Tout est bon : {passed} tests réussis." : $"ATTENTION : {failed} test(s) raté(s), {passed} réussi(s).");
 return failed == 0 ? 0 : 1;

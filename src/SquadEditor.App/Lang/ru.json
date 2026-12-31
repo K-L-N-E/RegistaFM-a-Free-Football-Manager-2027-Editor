@@ -1596,5 +1596,11 @@
   "Aerial": "Воздух",
   "Vision": "Видение",
   "cannot be told until the players are read": "нельзя сказать, пока игроки не прочитаны",
-  "Ast.": "Пасы"
+  "Ast.": "Пасы",
+  "Check for updates": "Проверить обновления",
+  "Checking for updates…": "Проверка обновлений…",
+  "You have the latest version.": "У вас последняя версия.",
+  "Version {0} is available.": "Доступна версия {0}.",
+  "Open the download page": "Открыть страницу загрузки",
+  "Could not check for updates. Check your internet connection and try again.": "Не удалось проверить обновления. Проверьте подключение к интернету и повторите попытку."
 }

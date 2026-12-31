@@ -1596,5 +1596,11 @@
   "Aerial": "Aereo",
   "Vision": "Visione",
   "cannot be told until the players are read": "non si può dire finché i giocatori non sono letti",
-  "Ast.": "Assist"
+  "Ast.": "Assist",
+  "Check for updates": "Cerca aggiornamenti",
+  "Checking for updates…": "Ricerca di aggiornamenti…",
+  "You have the latest version.": "Hai l'ultima versione.",
+  "Version {0} is available.": "La versione {0} è disponibile.",
+  "Open the download page": "Apri la pagina di download",
+  "Could not check for updates. Check your internet connection and try again.": "Impossibile cercare aggiornamenti. Controlla la connessione a internet e riprova."
 }

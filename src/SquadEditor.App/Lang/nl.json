@@ -1596,5 +1596,11 @@
   "Aerial": "Lucht",
   "Vision": "Visie",
   "cannot be told until the players are read": "niet te zeggen zolang de spelers niet zijn gelezen",
-  "Ast.": "Assists"
+  "Ast.": "Assists",
+  "Check for updates": "Zoeken naar updates",
+  "Checking for updates…": "Zoeken naar updates…",
+  "You have the latest version.": "Je hebt de nieuwste versie.",
+  "Version {0} is available.": "Versie {0} is beschikbaar.",
+  "Open the download page": "Downloadpagina openen",
+  "Could not check for updates. Check your internet connection and try again.": "Kan niet zoeken naar updates. Controleer je internetverbinding en probeer het opnieuw."
 }

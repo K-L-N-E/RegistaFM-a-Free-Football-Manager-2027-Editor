@@ -1596,5 +1596,11 @@
   "Aerial": "Główki",
   "Vision": "Wizja",
   "cannot be told until the players are read": "nie można tego stwierdzić przed odczytaniem zawodników",
-  "Ast.": "Asysty"
+  "Ast.": "Asysty",
+  "Check for updates": "Sprawdź aktualizacje",
+  "Checking for updates…": "Sprawdzanie aktualizacji…",
+  "You have the latest version.": "Masz najnowszą wersję.",
+  "Version {0} is available.": "Dostępna jest wersja {0}.",
+  "Open the download page": "Otwórz stronę pobierania",
+  "Could not check for updates. Check your internet connection and try again.": "Nie udało się sprawdzić aktualizacji. Sprawdź połączenie z internetem i spróbuj ponownie."
 }

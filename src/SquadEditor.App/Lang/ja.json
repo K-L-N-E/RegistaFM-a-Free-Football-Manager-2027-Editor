@@ -1596,5 +1596,11 @@
   "Aerial": "空中戦",
   "Vision": "視野",
   "cannot be told until the players are read": "選手を読み取るまで判断できません",
-  "Ast.": "アシスト"
+  "Ast.": "アシスト",
+  "Check for updates": "アップデートを確認",
+  "Checking for updates…": "アップデートを確認中…",
+  "You have the latest version.": "最新バージョンです。",
+  "Version {0} is available.": "バージョン {0} が公開されています。",
+  "Open the download page": "ダウンロードページを開く",
+  "Could not check for updates. Check your internet connection and try again.": "アップデートを確認できませんでした。インターネット接続を確認して、もう一度お試しください。"
 }

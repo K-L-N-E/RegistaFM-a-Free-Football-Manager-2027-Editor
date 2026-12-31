@@ -1601,5 +1601,11 @@
   "Speed": "Vitesse",
   "Aerial": "Aérien",
   "Vision": "Vision",
-  "Ast.": "Passes"
+  "Ast.": "Passes",
+  "Check for updates": "Rechercher une mise à jour",
+  "Checking for updates…": "Recherche d'une mise à jour…",
+  "You have the latest version.": "Tu as la dernière version.",
+  "Version {0} is available.": "La version {0} est disponible.",
+  "Open the download page": "Ouvrir la page de téléchargement",
+  "Could not check for updates. Check your internet connection and try again.": "Impossible de vérifier les mises à jour. Vérifie ta connexion internet et réessaie."
 }

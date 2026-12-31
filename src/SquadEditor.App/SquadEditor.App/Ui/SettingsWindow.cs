@@ -311,6 +311,7 @@ public sealed class SettingsWindow : Window
 		LinkBtn("Instagram", "https://www.instagram.com/kelyane_zgr/");
 		LinkBtn(Build.T("Özgün proje", "Original project"), OriginalUrl);
 		head.Children.Add(links);
+		head.Children.Add(UpdateRow());
 		stack.Children.Add(Build.Card(Build.T("Hakkında", "About"), head));
 
 		// Keyboard shortcuts card
@@ -334,6 +335,49 @@ public sealed class SettingsWindow : Window
 		stack.Children.Add(Build.Card(Build.T("Klavye Kısayolları", "Keyboard Shortcuts"), scPanel));
 
 		return stack;
+	}
+
+	private static UIElement UpdateRow()
+	{
+		var row = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
+		var button = new Button { Content = Build.T("Güncellemeleri denetle", "Check for updates"), Padding = new Thickness(11, 5, 11, 5), FontSize = 12 };
+		var status = Build.Text("", 12, Build.Res("Muted"));
+		status.TextWrapping = TextWrapping.Wrap;
+		status.VerticalAlignment = VerticalAlignment.Center;
+		status.Margin = new Thickness(10, 0, 0, 0);
+		string? found = null;
+		button.Click += async (_, _) =>
+		{
+			if (found != null)
+			{
+				Process.Start(new ProcessStartInfo(UpdateCheck.PageUrl(found)) { UseShellExecute = true });
+				return;
+			}
+			button.IsEnabled = false;
+			status.Text = Build.T("Güncellemeler denetleniyor…", "Checking for updates…");
+			try
+			{
+				found = await UpdateCheck.NewerTagAsync();
+				status.Text = found == null
+					? Build.T("En son sürümü kullanıyorsun.", "You have the latest version.")
+					: Build.F("{0} sürümü yayınlandı.", "Version {0} is available.", found.TrimStart('v').Replace('-', ' '));
+				if (found != null)
+				{
+					button.Content = Build.T("İndirme sayfasını aç", "Open the download page");
+					button.Style = Build.StyleOf("AccentButton");
+				}
+			}
+			catch (Exception ex)
+			{
+				ErrorLog.Write(ex);
+				status.Text = Build.T("Güncellemeler denetlenemedi. İnternet bağlantını kontrol edip yeniden dene.", "Could not check for updates. Check your internet connection and try again.");
+			}
+			button.IsEnabled = true;
+		};
+		DockPanel.SetDock(button, Dock.Left);
+		row.Children.Add(button);
+		row.Children.Add(status);
+		return row;
 	}
 
 	private void ResetDefaults()

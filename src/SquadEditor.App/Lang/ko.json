@@ -1596,5 +1596,11 @@
   "Aerial": "공중볼",
   "Vision": "시야",
   "cannot be told until the players are read": "선수를 읽기 전에는 알 수 없습니다",
-  "Ast.": "도움"
+  "Ast.": "도움",
+  "Check for updates": "업데이트 확인",
+  "Checking for updates…": "업데이트 확인 중…",
+  "You have the latest version.": "최신 버전을 사용 중입니다.",
+  "Version {0} is available.": "버전 {0}이(가) 공개되었습니다.",
+  "Open the download page": "다운로드 페이지 열기",
+  "Could not check for updates. Check your internet connection and try again.": "업데이트를 확인할 수 없습니다. 인터넷 연결을 확인하고 다시 시도하세요."
 }
