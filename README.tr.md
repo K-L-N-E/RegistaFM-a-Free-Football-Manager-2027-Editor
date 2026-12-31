@@ -1,8 +1,10 @@
-# Fm Editor By Kelyane
+# RegistaFM – Football Manager 27 (FM27) için ücretsiz gerçek zamanlı editör
 
-**Football Manager 27 için ücretsiz ve açık kaynak gerçek zamanlı editör.** Kaydını yükle, editörü aç; oyun çalışırken oyuncuları, personeli, sözleşmeleri ve kulüpleri düzenle.
+**RegistaFM by Kelyane, ücretsiz ve açık kaynak, gerçek zamanlı bir FM27 editörüdür.** Kaydını yükle, editörü aç; oyun çalışırken oyuncuları, personeli, sözleşmeleri ve kulüpleri düzenle.
 
 [English](README.md) · [Français](README.fr.md)
+
+> RegistaFM'in eski adı "Fm Editor By Kelyane" idi.
 
 !["Kulübüm" sayfası: taktik, finans ve bekleyen transferler](docs/images/my-club-tr.png)
 
@@ -89,7 +91,7 @@ Henüz hazır bir indirme yok. `.exe` dosyasını kendin oluşturmak için [Derl
 ## Kullanım
 
 1. Football Manager 27'yi aç ve kaydını yükle.
-2. `Fm Editor By Kelyane.exe` dosyasını aç. Kendiliğinden bağlanır; büyük bir kaydı okumak çoğu zaman 10-20 saniye, yavaş bir bilgisayarda daha uzun sürer.
+2. `RegistaFM.exe` dosyasını aç. Kendiliğinden bağlanır; büyük bir kaydı okumak çoğu zaman 10-20 saniye, yavaş bir bilgisayarda daha uzun sürer.
 3. Bir oyuncu, personel ya da kulüp ara, değeri değiştir ve **Enter**'a bas. Ok tuşları sayıyı ±1 değiştirir, **Esc** vazgeçer, **Ctrl+Z** geri alır.
 4. Değişikliklerin kalıcı olması için oyunu Football Manager'da kaydet.
 
@@ -123,7 +125,7 @@ Pull request'ler her zaman açık. Bir alan eklemenin ya da oyun güncellemesind
 
 ## Sorumluluk reddi
 
-Fm Editor By Kelyane bağımsız bir projedir; Sports Interactive veya SEGA ile bağlantılı değildir, onlar tarafından onaylanmamıştır. *Football Manager*, Sports Interactive / SEGA'nın ticari markasıdır. Tek oyunculu kayıtlarda, riski sana ait olmak üzere kullan ve yedek al.
+RegistaFM bağımsız bir projedir; Sports Interactive veya SEGA ile bağlantılı değildir, onlar tarafından onaylanmamıştır. *Football Manager*, Sports Interactive / SEGA'nın ticari markasıdır. Tek oyunculu kayıtlarda, riski sana ait olmak üzere kullan ve yedek al.
 
 ## Lisans
 

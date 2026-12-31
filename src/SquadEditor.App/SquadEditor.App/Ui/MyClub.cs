@@ -1066,7 +1066,7 @@ public sealed class MyClub : ContentControl
 		{
 			warnings.Add(Build.T("Bu oyuncunun belleğinde boş yer yok: hazırlık maçları kaydının yerine yazılacak. Bunun oyundaki etkisi bilinmiyor.", "This player has no free place in memory: his registration for friendlies will be replaced. What that does in the game is not known."));
 		}
-		if (warnings.Count > 0 && MessageBox.Show(string.Join("\n\n", warnings) + "\n\n" + Build.F("{0} yine de kaydedilsin mi?", "Register {0} anyway?", p.Name), "SquadEditor", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+		if (warnings.Count > 0 && MessageBox.Show(string.Join("\n\n", warnings) + "\n\n" + Build.F("{0} yine de kaydedilsin mi?", "Register {0} anyway?", p.Name), "RegistaFM", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
 		{
 			return Build.T("Hiçbir şey değiştirilmedi.", "Nothing was changed.");
 		}

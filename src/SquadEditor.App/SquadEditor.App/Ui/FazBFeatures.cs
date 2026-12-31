@@ -851,7 +851,7 @@ public static class PlayerCardExport
 		Box(Build.T("Bitiricilik", "Finishing"), row.Finishing.ToString());
 		Box(Build.T("Pas", "Passing"), row.Passing.ToString());
 		left.Children.Add(stats);
-		left.Children.Add(Build.Text("SquadEditor · FM27", 11, new SolidColorBrush(Color.FromArgb(0x88, 0xFF, 0xFF, 0xFF))));
+		left.Children.Add(Build.Text("RegistaFM · FM27", 11, new SolidColorBrush(Color.FromArgb(0x88, 0xFF, 0xFF, 0xFF))));
 
 		var right = new Border { VerticalAlignment = VerticalAlignment.Center, Child = PlayerVisuals.RadarChart(236, PlayerVisuals.ComputeRadar8(raw69)) };
 		Grid.SetColumn(right, 1);

@@ -18,7 +18,7 @@ namespace SquadEditor.App.Ui;
 public sealed class SettingsWindow : Window
 {
 	public const string AppVersion = "1.6.2";
-	public const string RepositoryUrl = "https://github.com/Kelyane-ops/Fm-Editor-By-Kelyane";
+	public const string RepositoryUrl = "https://github.com/Kelyane-ops/RegistaFM-a-Free-Football-Manager-2027-Editor";
 	private const string OriginalUrl = "https://github.com/yunusemreyilmaz93-pixel/SquadEditor";
 
 	private static readonly (string Hex, string Tr, string En)[] Accents =
@@ -276,7 +276,7 @@ public sealed class SettingsWindow : Window
 		verText.VerticalAlignment = VerticalAlignment.Center;
 		DockPanel.SetDock(verText, Dock.Right);
 		titleRow.Children.Add(verText);
-		titleRow.Children.Add(Build.Text("Fm Editor By Kelyane", 20, Build.Res("Text"), FontWeights.Bold));
+		titleRow.Children.Add(Build.Text("RegistaFM", 20, Build.Res("Text"), FontWeights.Bold));
 		head.Children.Add(titleRow);
 
 		var desc = Build.Text(Build.T(

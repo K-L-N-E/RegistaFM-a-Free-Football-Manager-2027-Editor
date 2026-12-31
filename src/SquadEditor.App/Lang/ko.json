@@ -425,7 +425,7 @@
   "✓ Backup created: {0} (SquadEditor_Backups)": "✓ 백업 생성됨: {0} (SquadEditor_Backups)",
   "Backup failed: ": "백업 실패: ",
   "Waiting for Football Manager": "Football Manager 대기 중",
-  "Start the game and load your save. SquadEditor connects on its own.": "게임을 실행하고 세이브를 불러오면 SquadEditor가 자동으로 연결됩니다.",
+  "Start the game and load your save. RegistaFM connects on its own.": "게임을 실행하고 세이브를 불러오면 RegistaFM가 자동으로 연결됩니다.",
   "Start the game, load your save and press Connect.": "게임을 실행하고 세이브를 불러온 뒤 연결을 누르세요.",
   "Not connected": "연결되지 않음",
   "Reputation {0} / 200": "명성 {0} / 200",

@@ -1,8 +1,10 @@
-# Fm Editor By Kelyane
+# RegistaFM – free real-time editor for Football Manager 27 (FM27)
 
-**A free, open-source, real-time editor for Football Manager 27.** Load your save, open the editor, and change players, staff, contracts and clubs while the game runs.
+**RegistaFM by Kelyane is a free, open-source, real-time FM27 editor.** Load your save, open the editor, and change players, staff, contracts and clubs while the game runs.
 
 [Français](README.fr.md) · [Türkçe](README.tr.md)
+
+> RegistaFM used to be called "Fm Editor By Kelyane".
 
 ![The "My club" page: tactic, finances, pending transfers, injuries and contracts](docs/images/my-club-en.png)
 
@@ -89,7 +91,7 @@ There is no ready-made download yet. To build the `.exe` yourself, see [Building
 ## How to use it
 
 1. Start Football Manager 27 and load your save.
-2. Start `Fm Editor By Kelyane.exe`. It connects on its own; reading a large save often takes 10 to 20 seconds, longer on a slow computer.
+2. Start `RegistaFM.exe`. It connects on its own; reading a large save often takes 10 to 20 seconds, longer on a slow computer.
 3. Find a player, staff member or club, change a value and press **Enter**. **Esc** cancels, **Ctrl+Z** undoes.
 4. Save the game in Football Manager to keep your changes.
 
@@ -146,7 +148,7 @@ Pull requests are welcome. An updated `layouts/fm27.json` is the easiest way to 
 
 ## Disclaimer
 
-Fm Editor By Kelyane is an independent project, not affiliated with or endorsed by Sports Interactive or SEGA. *Football Manager* is a trademark of Sports Interactive / SEGA. Use it on single-player saves, at your own risk, and keep backups.
+RegistaFM is an independent project, not affiliated with or endorsed by Sports Interactive or SEGA. *Football Manager* is a trademark of Sports Interactive / SEGA. Use it on single-player saves, at your own risk, and keep backups.
 
 ## License
 

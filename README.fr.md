@@ -1,8 +1,10 @@
-# Fm Editor By Kelyane
+# RegistaFM – éditeur gratuit en temps réel pour Football Manager 27 (FM27)
 
-**Un éditeur en temps réel, gratuit et open source, pour Football Manager 27.** Charge ta partie, ouvre l'éditeur, et modifie les joueurs, le staff, les contrats et les clubs pendant que le jeu tourne.
+**RegistaFM by Kelyane est un éditeur FM27 en temps réel, gratuit et open source.** Charge ta partie, ouvre l'éditeur, et modifie les joueurs, le staff, les contrats et les clubs pendant que le jeu tourne.
 
 [English](README.md) · [Türkçe](README.tr.md)
+
+> RegistaFM s'appelait avant « Fm Editor By Kelyane ».
 
 ![La page « Mon club » : tactique, finances, transferts à venir, blessures et contrats](docs/images/my-club-fr.png)
 
@@ -89,7 +91,7 @@ Il n'y a pas encore de téléchargement prêt à l'emploi. Pour créer le `.exe`
 ## Comment l'utiliser
 
 1. Lance Football Manager 27 et charge ta partie.
-2. Lance `Fm Editor By Kelyane.exe`. Il se connecte tout seul ; lire une grosse partie prend souvent 10 à 20 secondes, plus sur un ordinateur lent.
+2. Lance `RegistaFM.exe`. Il se connecte tout seul ; lire une grosse partie prend souvent 10 à 20 secondes, plus sur un ordinateur lent.
 3. Cherche un joueur, un membre du staff ou un club, change une valeur et appuie sur **Entrée**. **Échap** annule la saisie, **Ctrl+Z** annule la modification.
 4. Sauvegarde dans Football Manager pour garder tes changements.
 
@@ -121,7 +123,7 @@ Les propositions de modification (pull requests) sont les bienvenues. Mettre à 
 
 ## Avertissement
 
-Fm Editor By Kelyane est un projet indépendant, sans lien avec Sports Interactive ou SEGA et sans leur approbation. *Football Manager* est une marque de Sports Interactive / SEGA. À utiliser sur des parties solo, à tes risques, en gardant des copies de secours.
+RegistaFM est un projet indépendant, sans lien avec Sports Interactive ou SEGA et sans leur approbation. *Football Manager* est une marque de Sports Interactive / SEGA. À utiliser sur des parties solo, à tes risques, en gardant des copies de secours.
 
 ## Licence
 

@@ -1,7 +1,7 @@
 ﻿<Window x:Class="SquadEditor.App.Ui.EditorWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="SquadEditor" Icon="pack://application:,,,/Assets/app.ico" Width="1480" Height="900" MinWidth="1180" MinHeight="680"
+        Title="RegistaFM" Icon="pack://application:,,,/Assets/app.ico" Width="1480" Height="900" MinWidth="1180" MinHeight="680"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}"
         FontFamily="{StaticResource UiFont}" FontSize="13"
@@ -24,7 +24,7 @@
         </Grid.ColumnDefinitions>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
           <Image Source="pack://application:,,,/Assets/logo.png" Width="28" Height="28" RenderOptions.BitmapScalingMode="HighQuality"/>
-          <TextBlock Text="Fm Editor By Kelyane" FontSize="14" FontWeight="SemiBold" Margin="9,0,0,0" VerticalAlignment="Center"/>
+          <TextBlock Text="RegistaFM" FontSize="14" FontWeight="SemiBold" Margin="9,0,0,0" VerticalAlignment="Center"/>
         </StackPanel>
 
         <Grid Grid.Column="1" MaxWidth="546" Margin="10,0" VerticalAlignment="Center">
@@ -170,7 +170,7 @@
       <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="520">
         <Image Source="pack://application:,,,/Assets/logo.png" Width="72" Height="72" RenderOptions.BitmapScalingMode="HighQuality" HorizontalAlignment="Center"/>
         <TextBlock x:Name="OverlayTitle" Text="Football Manager bekleniyor" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,20,0,8"/>
-        <TextBlock x:Name="OverlayText" Text="Oyunu aç ve kaydını yükle. SquadEditor kendiliğinden bağlanır." Foreground="{DynamicResource Muted}" TextWrapping="Wrap" TextAlignment="Center"/>
+        <TextBlock x:Name="OverlayText" Text="Oyunu aç ve kaydını yükle. RegistaFM kendiliğinden bağlanır." Foreground="{DynamicResource Muted}" TextWrapping="Wrap" TextAlignment="Center"/>
         <Button x:Name="ConnectButton" Style="{StaticResource AccentButton}" Content="Bağlan" HorizontalAlignment="Center" Margin="0,20,0,0" Padding="22,8" Click="Connect_Click" Visibility="Collapsed"/>
         <ProgressBar x:Name="OverlayProgress" IsIndeterminate="False" Height="3" Margin="60,22,60,0" Background="{DynamicResource Panel}" Foreground="{DynamicResource Accent}" BorderThickness="0" Value="0" Minimum="0" Maximum="100"/>
       </StackPanel>

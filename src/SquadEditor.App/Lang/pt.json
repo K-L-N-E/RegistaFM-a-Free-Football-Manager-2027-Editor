@@ -425,7 +425,7 @@
   "✓ Backup created: {0} (SquadEditor_Backups)": "✓ Cópia de segurança criada: {0} (SquadEditor_Backups)",
   "Backup failed: ": "Falha na cópia de segurança: ",
   "Waiting for Football Manager": "À espera do Football Manager",
-  "Start the game and load your save. SquadEditor connects on its own.": "Inicie o jogo e carregue a sua gravação. O SquadEditor liga-se automaticamente.",
+  "Start the game and load your save. RegistaFM connects on its own.": "Inicie o jogo e carregue a sua gravação. O RegistaFM liga-se automaticamente.",
   "Start the game, load your save and press Connect.": "Inicie o jogo, carregue a sua gravação e prima Ligar.",
   "Not connected": "Desligado",
   "Reputation {0} / 200": "Reputação {0} / 200",

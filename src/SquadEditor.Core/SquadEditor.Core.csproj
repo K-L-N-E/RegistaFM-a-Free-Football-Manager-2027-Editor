@@ -3,6 +3,8 @@
     <AssemblyName>SquadEditor.Core</AssemblyName>
     <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
     <TargetFramework>net10.0</TargetFramework>
+    <!-- Keeps the folder of whoever builds it, and so their Windows name, out of the exe. -->
+    <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\'))=/</PathMap>
   </PropertyGroup>
   <PropertyGroup>
     <LangVersion>14.0</LangVersion>

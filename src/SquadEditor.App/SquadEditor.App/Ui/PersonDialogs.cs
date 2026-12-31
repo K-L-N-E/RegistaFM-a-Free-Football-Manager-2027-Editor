@@ -441,12 +441,12 @@ public static class PlanConfirm
 		}
 		catch (Exception e)
 		{
-			MessageBox.Show(owner, e.Message, "SquadEditor", MessageBoxButton.OK, MessageBoxImage.Warning);
+			MessageBox.Show(owner, e.Message, "RegistaFM", MessageBoxButton.OK, MessageBoxImage.Warning);
 			return false;
 		}
 		string text = plan.Summary + "\n\n" + string.Join("\n", plan.Steps.Select(s => "•  " + s)) + "\n\n" +
 			Build.T("Kaydın yedeği alındı mı? Yazılsın mı?", "Is your save backed up? Write it?");
-		if (MessageBox.Show(owner, text, "SquadEditor", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+		if (MessageBox.Show(owner, text, "RegistaFM", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
 		{
 			return false;
 		}
@@ -458,7 +458,7 @@ public static class PlanConfirm
 		}
 		catch (Exception e)
 		{
-			MessageBox.Show(owner, e.Message, "SquadEditor", MessageBoxButton.OK, MessageBoxImage.Warning);
+			MessageBox.Show(owner, e.Message, "RegistaFM", MessageBoxButton.OK, MessageBoxImage.Warning);
 			return false;
 		}
 	}

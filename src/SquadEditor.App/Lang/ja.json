@@ -425,7 +425,7 @@
   "✓ Backup created: {0} (SquadEditor_Backups)": "✓ バックアップを作成しました: {0} (SquadEditor_Backups)",
   "Backup failed: ": "バックアップ失敗: ",
   "Waiting for Football Manager": "Football Manager を待機中",
-  "Start the game and load your save. SquadEditor connects on its own.": "ゲームを起動してセーブデータを読み込んでください。SquadEditorが自動的に接続します。",
+  "Start the game and load your save. RegistaFM connects on its own.": "ゲームを起動してセーブデータを読み込んでください。RegistaFMが自動的に接続します。",
   "Start the game, load your save and press Connect.": "ゲームを起動してセーブデータを読み込み、「接続」を押してください。",
   "Not connected": "未接続",
   "Reputation {0} / 200": "評判 {0} / 200",

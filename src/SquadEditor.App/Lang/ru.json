@@ -425,7 +425,7 @@
   "✓ Backup created: {0} (SquadEditor_Backups)": "✓ Бэкап создан: {0} (SquadEditor_Backups)",
   "Backup failed: ": "Ошибка резервного копирования: ",
   "Waiting for Football Manager": "Ожидание Football Manager",
-  "Start the game and load your save. SquadEditor connects on its own.": "Запустите игру и загрузите сохранение. SquadEditor подключится автоматически.",
+  "Start the game and load your save. RegistaFM connects on its own.": "Запустите игру и загрузите сохранение. RegistaFM подключится автоматически.",
   "Start the game, load your save and press Connect.": "Запустите игру, загрузите сохранение и нажмите Подключиться.",
   "Not connected": "Не подключено",
   "Reputation {0} / 200": "Репутация {0} / 200",

@@ -348,7 +348,7 @@ public sealed class ClubPage : UserControl, IPage
 			string desc = terminate
 				? Build.F("{1} ({0} oyuncu) tüm sözleşmeler yarın bitecek şekilde feshedilsin mi? (Ctrl+Z geri alır)", "Terminate contracts for {0} players at {1} (expire tomorrow)? (Ctrl+Z undoes it)", rows.Count, _club.Name)
 				: Build.F("{1} ({0} oyuncu) tüm sözleşmeler +{2} yıl uzatılsın mı? (Ctrl+Z geri alır)", "Extend contracts for {0} players at {1} by +{2} year(s)? (Ctrl+Z undoes it)", rows.Count, _club.Name, addYears);
-			if (AppSettings.Current.ConfirmBulkEdits && MessageBox.Show(desc, "SquadEditor", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+			if (AppSettings.Current.ConfirmBulkEdits && MessageBox.Show(desc, "RegistaFM", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
 			{
 				return;
 			}
@@ -415,7 +415,7 @@ public sealed class ClubPage : UserControl, IPage
 			if (rows.Count == 0) return;
 			if (AppSettings.Current.ConfirmBulkEdits && MessageBox.Show(
 				Build.F("{0} ({1} oyuncu) kondisyon ve morali sıfırlansın mı? Ctrl+Z geri alır.", "Destroy team {0} ({1} players: min condition/morale, high jadedness)? Ctrl+Z undoes it.", _club.Name, rows.Count),
-				"SquadEditor", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+				"RegistaFM", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
 			{
 				return;
 			}
@@ -979,7 +979,7 @@ public sealed class ClubPage : UserControl, IPage
 			var targets = rows.Skip(1).Select(p => new BulkTarget(p.Address, p.Name)).ToList();
 			if (AppSettings.Current.ConfirmBulkEdits && MessageBox.Show(
 				Build.F("{0} oyuncusunun özellikleri {1} oyuncuya kopyalansın mı? Ctrl+Z geri alır.", "Clone {0}'s attributes to {1} players? Ctrl+Z undoes it.", src.Name, targets.Count),
-				"SquadEditor", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+				"RegistaFM", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
 			{
 				return;
 			}
@@ -1153,7 +1153,7 @@ public sealed class ClubPage : UserControl, IPage
 				}
 				if (list.Count > 1 && AppSettings.Current.ConfirmBulkEdits && MessageBox.Show(
 					Build.F("\"{0}\" {1} oyuncuya uygulansın mı? Ctrl+Z ile geri alabilirsin.", "Apply \"{0}\" to {1} players? Ctrl+Z undoes it.", data.Layout.Text(lang, preset.Name), list.Count),
-					"SquadEditor", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+					"RegistaFM", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
 				{
 					return;
 				}
@@ -2485,7 +2485,7 @@ public sealed class HomePage : UserControl, IPage
 		{
 			if (AppSettings.Current.ConfirmBulkEdits && list.Count > 50 && MessageBox.Show(
 				Build.F("{0:N0} oyuncunun kondisyon, moral ve mutluluğu %100 yapılsın mı? Ctrl+Z geri alır.", "Max fitness, morale & happiness for {0:N0} players? Ctrl+Z undoes it.", list.Count),
-				"SquadEditor", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+				"RegistaFM", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
 			var targets = list.Select(p => new BulkTarget(p.Address, p.Name)).ToList();
 			var cond = _data.PlayerDef.Fields.FirstOrDefault(f => f.Name == "Condition");
 			var sharp = _data.PlayerDef.Fields.FirstOrDefault(f => f.Name == "Match Sharpness");

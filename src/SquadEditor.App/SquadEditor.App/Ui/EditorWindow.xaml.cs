@@ -45,7 +45,7 @@ public partial class EditorWindow : Window, INavigator
 	public EditorWindow()
 	{
 		InitializeComponent();
-		Title = "Fm Editor By Kelyane";
+		Title = "RegistaFM";
 		// Number and date formats in grids follow the app language (576.610 in Turkish).
 		Language = System.Windows.Markup.XmlLanguage.GetLanguage(SquadEditor.Core.CoreText.Culture.IetfLanguageTag);
 		TopSearchHint.Text = Build.T("Oyuncu, kulüp, ülke veya lig ara…", "Search players, clubs, nations or leagues…");
@@ -546,7 +546,7 @@ private void ShowWaiting()
 			Overlay.Visibility = Visibility.Visible;
 			OverlayTitle.Text = Build.T("Football Manager bekleniyor", "Waiting for Football Manager");
 			OverlayText.Text = AppSettings.Current.AutoConnect
-				? Build.T("Oyunu aç ve kaydını yükle. SquadEditor kendiliğinden bağlanır.", "Start the game and load your save. SquadEditor connects on its own.")
+				? Build.T("Oyunu aç ve kaydını yükle. RegistaFM kendiliğinden bağlanır.", "Start the game and load your save. RegistaFM connects on its own.")
 				: Build.T("Oyunu aç, kaydını yükle ve Bağlan'a bas.", "Start the game, load your save and press Connect.");
 			OverlayProgress.Visibility = Visibility.Visible;
 			OverlayProgress.Value = 0;
