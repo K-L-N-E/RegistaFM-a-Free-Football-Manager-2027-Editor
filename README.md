@@ -7,6 +7,8 @@
 ![The "My club" page: tactic, finances, pending transfers, injuries and contracts](docs/images/my-club-en.png)
 
 > **Status: 0.3 (preview).** Windows, single-player only. Checked with Football Manager 27.2.1: on any other version the editor stays read-only. Always back up your save before editing.
+>
+> **Mac:** a macOS version is in the works. It is not available yet.
 
 ## What's new in December 2026
 

@@ -7,6 +7,8 @@
 ![La page « Mon club » : tactique, finances, transferts à venir, blessures et contrats](docs/images/my-club-fr.png)
 
 > **Statut : 0.3 (préversion).** Windows, parties solo uniquement. Vérifié avec Football Manager 27.2.1 : sur une autre version, l'éditeur reste en lecture seule. Fais toujours une copie de ta partie avant de la modifier.
+>
+> **Mac :** une version pour macOS est en préparation. Elle n'est pas encore disponible.
 
 ## Les nouveautés de décembre 2026
 
