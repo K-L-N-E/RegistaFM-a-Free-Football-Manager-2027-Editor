@@ -97,10 +97,18 @@ public sealed class ClubBand
 		}
 	}
 
-	/// <summary>A colour of the club for white text to sit on: its main one, or the other when that is white. The usual header's blue without one.</summary>
-	public static Color Dark(IMemory memory, ulong club)
+	/// <summary>
+	/// A colour of the club for a panel: its main one, or the other when that is white. The usual header's blue without one.
+	/// A light one (yellow, sky blue) stays as it is and needs <see cref="Ink"/>; any other is dark enough for white text.
+	/// </summary>
+	public static Color Panel(IMemory memory, ulong club)
 	{
-		Color c = Read(memory, club) is { } main && !IsWhite(main) ? main : Second(memory, club) ?? Color.FromRgb(0x1C, 0x3F, 0x86);
+		(Color Text, Color Background)? stored = Stored(memory, club);
+		Color c = Chosen(stored) is { } main && !IsWhite(main) ? main : Second(stored) ?? Color.FromRgb(0x1C, 0x3F, 0x86);
+		if (IsLight(c))
+		{
+			return c;
+		}
 		while (Theme.Luminance(c) > 0.11)
 		{
 			c = Darker(c, 0.97);
@@ -108,23 +116,48 @@ public sealed class ClubBand
 		return c;
 	}
 
+	/// <summary>Too light for white text, light enough for dark text.</summary>
+	public static bool IsLight(Color c) => !IsGrey(c) && Theme.Luminance(c) >= 0.3;
+
+	/// <summary>Turns the white writing of a panel dark when its gradient is made of a light colour.</summary>
+	internal static Border Ink(Border panel)
+	{
+		if (panel.Background is LinearGradientBrush brush && brush.GradientStops.Any(s => IsLight(s.Color)))
+		{
+			Darken(panel.Child);
+		}
+		return panel;
+	}
+
+	private static void Darken(DependencyObject element)
+	{
+		static Brush? Dark(Brush? brush, byte least) => brush is SolidColorBrush { Color: var c } ? Frozen(Color.FromArgb(Math.Max(c.A, least), 0x11, 0x18, 0x27)) : brush;
+		switch (element)
+		{
+			case Border { Background: SolidColorBrush { Color.A: 0xFF }, Child: not null }: return; // initials keep their own background
+			case Border b: b.Background = Dark(b.Background, 0); break;
+			case TextBlock t: t.Foreground = Dark(t.Foreground, 0xE0); break;
+			case TextElement t: t.Foreground = Dark(t.Foreground, 0xE0); break;
+			case Control c: c.Foreground = Dark(c.Foreground, 0xE0); break;
+		}
+		foreach (DependencyObject child in LogicalTreeHelper.GetChildren(element).OfType<DependencyObject>())
+		{
+			Darken(child);
+		}
+	}
+
 	/// <summary>The club's main colour: white as it is, any other dark enough for the white text on it.</summary>
 	public static Color? Read(IMemory memory, ulong club) => Main(Stored(memory, club));
 
+	/// <summary>The main colour as the game has it. A grey background says nothing about the club: its text colour does.</summary>
+	private static Color? Chosen((Color Text, Color Background)? stored) =>
+		stored is var (text, c) ? IsGrey(c) && !IsWhite(c) && Theme.Luminance(c) >= 0.2 ? text : c : null;
+
 	private static Color? Main((Color Text, Color Background)? stored)
 	{
-		if (stored is not var (text, c))
+		if (Chosen(stored) is not { } c || IsWhite(c) && c == stored!.Value.Background)
 		{
-			return null;
-		}
-		if (IsWhite(c))
-		{
-			return c;
-		}
-		// A grey background says nothing about the club: its text colour does.
-		if (IsGrey(c) && Theme.Luminance(c) >= 0.2)
-		{
-			c = text;
+			return Chosen(stored);
 		}
 		while (Theme.Luminance(c) > 0.11)
 		{

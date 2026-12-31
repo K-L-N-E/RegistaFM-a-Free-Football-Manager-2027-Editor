@@ -781,6 +781,16 @@ Test("la couleur du club pour la barre du haut", g =>
 	Same("#FF17285C", Second(0xFF17285C, 0xFFFFFFFF), "Tottenham finit en bleu marine");
 	Same("#FFB0B0B0", Second(0xFF17285C, 0xFFB0B0B0), "barre déjà à la couleur du texte : elle finit sur le fond");
 	Same("aucune", ClubBand.Second(g.Memory, 0)?.ToString() ?? "aucune", "sans club, pas de deuxième couleur");
+	string Panel(uint text, uint background)
+	{
+		g.Memory.Put(colours + 0xA0, text, 0u, background);
+		return ClubBand.Panel(g.Memory, club).ToString();
+	}
+	Same("#FFFFD900", Panel(0xFF000000, 0xFFFFD900), "Dortmund : les cartes gardent le vrai jaune");
+	Same("#FF6CABDD", Panel(0xFFFFFFFF, 0xFF6CABDD), "Manchester City : les cartes gardent le bleu ciel");
+	Same("#FF9E2530", Panel(0xFFFAFAFA, 0xFF9E2530), "Lille : rouge, texte blanc");
+	Same("#FF17285C", Panel(0xFF17285C, 0xFFFFFFFF), "Tottenham : deuxième couleur");
+	Same("#FF1C3F86", ClubBand.Panel(g.Memory, 0).ToString(), "sans club");
 });
 Test("la barre d'une compétition prend ses couleurs, ou reste comme avant quand le jeu n'en a pas", g =>
 {

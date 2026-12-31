@@ -234,11 +234,13 @@ public static class SeasonHistory
 		return brush;
 	}
 
-	/// <summary>The club's colour and a darker one, for a panel under white text.</summary>
+	/// <summary>The club's colour and a darker one, for the gradient of a panel; <see cref="ClubBand.Ink"/> makes its writing readable.</summary>
 	internal static (Color Colour, Color Deep) Colours(GameData data, ulong club)
 	{
-		Color c = ClubBand.Dark(data.Memory, club);
-		return (c, Color.FromRgb((byte)(c.R * 0.45), (byte)(c.G * 0.45), (byte)(c.B * 0.45)));
+		Color c = ClubBand.Panel(data.Memory, club);
+		// Dark text needs the whole gradient light.
+		double by = ClubBand.IsLight(c) ? 0.88 : 0.45;
+		return (c, Color.FromRgb((byte)(c.R * by), (byte)(c.G * by), (byte)(c.B * by)));
 	}
 
 	/// <summary>The season on the club's colour, its trophies as in a cabinet, then its best players, the top scorer in front.</summary>
@@ -323,7 +325,7 @@ public static class SeasonHistory
 			panel.Children.Add(new Image { Source = crest, Height = 190, Opacity = 0.10, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, -24, -46, -24), IsHitTestVisible = false });
 		}
 		panel.Children.Add(texts);
-		return new Border { Background = background, CornerRadius = new CornerRadius(9, 0, 0, 9), Child = panel };
+		return ClubBand.Ink(new Border { Background = background, CornerRadius = new CornerRadius(9, 0, 0, 9), Child = panel });
 	}
 
 	/// <summary>The trophy in its glow when it is won, else the competition's logo.</summary>
@@ -420,6 +422,6 @@ public static class SeasonHistory
 		texts.Children.Add(Build.Text(Build.T("Gol kralı", "Top scorer"), 12, Gold, FontWeights.SemiBold));
 		texts.Children.Add(Link(data, nav, best, White, 14));
 		panel.Children.Add(texts);
-		return new Border { Background = background, CornerRadius = new CornerRadius(0, 9, 9, 0), Child = panel };
+		return ClubBand.Ink(new Border { Background = background, CornerRadius = new CornerRadius(0, 9, 9, 0), Child = panel });
 	}
 }

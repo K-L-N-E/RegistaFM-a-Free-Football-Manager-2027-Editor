@@ -264,7 +264,7 @@ public static class SeasonReview
 			panel.Children.Add(new Image { Source = crest, Height = 210, Opacity = 0.10, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(250, -50, 0, -50), IsHitTestVisible = false });
 		}
 		panel.Children.Add(line);
-		return new Border { Style = Build.StyleOf("CardBorder"), Background = new LinearGradientBrush(colour, deep, 0), CornerRadius = new CornerRadius(10), Child = panel };
+		return ClubBand.Ink(new Border { Style = Build.StyleOf("CardBorder"), Background = new LinearGradientBrush(colour, deep, 0), CornerRadius = new CornerRadius(10), Child = panel });
 	}
 
 	internal static TextBlock Big(string text, double size, Brush? colour = null)
@@ -322,6 +322,7 @@ public static class SeasonReview
 			if (first)
 			{
 				card.Background = new LinearGradientBrush(deep, colour, 35);
+				ClubBand.Ink(card);
 			}
 			cards.Children.Add(card);
 		}
@@ -557,7 +558,7 @@ public static class SeasonReview
 		name.Margin = new Thickness(8, 8, 8, 0);
 		position.Margin = new Thickness(8, 0, 8, 0);
 		var all = new StackPanel();
-		all.Children.Add(new Border { Background = new LinearGradientBrush(colour, deep, 60), CornerRadius = new CornerRadius(9, 9, 0, 0), Child = top });
+		all.Children.Add(ClubBand.Ink(new Border { Background = new LinearGradientBrush(colour, deep, 60), CornerRadius = new CornerRadius(9, 9, 0, 0), Child = top }));
 		all.Children.Add(name);
 		all.Children.Add(position);
 		all.Children.Add(figures);

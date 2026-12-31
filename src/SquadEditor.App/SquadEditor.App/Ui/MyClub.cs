@@ -613,7 +613,7 @@ public sealed class MyClub : ContentControl
 			bill.Children.Add(figures);
 		}
 		var stack = new StackPanel { Margin = new Thickness(10, 2, 10, 8) };
-		stack.Children.Add(new Border { Background = new LinearGradientBrush(colour, deep, 20), CornerRadius = new CornerRadius(8), Child = bill });
+		stack.Children.Add(ClubBand.Ink(new Border { Background = new LinearGradientBrush(colour, deep, 20), CornerRadius = new CornerRadius(8), Child = bill }));
 		TextBlock caption = Build.Text(Build.T("En yüksek maaşlar", "Highest wages"), 12.5, Build.Res("Muted"), FontWeights.SemiBold);
 		caption.Margin = new Thickness(6, 10, 6, 2);
 		stack.Children.Add(caption);
@@ -670,7 +670,7 @@ public sealed class MyClub : ContentControl
 			corner.Children.Add(Build.Text(rank, 11, SeasonHistory.White, FontWeights.SemiBold));
 			top.Children.Add(corner);
 			var all = new StackPanel();
-			all.Children.Add(new Border { Background = new LinearGradientBrush(colour, deep, 60), CornerRadius = new CornerRadius(9, 9, 0, 0), Child = top });
+			all.Children.Add(ClubBand.Ink(new Border { Background = new LinearGradientBrush(colour, deep, 60), CornerRadius = new CornerRadius(9, 9, 0, 0), Child = top }));
 			var texts = new StackPanel { Margin = new Thickness(6, 7, 6, 8) };
 			foreach (TextBlock t in new[] { Build.Text(p.Name, 12.5, null, FontWeights.SemiBold), Build.Text(detail(p), 11.5, Build.Res("Muted")), Build.Text(OtherTeam(p), 10.5, Build.Res("Muted")) })
 			{
@@ -839,7 +839,7 @@ public sealed class MyClub : ContentControl
 			top.Children.Add(corner);
 		}
 		var person = new StackPanel();
-		person.Children.Add(new Border { Background = back, CornerRadius = new CornerRadius(8, 8, 0, 0), Child = top });
+		person.Children.Add(ClubBand.Ink(new Border { Background = back, CornerRadius = new CornerRadius(8, 8, 0, 0), Child = top }));
 		// A coloured line marks what cannot wait.
 		person.Children.Add(new Border { Background = edge, Height = e.Urgency > 0 ? 3 : 1 });
 		var texts = new StackPanel { Margin = new Thickness(6, 7, 6, 2) };
@@ -922,7 +922,10 @@ public sealed class MyClub : ContentControl
 		var fixes = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
 		void Fix(string label, string tip, Func<string> action)
 		{
-			var b = new Button { Content = label, ToolTip = tip, FontSize = 11.5, Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(4, 2, 0, 2), IsEnabled = !AppSettings.Current.ReadOnlyMode };
+			// A long label takes two lines on a narrow card.
+			var text = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
+			var b = new Button { Content = text, ToolTip = tip, FontSize = 11.5, Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(4, 2, 0, 2), IsEnabled = !AppSettings.Current.ReadOnlyMode };
+			System.Windows.Automation.AutomationProperties.SetName(b, label);
 			b.Click += (_, _) => Run(action);
 			fixes.Children.Add(b);
 		}
