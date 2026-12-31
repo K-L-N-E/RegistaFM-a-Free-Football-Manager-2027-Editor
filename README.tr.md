@@ -8,7 +8,7 @@
 
 !["Kulübüm" sayfası: taktik, finans ve bekleyen transferler](docs/images/my-club-tr.png)
 
-> **Durum: 0.3 (önizleme).** Windows, sadece tek oyunculu kayıtlar. Football Manager 27.2.1 ile doğrulandı: başka sürümlerde editör salt okunur kalır. Düzenlemeden önce kaydını mutlaka yedekle.
+> **Durum: 1.0 beta.** Windows, sadece tek oyunculu kayıtlar. Football Manager 27.2.1 ile doğrulandı: başka sürümlerde editör salt okunur kalır. Düzenlemeden önce kaydını mutlaka yedekle.
 >
 > **Mac:** macOS sürümü hazırlanıyor. Henüz kullanıma sunulmadı.
 
