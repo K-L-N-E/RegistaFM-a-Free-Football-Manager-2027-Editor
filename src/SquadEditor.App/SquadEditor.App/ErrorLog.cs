@@ -10,7 +10,7 @@ public static class ErrorLog
 {
 	private static readonly HashSet<string> Seen = new();
 
-	public static string FilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SquadEditor", "errors.log");
+	public static string FilePath { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SquadEditor", "errors.log");
 
 	/// <summary>Never throws. Each place and error type is written once per run, as some sit in loops over every player.</summary>
 	public static void Write(Exception ex, [CallerMemberName] string where = "", [CallerLineNumber] int line = 0)

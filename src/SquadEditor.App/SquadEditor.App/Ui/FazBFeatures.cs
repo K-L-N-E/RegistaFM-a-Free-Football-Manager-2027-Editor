@@ -333,15 +333,19 @@ public static class ClubBestXi
 			if (!File.Exists(CustomTacticsPath)) return new();
 			return System.Text.Json.JsonSerializer.Deserialize<List<CustomTacticDto>>(File.ReadAllText(CustomTacticsPath)) ?? new();
 		}
-		catch { return new(); }
+		catch (Exception ex)
+		{
+			ErrorLog.Write(ex);
+			SafeFile.KeepUnreadable(CustomTacticsPath);
+			return new();
+		}
 	}
 
 	private static void SaveCustomTactics(List<CustomTacticDto> list)
 	{
 		try
 		{
-			Directory.CreateDirectory(Path.GetDirectoryName(CustomTacticsPath)!);
-			File.WriteAllText(CustomTacticsPath, System.Text.Json.JsonSerializer.Serialize(list, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+			SafeFile.Write(CustomTacticsPath, System.Text.Json.JsonSerializer.Serialize(list, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
 		}
 		catch (Exception ex) { ErrorLog.Write(ex); }
 	}

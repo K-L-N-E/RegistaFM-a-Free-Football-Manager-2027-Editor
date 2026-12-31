@@ -1266,6 +1266,50 @@ Test("les images : la liste des dossiers est gardée, et refaite quand un dossie
 	}
 });
 
+Test("les joueurs figés et les favoris restent dans leur partie", _ =>
+{
+	var s = new AppSettings();
+	s.SetFrozen("save:1", ["player:5"]);
+	s.SetShortlist("save:1", [5]);
+	Same("player:5", string.Join(",", s.GetFrozen("save:1")), "figés de la partie 1");
+	Same("5", string.Join(",", s.GetShortlist("save:1")), "favoris de la partie 1");
+	Same("", string.Join(",", s.GetFrozen("save:2")), "figés d'une partie jamais modifiée");
+	Same("", string.Join(",", s.GetShortlist("save:2")), "favoris d'une partie jamais modifiée");
+	// Files from before the lists were kept by save: nothing is lost.
+	var old = new AppSettings { FrozenUids = ["player:7"], ShortlistUids = [7] };
+	Same("player:7", string.Join(",", old.GetFrozen("save:1")), "figés d'un ancien fichier");
+	Same("7", string.Join(",", old.GetShortlist("save:1")), "favoris d'un ancien fichier");
+});
+
+Test("les réglages : enregistrés en entier, et un fichier abîmé est gardé à part", _ =>
+{
+	string folder = Directory.CreateTempSubdirectory("squadeditor-reglages").FullName, usual = AppSettings.FilePath, usualLog = ErrorLog.FilePath;
+	AppSettings.FilePath = Path.Combine(folder, "SquadEditor", "settings.json");
+	ErrorLog.FilePath = Path.Combine(folder, "errors.log");
+	try
+	{
+		var s = new AppSettings();
+		s.SetShortlist("save:1", [5, 6]);
+		s.Save(); // the folder does not exist yet
+		s.SetShortlist("save:1", [5, 6, 7]);
+		s.Save();
+		Same("5,6,7", string.Join(",", AppSettings.Load().GetShortlist("save:1")), "favoris relus");
+		Same("settings.json", string.Join(",", Directory.GetFiles(Path.GetDirectoryName(AppSettings.FilePath)!).Select(Path.GetFileName)), "aucun fichier provisoire laissé");
+		// Half a file left by an editor stopped while it was writing.
+		File.WriteAllText(AppSettings.FilePath + ".tmp", "{\"Lang");
+		Same("5,6,7", string.Join(",", AppSettings.Load().GetShortlist("save:1")), "l'ancien fichier reste bon");
+		File.WriteAllText(AppSettings.FilePath, "abîmé");
+		AppSettings.Load().Save();
+		Same("abîmé", File.ReadAllText(AppSettings.FilePath + ".bad"), "fichier abîmé gardé à part");
+	}
+	finally
+	{
+		AppSettings.FilePath = usual;
+		ErrorLog.FilePath = usualLog;
+		Directory.Delete(folder, true);
+	}
+});
+
 Console.WriteLine();
 Console.WriteLine(failed == 0 ? $"Tout est bon : {passed} tests réussis." : $"ATTENTION : {failed} test(s) raté(s), {passed} réussi(s).");
 return failed == 0 ? 0 : 1;

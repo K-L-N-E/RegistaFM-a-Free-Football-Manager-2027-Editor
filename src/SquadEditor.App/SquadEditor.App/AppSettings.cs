@@ -74,7 +74,7 @@ public sealed class AppSettings
 
 	public string? LastActiveTab { get; set; }
 
-	/// <summary>Frozen entities persisted across reloads and restarts ("player:29179241", "staff:1234").</summary>
+	/// <summary>Frozen entities ("player:29179241", "staff:1234") of files older than <see cref="FrozenBySave"/>; only read.</summary>
 	public List<string> FrozenUids { get; set; } = new List<string>();
 
 	/// <summary>When true, frozen attributes may increase organically but never drop.</summary>
@@ -86,7 +86,7 @@ public sealed class AppSettings
 	/// <summary>Optional Genie Scout columns enabled in PlayerGrid.</summary>
 	public List<string> ExtraColumns { get; set; } = new List<string> { "Growth", "Role" };
 
-	/// <summary>Starred / shortlisted player UIDs (legacy fallback).</summary>
+	/// <summary>Shortlisted player UIDs of files older than <see cref="ShortlistBySave"/>; only read.</summary>
 	public List<uint> ShortlistUids { get; set; } = new List<uint>();
 
 	/// <summary>Save-scoped frozen entities ("save:&lt;humanUid&gt;" -> ["player:123", ...]).</summary>
@@ -98,23 +98,23 @@ public sealed class AppSettings
 	/// <summary>User-saved custom scout filter presets.</summary>
 	public List<SavedScoutPreset> CustomScoutPresets { get; set; } = new List<SavedScoutPreset>();
 
-	public List<string> GetFrozen(string saveKey) => FrozenBySave.TryGetValue(saveKey, out var list) ? list : FrozenUids;
+	// The same real player has the same UID in every save: the old list only counts until a first list is kept by save.
+	public List<string> GetFrozen(string saveKey) => FrozenBySave.TryGetValue(saveKey, out var list) ? list : FrozenBySave.Count == 0 ? FrozenUids : [];
 
 	public void SetFrozen(string saveKey, List<string> list)
 	{
 		FrozenBySave[saveKey] = list;
-		FrozenUids = list;
 	}
 
-	public List<uint> GetShortlist(string saveKey) => ShortlistBySave.TryGetValue(saveKey, out var list) ? list : ShortlistUids;
+	public List<uint> GetShortlist(string saveKey) => ShortlistBySave.TryGetValue(saveKey, out var list) ? list : ShortlistBySave.Count == 0 ? ShortlistUids : [];
 
 	public void SetShortlist(string saveKey, List<uint> list)
 	{
 		ShortlistBySave[saveKey] = list;
-		ShortlistUids = list;
 	}
 
-	private static string FilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SquadEditor", "settings.json");
+	// Before Current, which reads it.
+	public static string FilePath { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SquadEditor", "settings.json");
 
 	public static AppSettings Current { get; } = Load();
 
@@ -138,11 +138,7 @@ public sealed class AppSettings
 	{
 		try
 		{
-			if (Path.GetDirectoryName(FilePath) is { } dir)
-			{
-				Directory.CreateDirectory(dir);
-			}
-			File.WriteAllText(FilePath, JsonSerializer.Serialize(this));
+			SafeFile.Write(FilePath, JsonSerializer.Serialize(this));
 		}
 		catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) ? true : false)
 		{
@@ -150,7 +146,7 @@ public sealed class AppSettings
 		}
 	}
 
-	private static AppSettings Load()
+	public static AppSettings Load()
 	{
 		try
 		{
@@ -159,6 +155,7 @@ public sealed class AppSettings
 		catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException || ex is JsonException) ? true : false)
 		{
 			ErrorLog.Write(ex);
+			SafeFile.KeepUnreadable(FilePath);
 			return new AppSettings();
 		}
 	}
