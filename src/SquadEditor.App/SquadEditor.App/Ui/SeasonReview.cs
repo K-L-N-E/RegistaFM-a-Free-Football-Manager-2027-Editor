@@ -203,13 +203,11 @@ public static class SeasonReview
 			wait.Margin = new Thickness(12, 8, 12, 8);
 			page.Children.Add(wait);
 		}
-		var cards = new UniformGrid { Columns = own.Count > 0 ? 2 : 1 };
-		cards.Children.Add(Best(nav, squad.Select(p => new Line(p, Read(data.Memory, p.Address, Total))).Where(l => l.Games > 0).ToList()));
+		page.Children.Add(Best(data, nav, ClubOf(data, team), squad.Select(p => new Line(p, Read(data.Memory, p.Address, Total))).Where(l => l.Games > 0).ToList()));
 		if (own.Count > 0)
 		{
-			cards.Children.Add(Path(data, team, own));
+			page.Children.Add(Path(data, team, own));
 		}
-		page.Children.Add(cards);
 		page.Children.Add(Players(data, nav, team, squad, own, kind, picked));
 		return page;
 	}
@@ -233,25 +231,50 @@ public static class SeasonReview
 		int place = table.FindIndex(r => r.Team == team);
 		// Without a league match, the figures are those of all the matches.
 		TableRow row = place >= 0 ? table[place] : Table(own).First(r => r.Team == team);
-		var figures = new UniformGrid { Rows = 1 };
-		void Add(string caption, string value)
-		{
-			var stack = new StackPanel { Margin = new Thickness(12, 8, 12, 8) };
-			stack.Children.Add(Build.Text(caption, 12, Build.Res("Muted")));
-			stack.Children.Add(Build.Text(value, 19, null, FontWeights.SemiBold));
-			figures.Children.Add(new Border { Style = Build.StyleOf("CardBorder"), Child = stack });
-		}
-		Add(Build.T("Sezon", "Season"), SeasonName(season, own[0].Date));
+		ulong club = ClubOf(data, team);
+		(Color colour, Color deep) = SeasonHistory.Colours(data, club);
+		var texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+		texts.Children.Add(Big(SeasonName(season, own[0].Date), 38));
 		if (place >= 0)
 		{
-			Add(Build.T("Lig sırası", "League position"), $"{place + 1} / {table.Count}");
+			texts.Children.Add(Build.Text($"{Build.T("Lig sırası", "League position")} {place + 1} / {table.Count}", 15, place == 0 ? SeasonHistory.Gold : SeasonHistory.White, FontWeights.SemiBold));
+		}
+		var figures = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+		void Add(string caption, string value)
+		{
+			var one = new StackPanel { Margin = new Thickness(44, 0, 0, 0) };
+			one.Children.Add(Big(value, 28));
+			one.Children.Add(Build.Text(caption, 12, SeasonHistory.SoftWhite));
+			figures.Children.Add(one);
+		}
+		if (place >= 0)
+		{
 			Add(Build.T("Puan", "Points"), row.Points.ToString());
 		}
 		Add(Build.T("G · B · M", "W · D · L"), $"{row.Won} · {row.Drawn} · {row.Lost}");
 		Add(Build.T("Atılan gol", "Goals for"), row.For.ToString());
 		Add(Build.T("Yenilen gol", "Goals against"), row.Against.ToString());
-		return figures;
+		var line = new DockPanel { Margin = new Thickness(24, 16, 32, 16), LastChildFill = false };
+		DockPanel.SetDock(figures, Dock.Right);
+		line.Children.Add(figures);
+		line.Children.Add(texts);
+		var panel = new Grid { ClipToBounds = true };
+		if (Crest(data, club) is { } crest)
+		{
+			panel.Children.Add(new Image { Source = crest, Height = 210, Opacity = 0.10, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(250, -50, 0, -50), IsHitTestVisible = false });
+		}
+		panel.Children.Add(line);
+		return new Border { Style = Build.StyleOf("CardBorder"), Background = new LinearGradientBrush(colour, deep, 0), CornerRadius = new CornerRadius(10), Child = panel };
 	}
+
+	private static TextBlock Big(string text, double size, Brush? colour = null)
+	{
+		TextBlock t = Build.Text(text, size, colour ?? SeasonHistory.White, FontWeights.Bold);
+		t.FontFamily = (FontFamily)Application.Current.Resources["DisplayFont"];
+		return t;
+	}
+
+	private static ImageSource? Crest(GameData data, ulong club) => data.ClubsByAddress.TryGetValue(club, out ClubRow? row) ? ImageLookup.Graphics.Club(row.Uid) : null;
 
 	private static Line? Top(List<Line> played, Func<Line, double> by) => played.Where(l => by(l) > 0).OrderByDescending(by).ThenBy(l => l.Minutes).FirstOrDefault();
 
@@ -270,78 +293,113 @@ public static class SeasonReview
 		return (Of(Top(played, l => l.Goals), l => l.Goals), Of(Top(played, l => l.Assists), l => l.Assists), Of(BestRated(played), l => Math.Round(l.Rating, 2)));
 	}
 
-	private static Border Best(INavigator nav, List<Line> played)
+	/// <summary>The best players side by side, each standing on the bottom edge of the card; the top scorer on the club's colour.</summary>
+	private static UniformGrid Best(GameData data, INavigator nav, ulong club, List<Line> played)
 	{
-		var list = new StackPanel { Margin = new Thickness(12, 0, 12, 10) };
+		(Color colour, Color deep) = SeasonHistory.Colours(data, club);
+		var cards = new UniformGrid { Rows = 1 };
 		void Add(string caption, Line? best, Func<Line, string> value)
 		{
-			var name = new Button { Content = best?.Name ?? "–", Style = Build.StyleOf("LinkButton"), Foreground = Build.Res("Text"), IsEnabled = best != null, HorizontalAlignment = HorizontalAlignment.Left };
-			name.Click += (_, _) => nav.OpenPlayer(best!.Player.Address);
-			list.Children.Add(Columns(Build.Text(caption, 13, Build.Res("Muted")), name, Build.Text(best == null ? "" : value(best), 13, null, FontWeights.SemiBold)));
+			bool first = cards.Children.Count == 0;
+			var panel = new DockPanel { Height = 132 };
+			if (best != null)
+			{
+				bool photo = ImageLookup.Graphics.Person(best.Player.Uid) != null;
+				FrameworkElement face = photo ? new Image { Source = ImageLookup.Graphics.Person(best.Player.Uid), Width = 118, Height = 118 } : Build.Avatar(null, best.Name, 76, round: true);
+				face.VerticalAlignment = photo ? VerticalAlignment.Bottom : VerticalAlignment.Center;
+				face.Margin = photo ? new Thickness(4, 0, 0, 0) : new Thickness(18, 0, 12, 0);
+				panel.Children.Add(face);
+			}
+			var texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(best == null ? 18 : 8, 0, 10, 0) };
+			texts.Children.Add(Big(best == null ? "–" : value(best), 34, first ? null : Build.Res("Text")));
+			texts.Children.Add(Build.Text(caption, 12, first ? SeasonHistory.Gold : Build.Res("Muted"), FontWeights.SemiBold));
+			if (best != null)
+			{
+				texts.Children.Add(SeasonHistory.Link(data, nav, new SeasonBest(best.Name, 0, best.Player.Uid), first ? SeasonHistory.White : Build.Res("Text"), 13));
+			}
+			panel.Children.Add(texts);
+			var card = new Border { Style = Build.StyleOf("CardBorder"), CornerRadius = new CornerRadius(10), Child = panel };
+			if (first)
+			{
+				card.Background = new LinearGradientBrush(deep, colour, 35);
+			}
+			cards.Children.Add(card);
 		}
-		Add(Build.T("Gol", "Goals"), Top(played, l => l.Goals), l => l.Goals.ToString());
-		Add(Build.T("Asist", "Assists"), Top(played, l => l.Assists), l => l.Assists.ToString());
-		Add(Build.T("Ortalama puan", "Average rating"), BestRated(played), l => l.RatingText);
+		Add(Build.T("Gol kralı", "Top scorer"), Top(played, l => l.Goals), l => l.Goals.ToString());
+		Add(Build.T("Asist lideri", "Most assists"), Top(played, l => l.Assists), l => l.Assists.ToString());
+		Add(Build.T("En iyi puan", "Best rating"), BestRated(played), l => l.RatingText);
 		Add(Build.T("Dakika", "Minutes"), Top(played, l => l.Minutes), l => l.Minutes.ToString("N0", CoreText.Culture));
-		return Build.Card(Build.T("Sezonun en iyileri", "Best of the season"), list);
+		return cards;
 	}
 
+	/// <summary>The competitions played, those won with their trophy, then the biggest win and the heaviest defeat.</summary>
 	private static Border Path(GameData data, ulong team, List<SeasonMatch> own)
 	{
-		var list = new StackPanel { Margin = new Thickness(12, 0, 12, 10) };
+		var cups = new WrapPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 4, 12) };
 		foreach (var c in own.GroupBy(m => m.Competition).OrderByDescending(c => c.Count()))
 		{
-			TextBlock name = Build.Text(data.Competitions.FirstOrDefault(r => r.Address == c.Key)?.Name ?? "?", 13);
-			if (Winner(data.Memory, c.Key, own[0].Season) == team)
+			CompRow? comp = data.Competitions.FirstOrDefault(r => r.Address == c.Key);
+			bool won = Winner(data.Memory, c.Key, own[0].Season) == team;
+			var one = new StackPanel { Width = 160, Margin = new Thickness(0, 0, 0, 6), ToolTip = comp?.Name };
+			one.Children.Add(SeasonHistory.Shelf(comp?.Uid ?? 0, comp?.Name ?? "?", won));
+			void Add(string text, double size, Brush? colour, FontWeight weight)
 			{
-				name.Inlines.Add(new System.Windows.Documents.Run("  ·  " + Build.T("Şampiyon", "Winner")) { Foreground = Build.Res("Positive"), FontWeight = FontWeights.SemiBold });
+				TextBlock t = Build.Text(text, size, colour, weight);
+				t.HorizontalAlignment = HorizontalAlignment.Center;
+				one.Children.Add(t);
 			}
-			list.Children.Add(Columns(name,
-				Build.Text(c.Count() == 1 ? Build.T("1 maç", "1 match") : Build.F("{0} maç", "{0} matches", c.Count()), 13, Build.Res("Muted")),
-				Build.Text($"{c.Sum(m => m.For(team))} - {c.Sum(m => m.Against(team))}", 13, null, FontWeights.SemiBold), wideFirst: true));
+			Add(comp?.Name ?? "?", 12.5, null, FontWeights.SemiBold);
+			Add($"{c.Sum(m => m.For(team))} - {c.Sum(m => m.Against(team))}", 17, null, FontWeights.Bold);
+			Add(c.Count() == 1 ? Build.T("1 maç", "1 match") : Build.F("{0} maç", "{0} matches", c.Count()), 11.5, Build.Res("Muted"), FontWeights.Normal);
+			if (won)
+			{
+				Add(Build.T("Şampiyon", "Winner"), 12, Build.Res("Positive"), FontWeights.SemiBold);
+			}
+			cups.Children.Add(one);
 		}
+		var extremes = new StackPanel { Width = 330, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 16, 12) };
 		void Extreme(string caption, int sign, string colour)
 		{
 			SeasonMatch? m = own.Where(m => sign * (m.For(team) - m.Against(team)) > 0).OrderByDescending(m => sign * (m.For(team) - m.Against(team))).ThenByDescending(m => m.For(team) + m.Against(team)).FirstOrDefault();
-			ulong other = m == null ? 0 : m.Home == team ? m.Away : m.Home;
-			list.Children.Add(Columns(Build.Text(caption, 13, Build.Res("Muted")), Build.Text(m == null ? "–" : ClubName(data, other), 13),
-				Build.Text(m == null ? "" : $"{m.For(team)} - {m.Against(team)}", 13, Build.Res(colour), FontWeights.SemiBold)));
+			ulong club = m == null ? 0 : ClubOf(data, m.Home == team ? m.Away : m.Home);
+			string name = m == null ? "–" : data.ClubsByAddress.TryGetValue(club, out ClubRow? row) ? row.Name : "?";
+			var line = new DockPanel { Margin = new Thickness(0, 10, 0, 10) };
+			if (m != null)
+			{
+				TextBlock score = Big($"{m.For(team)} - {m.Against(team)}", 26, Build.Res(colour));
+				score.Margin = new Thickness(10, 0, 0, 0);
+				DockPanel.SetDock(score, Dock.Right);
+				line.Children.Add(score);
+				FrameworkElement crest = Build.Avatar(Crest(data, club), name, 48, round: false);
+				crest.Margin = new Thickness(0, 0, 12, 0);
+				line.Children.Add(crest);
+			}
+			var texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+			texts.Children.Add(Build.Text(caption, 11.5, Build.Res("Muted")));
+			texts.Children.Add(Build.Text(name, 14, null, FontWeights.SemiBold));
+			line.Children.Add(texts);
+			extremes.Children.Add(line);
 		}
 		Extreme(Build.T("En farklı galibiyet", "Biggest win"), 1, "Positive");
 		Extreme(Build.T("En ağır yenilgi", "Heaviest defeat"), -1, "Danger");
-		return Build.Card(Build.T("Kulvarlar", "Competitions played"), list);
+		var both = new DockPanel();
+		DockPanel.SetDock(extremes, Dock.Right);
+		both.Children.Add(extremes);
+		both.Children.Add(cups);
+		return Build.Card(Build.T("Kulvarlar", "Competitions played"), both);
 	}
 
-	private static string ClubName(GameData data, ulong team)
+	/// <summary>The club of a team, 0 when it cannot be read.</summary>
+	private static ulong ClubOf(GameData data, ulong team)
 	{
 		try
 		{
-			return data.ClubsByAddress.TryGetValue(data.Memory.ReadPointer(team + 0x30), out ClubRow? club) ? club.Name : "?";
+			return data.Memory.ReadPointer(team + 0x30);
 		}
 		catch (MemoryAccessException)
 		{
-			return "?";
+			return 0;
 		}
-	}
-
-	private static Grid Columns(FrameworkElement first, FrameworkElement second, FrameworkElement last, bool wideFirst = false)
-	{
-		var row = new Grid { Margin = new Thickness(0, 4, 0, 4) };
-		row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(wideFirst ? 3 : 2, GridUnitType.Star) });
-		row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(wideFirst ? 1 : 3, GridUnitType.Star) });
-		row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, MinWidth = 60 });
-		last.HorizontalAlignment = HorizontalAlignment.Right;
-		foreach (FrameworkElement e in new[] { first, second, last })
-		{
-			e.VerticalAlignment = VerticalAlignment.Center;
-			if (e is TextBlock t)
-			{
-				t.TextTrimming = TextTrimming.CharacterEllipsis;
-			}
-			Grid.SetColumn(e, row.Children.Count);
-			row.Children.Add(e);
-		}
-		return row;
 	}
 
 	private static Border Players(GameData data, INavigator nav, ulong team, List<PlayerRow> squad, List<SeasonMatch> own, ulong kind, Action<ulong> picked)

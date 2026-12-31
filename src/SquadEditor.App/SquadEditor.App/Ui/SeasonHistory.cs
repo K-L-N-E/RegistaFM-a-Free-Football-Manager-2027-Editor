@@ -225,7 +225,7 @@ public static class SeasonHistory
 		return page;
 	}
 
-	private static readonly Brush Gold = Solid(0xFF, 0xF5, 0xC4, 0x51), White = Solid(0xFF, 0xFF, 0xFF, 0xFF), SoftWhite = Solid(0xB8, 0xFF, 0xFF, 0xFF);
+	internal static readonly Brush Gold = Solid(0xFF, 0xF5, 0xC4, 0x51), White = Solid(0xFF, 0xFF, 0xFF, 0xFF), SoftWhite = Solid(0xB8, 0xFF, 0xFF, 0xFF);
 
 	private static SolidColorBrush Solid(byte a, byte r, byte g, byte b)
 	{
@@ -234,10 +234,17 @@ public static class SeasonHistory
 		return brush;
 	}
 
+	/// <summary>The club's colour and a darker one, for a panel under white text.</summary>
+	internal static (Color Colour, Color Deep) Colours(GameData data, ulong club)
+	{
+		Color c = ClubBand.Dark(data.Memory, club);
+		return (c, Color.FromRgb((byte)(c.R * 0.45), (byte)(c.G * 0.45), (byte)(c.B * 0.45)));
+	}
+
 	/// <summary>The season on the club's colour, its trophies as in a cabinet, then its best players, the top scorer in front.</summary>
 	private static Border Card(GameData data, INavigator nav, ulong club, SeasonRecord season, bool over)
 	{
-		Color colour = ClubBand.Dark(data.Memory, club), deep = Color.FromRgb((byte)(colour.R * 0.45), (byte)(colour.G * 0.45), (byte)(colour.B * 0.45));
+		(Color colour, Color deep) = Colours(data, club);
 		var row = new Grid { MinHeight = 172 };
 		foreach (GridLength width in new[] { new GridLength(255), new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto })
 		{
@@ -319,23 +326,32 @@ public static class SeasonHistory
 		return new Border { Background = background, CornerRadius = new CornerRadius(9, 0, 0, 9), Child = panel };
 	}
 
+	/// <summary>The trophy in its glow when it is won, else the competition's logo.</summary>
+	internal static Grid Shelf(uint uid, string name, bool won)
+	{
+		var shelf = new Grid { Height = 108 };
+		if (won)
+		{
+			var glow = new RadialGradientBrush(Color.FromArgb(0x58, 0xF5, 0xC4, 0x51), Color.FromArgb(0, 0xF5, 0xC4, 0x51));
+			glow.Freeze();
+			shelf.Children.Add(new System.Windows.Shapes.Ellipse { Width = 106, Height = 108, Fill = glow });
+		}
+		// Without a pack of trophies, or this one in it: the competition's logo.
+		FrameworkElement cup = won && ImageLookup.Graphics.Trophy(uid) is { } photo
+			? new Image { Source = photo, Height = 104, MaxWidth = 98 }
+			: Build.Avatar(ImageLookup.Graphics.Comp(uid), name, 70, round: false);
+		cup.HorizontalAlignment = HorizontalAlignment.Center;
+		shelf.Children.Add(cup);
+		return shelf;
+	}
+
 	private static WrapPanel Cabinet(SeasonRecord season, bool unsure)
 	{
 		var trophies = new WrapPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(8) };
 		foreach (SeasonTrophy t in season.Trophies)
 		{
 			var one = new StackPanel { Width = 106, Margin = new Thickness(0, 4, 0, 0), ToolTip = t.Name };
-			var glow = new RadialGradientBrush(Color.FromArgb(0x58, 0xF5, 0xC4, 0x51), Color.FromArgb(0, 0xF5, 0xC4, 0x51));
-			glow.Freeze();
-			var shelf = new Grid { Height = 108 };
-			shelf.Children.Add(new System.Windows.Shapes.Ellipse { Width = 106, Height = 108, Fill = glow });
-			// Without a pack of trophies, or this one in it: the competition's logo.
-			FrameworkElement cup = ImageLookup.Graphics.Trophy(t.Uid) is { } photo
-				? new Image { Source = photo, Height = 104, MaxWidth = 98 }
-				: Build.Avatar(ImageLookup.Graphics.Comp(t.Uid), t.Name, 70, round: false);
-			cup.HorizontalAlignment = HorizontalAlignment.Center;
-			shelf.Children.Add(cup);
-			one.Children.Add(shelf);
+			one.Children.Add(Shelf(t.Uid, t.Name, won: true));
 			TextBlock label = Build.Text(t.Name, 11.5, null, FontWeights.SemiBold);
 			label.TextAlignment = TextAlignment.Center;
 			label.TextWrapping = TextWrapping.Wrap;
@@ -352,7 +368,7 @@ public static class SeasonHistory
 		return trophies;
 	}
 
-	private static Button Link(GameData data, INavigator nav, SeasonBest best, Brush colour, double size)
+	internal static Button Link(GameData data, INavigator nav, SeasonBest best, Brush colour, double size)
 	{
 		PlayerRow? player = data.Players.FirstOrDefault(p => p.Uid == best.Uid);
 		var link = new Button
