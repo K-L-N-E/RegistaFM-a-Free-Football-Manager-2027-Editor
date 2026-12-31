@@ -9,8 +9,6 @@
 ![The "My club" page: tactic, finances, pending transfers, injuries and contracts](docs/images/my-club-en.png)
 
 > **Version 1.0 beta** · Windows · single-player only · checked with Football Manager 27.2.1
->
-> RegistaFM used to be called "Fm Editor By Kelyane".
 
 ## Why use it
 

@@ -9,8 +9,6 @@
 !["Kulübüm" sayfası: taktik, finans ve bekleyen transferler](docs/images/my-club-tr.png)
 
 > **Sürüm 1.0 beta** · Windows · sadece tek oyunculu kayıtlar · Football Manager 27.2.1 ile doğrulandı
->
-> RegistaFM'in eski adı "Fm Editor By Kelyane" idi.
 
 ## Neden RegistaFM
 
