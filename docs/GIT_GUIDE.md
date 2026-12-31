@@ -1,4 +1,4 @@
-# Guide Git — Fm Editor By Kelyane
+# Guide Git — RegistaFM
 
 ## 🎯 Objectif
 Garder tes modifications (branding, liens, nom) quand le repo original se met à jour.
@@ -15,7 +15,7 @@ git init
 
 # 2. Premier commit = ton état actuel (branding Kelyane)
 git add .
-git commit -m "Fm Editor By Kelyane - branding + liens perso"
+git commit -m "RegistaFM - branding + liens perso"
 
 # 3. Ajouter le repo original comme "upstream" (source des maj)
 git remote add upstream https://github.com/yunusemreyilmaz93-pixel/SquadEditor.git
@@ -56,9 +56,9 @@ git rebase --continue
 Si tu veux un backup en ligne / partager ton fork :
 
 ```bash
-# 1. Créer un repo vide sur GitHub (ex: tonuser/FmEditor-Kelyane)
+# 1. Créer un repo vide sur GitHub (ex: tonuser/RegistaFM)
 # 2. Lier ton local à ton GitHub
-git remote add origin https://github.com/TON_USER/FmEditor-Kelyane.git
+git remote add origin https://github.com/TON_USER/RegistaFM.git
 
 # 3. Pousser
 git push -u origin main
@@ -81,10 +81,10 @@ git push -u origin main
 
 ## 5. Ce que tes commits contiennent (à ne pas perdre)
 
-- `AssemblyInfo.cs` → Company="Kelyane", Product="Fm Editor By Kelyane"
-- `SquadEditor.csproj` → AssemblyName="Fm Editor By Kelyane"
-- `EditorWindow.xaml` → Titre fenêtre + top-bar "Fm Editor By Kelyane"
-- `EditorWindow.xaml.cs` → Title = "Fm Editor By Kelyane"
+- `AssemblyInfo.cs` → Company="Kelyane", Product="RegistaFM"
+- `SquadEditor.csproj` → AssemblyName="RegistaFM"
+- `EditorWindow.xaml` → Titre fenêtre + top-bar "RegistaFM"
+- `EditorWindow.xaml.cs` → Title = "RegistaFM"
 - `SettingsWindow.cs` → Onglet About : titre, description, développeur "Kelyane", liens X/Instagram
 - Tous les fichiers du projet (code source complet)
 
