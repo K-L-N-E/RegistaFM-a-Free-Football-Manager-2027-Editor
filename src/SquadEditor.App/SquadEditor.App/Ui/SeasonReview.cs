@@ -186,7 +186,7 @@ public static class SeasonReview
 	/// <param name="matches">Null while they are read.</param>
 	/// <param name="missing">The game's matches could not be found.</param>
 	/// <param name="kind">What the players' table shows: a kind of competition, or the address of one.</param>
-	public static UIElement View(GameData data, INavigator nav, ulong team, List<PlayerRow> squad, List<SeasonMatch>? matches, bool missing, ulong kind, Action<ulong> picked)
+	public static UIElement View(GameData data, INavigator nav, ulong team, List<PlayerRow> squad, List<SeasonMatch>? matches, bool missing, ulong kind, Action<ulong> pickedKind)
 	{
 		var page = new StackPanel();
 		List<SeasonMatch> own = matches?.Where(m => m.Season > 0 && m.Has(team)).ToList() ?? [];
@@ -208,7 +208,7 @@ public static class SeasonReview
 		{
 			page.Children.Add(Path(data, team, own));
 		}
-		page.Children.Add(Players(data, nav, team, squad, own, kind, picked));
+		page.Children.Add(Players(data, nav, team, squad, own, kind, pickedKind));
 		return page;
 	}
 
@@ -402,41 +402,74 @@ public static class SeasonReview
 		}
 	}
 
-	private static Border Players(GameData data, INavigator nav, ulong team, List<PlayerRow> squad, List<SeasonMatch> own, ulong kind, Action<ulong> picked)
+	/// <summary>How the players are sorted, kept while the page is redrawn.</summary>
+	private static (int Index, bool Reversed) _order;
+
+	private static Border Players(GameData data, INavigator nav, ulong team, List<PlayerRow> squad, List<SeasonMatch> own, ulong kind, Action<ulong> pickedKind)
 	{
-		var grid = new DataGrid { Margin = new Thickness(4, 0, 4, 6) };
-		grid.Columns.Add(Build.TextColumn(Build.T("Oyuncu", "Player"), "Name", 260));
-		DataGridTextColumn position = Build.TextColumn(Build.T("Mevki", "Position"), "Position", 170);
-		position.SortMemberPath = "PositionOrder";
-		grid.Columns.Add(position);
-		grid.Columns.Add(Build.TextColumn(Build.T("Maç", "Matches"), "Games", 90));
-		grid.Columns.Add(Build.TextColumn(Build.T("Dakika", "Minutes"), "Minutes", 90));
-		grid.Columns.Add(Build.TextColumn(Build.T("Gol", "Goals"), "Goals", 90));
-		grid.Columns.Add(Build.TextColumn(Build.T("Asist", "Assists"), "Assists", 130));
-		DataGridTextColumn rating = Build.TextColumn(Build.T("Ortalama puan", "Average rating"), "RatingText", 130);
-		rating.SortMemberPath = "Rating";
-		grid.Columns.Add(rating);
-		// The highest figures come first at the first click.
-		grid.Sorting += (_, e) =>
+		var cards = new UniformGrid { Margin = new Thickness(8, 0, 0, 6) };
+		cards.SizeChanged += (_, e) => cards.Columns = Math.Max(1, (int)(e.NewSize.Width / 215));
+		(Color colour, Color deep) = SeasonHistory.Colours(data, ClubOf(data, team));
+		List<Line> lines = [];
+		(string Label, Func<Line, IComparable> By, bool HighFirst)[] orders =
+		[
+			(Build.T("Dakika", "Minutes"), l => l.Minutes, true),
+			(Build.T("Maç", "Matches"), l => l.Games, true),
+			(Build.T("Gol", "Goals"), l => l.Goals, true),
+			(Build.T("Asist", "Assists"), l => l.Assists, true),
+			(Build.T("Ortalama puan", "Average rating"), l => l.Rating, true),
+			(Build.T("Mevki", "Position"), l => l.PositionOrder, false),
+			(Build.T("Oyuncu", "Player"), l => l.Name, false)
+		];
+		void Show()
 		{
-			if (e.Column.DisplayIndex > 1)
+			var by = orders[_order.Index];
+			cards.Children.Clear();
+			foreach (Line l in (by.HighFirst != _order.Reversed ? lines.OrderByDescending(by.By) : lines.OrderBy(by.By)).ThenByDescending(l => l.Minutes))
 			{
-				e.Column.SortDirection ??= System.ComponentModel.ListSortDirection.Ascending;
+				cards.Children.Add(PlayerCard(nav, l, colour, deep, _order.Index));
 			}
-		};
-		grid.MouseDoubleClick += (_, _) =>
-		{
-			if (grid.SelectedItem is Line line)
+			if (lines.Count == 0)
 			{
-				nav.OpenPlayer(line.Player.Address);
+				cards.Children.Add(Build.Text(Build.T("Bu sezon henüz maç yok.", "No match yet this season."), 13, Build.Res("Muted")));
 			}
-		};
-		// The page scrolls, not the table.
-		grid.PreviewMouseWheel += (_, e) =>
+		}
+		var sorts = new WrapPanel { Margin = new Thickness(8, 0, 8, 8) };
+		void Labels()
 		{
-			e.Handled = true;
-			(VisualTreeHelper.GetParent(grid) as UIElement)?.RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = UIElement.MouseWheelEvent });
-		};
+			for (int n = 0; n < orders.Length; n++)
+			{
+				((RadioButton)sorts.Children[n]).Content = orders[n].Label + (n != _order.Index ? "" : orders[n].HighFirst != _order.Reversed ? " ↓" : " ↑");
+			}
+		}
+		for (int n = 0; n < orders.Length; n++)
+		{
+			int index = n;
+			var b = new RadioButton { Style = Build.StyleOf("Segment"), IsChecked = n == _order.Index };
+			bool picked = false;
+			void Sort(bool reversed)
+			{
+				_order = (index, reversed);
+				Labels();
+				Show();
+			}
+			b.Checked += (_, _) =>
+			{
+				picked = true;
+				Sort(false);
+			};
+			// A second click turns the order round.
+			b.Click += (_, _) =>
+			{
+				if (!picked)
+				{
+					Sort(!_order.Reversed);
+				}
+				picked = false;
+			};
+			sorts.Children.Add(b);
+		}
+		Labels();
 		ulong league = LeagueOf(data, team);
 		// The league is already in the menu, alone in its kind; the competitions without a name are summer tournaments.
 		var played = own.GroupBy(m => m.Competition).Where(c => c.Key != league).OrderByDescending(c => c.Count())
@@ -450,7 +483,8 @@ public static class SeasonReview
 				return one == null ? Read(data.Memory, p.Address, shown)
 					: data.Memory.TryRead(p.Address + Transfers.PersonId, id) && one.TryGetValue(BitConverter.ToUInt32(id), out SeasonStats? s) ? s : new SeasonStats(0, 0, 0, 0, 0, 0);
 			}
-			grid.ItemsSource = squad.Select(p => new Line(p, Of(p))).Where(l => l.Games > 0).OrderByDescending(l => l.Minutes).ToList();
+			lines = squad.Select(p => new Line(p, Of(p))).Where(l => l.Games > 0).ToList();
+			Show();
 		}
 		// Another team does not play the same competitions.
 		if (kind > Total && played.All(c => c.Key != kind))
@@ -475,10 +509,70 @@ public static class SeasonReview
 		};
 		kinds.SelectionChanged += (_, _) =>
 		{
-			picked((ulong)kinds.SelectedValue);
+			pickedKind((ulong)kinds.SelectedValue);
 			Fill((ulong)kinds.SelectedValue);
 		};
 		Fill(kind);
-		return Build.Card(Build.T("Oyuncular", "Players"), grid, kinds);
+		var content = new StackPanel();
+		content.Children.Add(sorts);
+		content.Children.Add(cards);
+		return Build.Card(Build.T("Oyuncular", "Players"), content, kinds);
+	}
+
+	/// <summary>A player as a collector's card: the photo and the rating on the club's colour, the figures below, the one sorted by marked.</summary>
+	private static Button PlayerCard(INavigator nav, Line line, Color colour, Color deep, int order)
+	{
+		var top = new Grid { Height = 122 };
+		ImageSource? photo = ImageLookup.Graphics.Person(line.Player.Uid);
+		FrameworkElement face = photo != null ? new Image { Source = photo, Width = 114, Height = 114 } : Build.Avatar(null, line.Name, 72, round: true);
+		face.VerticalAlignment = photo != null ? VerticalAlignment.Bottom : VerticalAlignment.Center;
+		face.HorizontalAlignment = HorizontalAlignment.Center;
+		face.Margin = new Thickness(34, 0, 0, 0);
+		top.Children.Add(face);
+		var corner = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(12, 8, 0, 0) };
+		int level = line.Rating switch { < 6.5 => 1, < 6.9 => 6, < 7.2 => 11, < 7.6 => 15, _ => 18 };
+		corner.Children.Add(Big(line.RatingText, 25, line.Stats.Rated == 0 ? SeasonHistory.SoftWhite : Colors.OnDark(Colors.Attribute(level))));
+		corner.Children.Add(Build.Text(line.Position.Split(',')[0], 12, SeasonHistory.White, FontWeights.SemiBold));
+		top.Children.Add(corner);
+
+		var figures = new UniformGrid { Rows = 1, Margin = new Thickness(6, 8, 6, 8) };
+		void Add(string caption, int value, int index)
+		{
+			var one = new StackPanel { Margin = new Thickness(1, 3, 1, 3) };
+			foreach (TextBlock t in new[] { Build.Text(value.ToString("N0", CoreText.Culture), 15, null, FontWeights.Bold), Build.Text(caption, 10.5, Build.Res("Muted")) })
+			{
+				t.HorizontalAlignment = HorizontalAlignment.Center;
+				one.Children.Add(t);
+			}
+			figures.Children.Add(new Border { CornerRadius = new CornerRadius(6), Background = index == order ? Build.Res("Stroke") : Brushes.Transparent, Child = one });
+		}
+		Add(Build.T("Maç", "Matches"), line.Games, 1);
+		Add(Build.T("Dakika", "Minutes"), line.Minutes, 0);
+		Add(Build.T("Gol", "Goals"), line.Goals, 2);
+		Add(Build.T("Asist", "Ast."), line.Assists, 3);
+
+		var name = Build.Text(line.Name, 14, null, FontWeights.SemiBold);
+		var position = Build.Text(line.Position, 11, Build.Res("Muted"));
+		name.HorizontalAlignment = position.HorizontalAlignment = HorizontalAlignment.Center;
+		name.Margin = new Thickness(8, 8, 8, 0);
+		position.Margin = new Thickness(8, 0, 8, 0);
+		var all = new StackPanel();
+		all.Children.Add(new Border { Background = new LinearGradientBrush(colour, deep, 60), CornerRadius = new CornerRadius(9, 9, 0, 0), Child = top });
+		all.Children.Add(name);
+		all.Children.Add(position);
+		all.Children.Add(figures);
+		var card = new Border { Style = Build.StyleOf("CardBorder"), CornerRadius = new CornerRadius(10), Margin = new Thickness(0), Child = all };
+		var button = new Button
+		{
+			Content = card, ToolTip = $"{line.Name}  ·  {line.Position}", Margin = new Thickness(0, 0, 8, 8), Cursor = Cursors.Hand,
+			HorizontalContentAlignment = HorizontalAlignment.Stretch,
+			Template = new ControlTemplate(typeof(Button)) { VisualTree = new FrameworkElementFactory(typeof(ContentPresenter)) }
+		};
+		System.Windows.Automation.AutomationProperties.SetName(button, line.Name);
+		Brush usual = card.BorderBrush;
+		button.MouseEnter += (_, _) => card.BorderBrush = SeasonHistory.Gold;
+		button.MouseLeave += (_, _) => card.BorderBrush = usual;
+		button.Click += (_, _) => nav.OpenPlayer(line.Player.Address);
+		return button;
 	}
 }

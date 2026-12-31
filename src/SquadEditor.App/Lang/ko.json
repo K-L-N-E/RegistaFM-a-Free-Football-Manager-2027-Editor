@@ -1594,5 +1594,6 @@
   "Speed": "속도",
   "Aerial": "공중볼",
   "Vision": "시야",
-  "cannot be told until the players are read": "선수를 읽기 전에는 알 수 없습니다"
+  "cannot be told until the players are read": "선수를 읽기 전에는 알 수 없습니다",
+  "Ast.": "도움"
 }

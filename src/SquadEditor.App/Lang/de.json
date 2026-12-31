@@ -1594,5 +1594,6 @@
   "Speed": "Tempo",
   "Aerial": "Luft",
   "Vision": "Übersicht",
-  "cannot be told until the players are read": "kann erst nach dem Lesen der Spieler gesagt werden"
+  "cannot be told until the players are read": "kann erst nach dem Lesen der Spieler gesagt werden",
+  "Ast.": "Vorl."
 }

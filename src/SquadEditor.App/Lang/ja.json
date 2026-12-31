@@ -1594,5 +1594,6 @@
   "Speed": "スピード",
   "Aerial": "空中戦",
   "Vision": "視野",
-  "cannot be told until the players are read": "選手を読み取るまで判断できません"
+  "cannot be told until the players are read": "選手を読み取るまで判断できません",
+  "Ast.": "アシスト"
 }
