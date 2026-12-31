@@ -9,7 +9,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SquadEditor.Core", "src\Squ
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SquadEditor.App", "SquadEditor.App", "{800736B4-D0F4-4AA0-C3D4-32100E943BAF}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SquadEditor", "src\SquadEditor.App\SquadEditor.csproj", "{81A21B57-02B8-43D0-8518-EBCD4F1E2688}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SquadEditor", "src\SquadEditor.App\SquadEditor.App.csproj", "{81A21B57-02B8-43D0-8518-EBCD4F1E2688}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tools", "tools", "{07C2787E-EAC7-C090-1BA3-A61EC2A24D84}"
 EndProject

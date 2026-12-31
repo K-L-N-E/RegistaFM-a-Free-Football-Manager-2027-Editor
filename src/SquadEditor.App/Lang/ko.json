@@ -1554,6 +1554,7 @@
   "Export Player Profile": "선수 프로필 내보내기",
   "JSON Files (*.json)|*.json|All Files (*.*)|*.*": "JSON 파일 (*.json)|*.json|모든 파일 (*.*)|*.*",
   "✓ {0}'s profile exported to {1}": "✓ {0}의 프로필을 {1}(으)로 내보냈습니다",
+  "The file could not be written. If it is open in another program, close it and export again.": "파일을 쓸 수 없습니다. 다른 프로그램에서 열려 있다면 닫은 후 다시 내보내세요.",
   "Export error: {0}": "내보내기 오류: {0}",
   "Read-only mode: import not available.": "읽기 전용 모드: 가져오기를 사용할 수 없습니다.",
   "Import Player Profile": "선수 프로필 가져오기",

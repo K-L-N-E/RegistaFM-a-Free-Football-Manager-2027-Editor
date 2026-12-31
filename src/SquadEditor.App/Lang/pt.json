@@ -1554,6 +1554,7 @@
   "Export Player Profile": "Exportar perfil do jogador",
   "JSON Files (*.json)|*.json|All Files (*.*)|*.*": "Ficheiros JSON (*.json)|*.json|Todos os ficheiros (*.*)|*.*",
   "✓ {0}'s profile exported to {1}": "✓ Perfil de {0} exportado para {1}",
+  "The file could not be written. If it is open in another program, close it and export again.": "Não foi possível gravar o arquivo. Se ele estiver aberto em outro programa, feche-o e exporte novamente.",
   "Export error: {0}": "Erro ao exportar: {0}",
   "Read-only mode: import not available.": "Modo só leitura: importação indisponível.",
   "Import Player Profile": "Importar perfil do jogador",

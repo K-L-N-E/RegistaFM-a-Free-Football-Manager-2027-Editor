@@ -82,7 +82,7 @@ git push -u origin main
 ## 5. Ce que tes commits contiennent (à ne pas perdre)
 
 - `AssemblyInfo.cs` → Company="K-L-N", Product="RegistaFM"
-- `SquadEditor.csproj` → AssemblyName="RegistaFM"
+- `SquadEditor.App.csproj` → AssemblyName="RegistaFM"
 - `EditorWindow.xaml` → Titre fenêtre + top-bar "RegistaFM"
 - `EditorWindow.xaml.cs` → Title = "RegistaFM"
 - `SettingsWindow.cs` → Onglet About : titre, description, développeur "K-L-N", liens X/Instagram

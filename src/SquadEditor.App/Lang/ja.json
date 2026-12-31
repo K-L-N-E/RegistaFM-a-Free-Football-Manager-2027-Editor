@@ -1554,6 +1554,7 @@
   "Export Player Profile": "選手プロフィールをエクスポート",
   "JSON Files (*.json)|*.json|All Files (*.*)|*.*": "JSONファイル (*.json)|*.json|すべてのファイル (*.*)|*.*",
   "✓ {0}'s profile exported to {1}": "✓ {0}のプロフィールを{1}にエクスポートしました",
+  "The file could not be written. If it is open in another program, close it and export again.": "ファイルを書き込めませんでした。別のプログラムで開いている場合は、閉じてからもう一度エクスポートしてください。",
   "Export error: {0}": "エクスポートエラー：{0}",
   "Read-only mode: import not available.": "読み取り専用モード：インポートできません。",
   "Import Player Profile": "選手プロフィールをインポート",
