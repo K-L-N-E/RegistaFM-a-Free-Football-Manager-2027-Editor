@@ -306,7 +306,8 @@ public static class SeasonHistory
 		{
 			place.Inlines.Add(new System.Windows.Documents.Run((season.Place > 0 ? "  ·  " : "") + Build.T("Sürüyor", "In progress")) { Foreground = SoftWhite });
 		}
-		texts.Children.Add(place);
+		// Longer in some languages: the line shrinks to the card instead of being cut.
+		texts.Children.Add(new Viewbox { Child = place, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Left });
 		var figures = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
 		void Add(string caption, string value)
 		{
